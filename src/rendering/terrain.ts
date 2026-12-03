@@ -95,6 +95,8 @@ export interface Terrain {
   /** Ist der Punkt Land (nach dem Raster)? */
   isLand(x: number, z: number): boolean
   setGrid(strength: number): void
+  /** Territorien: Felder mit Farbe und Stufe (2 deutlich, 1 zurückhaltend, -1 umstritten). */
+  setTerritory(cells: { q: number; r: number; color: string; level: number }[], fill: number, line: number): void
   tick(timeMs: number): void
 }
 
@@ -286,10 +288,20 @@ export function buildTerrain(quality: Quality, grid = 0.5): Terrain {
   geo.setIndex(idx)
   geo.computeVertexNormals()
 
+  // Territorien als kleine Datentextur je Axialkoordinate (q, r) + Kartenradius
+  const TN = 2 * mapRadius + 1
+  const terrData = new Uint8Array(TN * TN * 4)
+  const terrTex = new T.DataTexture(terrData, TN, TN, T.RGBAFormat)
+  terrTex.magFilter = terrTex.minFilter = T.NearestFilter
+  terrTex.needsUpdate = true
   const uniforms = {
     uFields: { value: fieldTexture() },
     uGrid: { value: grid },
     uSnow: { value: 1 },
+    uTerritory: { value: terrTex },
+    uTerrN: { value: TN },
+    uTerrFill: { value: 0.2 },
+    uTerrLine: { value: 1 },
   }
   const mat = new T.MeshStandardMaterial({
     vertexColors: true,
@@ -324,19 +336,32 @@ vField = aField;`
 uniform sampler2D uFields;
 uniform float uGrid;
 uniform float uSnow;
+uniform sampler2D uTerritory;
+uniform float uTerrN;
+uniform float uTerrFill;
+uniform float uTerrLine;
 varying vec3 vW;
 varying vec3 vNW;
 varying float vField;
-float hexEdge(vec2 p) {
-  // spitze Sechsecke, Mittelpunkt–Ecke = 1 (wie hexCenter)
+vec3 hexCube(vec2 p) {
+  // spitze Sechsecke, Mittelpunkt–Ecke = 1 (wie hexCenter); liefert Würfelkoordinaten (q, -q-r, r)
   float q = 0.57735 * p.x - p.y / 3.0;
   float r = 0.66667 * p.y;
   vec3 cube = vec3(q, -q - r, r);
   vec3 rc = floor(cube + 0.5);
   vec3 d = abs(rc - cube);
   if (d.x > d.y && d.x > d.z) rc.x = -rc.y - rc.z; else if (d.y > d.z) rc.y = -rc.x - rc.z; else rc.z = -rc.x - rc.y;
-  vec2 c = vec2(1.7320508 * (rc.x + rc.z * 0.5), 1.5 * rc.z);
-  vec2 o = p - c;
+  return rc;
+}
+vec2 hexMid(vec3 rc) { return vec2(1.7320508 * (rc.x + rc.z * 0.5), 1.5 * rc.z); }
+vec4 terrAt(vec2 qr) {
+  vec2 i = qr + (uTerrN - 1.0) * 0.5;
+  if (i.x < 0.0 || i.y < 0.0 || i.x >= uTerrN || i.y >= uTerrN) return vec4(0.0);
+  return texture2D(uTerritory, (i + 0.5) / uTerrN);
+}
+float hexEdge(vec2 p) {
+  vec3 rc = hexCube(p);
+  vec2 o = p - hexMid(rc);
   float m = max(abs(o.x), max(abs(0.5 * o.x + 0.8660254 * o.y), abs(-0.5 * o.x + 0.8660254 * o.y)));
   return 0.8660254 - m;
 }`
@@ -367,6 +392,25 @@ float groove = (1.0 - smoothstep(0.0, w, e)) * uGrid * (vW.y > 0.0 ? 1.0 : 0.35)
 float lip = (smoothstep(w, w * 2.2, e) - smoothstep(w * 2.2, w * 3.5, e)) * uGrid * 0.5;
 base *= 1.0 - groove * 0.32;
 base += lip * 0.03;
+// Territorien: Füllung und leuchtende Kontur entlang der Hexkanten (nur an Land)
+vec3 tc = hexCube(vW.xz);
+vec4 own = terrAt(tc.xz);
+if (own.a > 0.01 && vW.y > 0.02) {
+  vec2 o = vW.xz - hexMid(tc);
+  float d0 = o.x, d1 = 0.5 * o.x + 0.8660254 * o.y, d2 = -0.5 * o.x + 0.8660254 * o.y;
+  vec2 dir = abs(d0) >= abs(d1) && abs(d0) >= abs(d2) ? vec2(sign(d0), 0.0) : abs(d1) >= abs(d2) ? vec2(0.0, sign(d1)) : vec2(-sign(d2), sign(d2));
+  vec4 nb = terrAt(tc.xz + dir);
+  float strong = step(0.8, own.a);
+  float contested = 1.0 - step(0.4, own.a);
+  base = mix(base, own.rgb, uTerrFill * strong);
+  if (distance(nb, own) > 0.02) {
+    float bw = 0.06 + fwidth(e) * 1.5;
+    float k = uTerrLine * (strong > 0.5 ? 1.0 : contested > 0.5 ? 0.75 : 0.45);
+    float line = 1.0 - smoothstep(bw * 0.5, bw, e);
+    float glow = (1.0 - smoothstep(bw, bw * 3.5, e)) * 0.4;
+    base = mix(base, own.rgb * 1.2 + 0.06, clamp((line + glow) * k, 0.0, 1.0));
+  }
+}
 diffuseColor.rgb = base;`
       )
   }
@@ -484,6 +528,25 @@ normal = normalize(tbn * mapN);`
     heightAt,
     isLand,
     setGrid: (s) => (uniforms.uGrid.value = s),
+    setTerritory: (cells, fill, line) => {
+      terrData.fill(0)
+      const R0 = mapRadius
+      const c = new T.Color()
+      for (const x of cells) {
+        const i = x.q + R0,
+          j = x.r + R0
+        if (i < 0 || j < 0 || i >= TN || j >= TN) continue
+        c.set(x.color).convertSRGBToLinear()
+        const o = (j * TN + i) * 4
+        terrData[o] = Math.round(c.r * 255)
+        terrData[o + 1] = Math.round(c.g * 255)
+        terrData[o + 2] = Math.round(c.b * 255)
+        terrData[o + 3] = x.level === 2 ? 255 : x.level === 1 ? 150 : 70
+      }
+      terrTex.needsUpdate = true
+      uniforms.uTerrFill.value = fill
+      uniforms.uTerrLine.value = line
+    },
     tick: (t) => (wUniforms.uTime.value = t / 1000),
   }
 }

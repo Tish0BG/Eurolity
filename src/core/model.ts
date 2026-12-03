@@ -7,18 +7,18 @@ export const personalities: Personality[] = ['Alexander', 'Clara', 'Emil', 'Sofi
 export type ColorId = 'blau' | 'rot' | 'gruen' | 'gelb' | 'violett' | 'tuerkis'
 export const colorIds: ColorId[] = ['blau', 'rot', 'gruen', 'gelb', 'violett', 'tuerkis']
 export const colorHex: Record<ColorId, string> = {
-  blau: '#2f6fb5',
-  rot: '#c8433a',
-  gruen: '#3f8f4e',
-  gelb: '#e0a91f',
-  violett: '#7b55b0',
-  tuerkis: '#1f9a9a',
+  blau: '#2349b5', // Königsblau
+  rot: '#b3202f', // Tiefrot
+  gruen: '#0f9d6e', // Smaragd – deutlich heller und blauer als das Waldgrün der Karte
+  gelb: '#e9b21b', // Goldgelb
+  violett: '#7b3cb8', // Violett
+  tuerkis: '#16a6d0', // Türkis
 }
 export const colorName: Record<ColorId, string> = {
-  blau: 'Blau',
-  rot: 'Rot',
-  gruen: 'Grün',
-  gelb: 'Gelb',
+  blau: 'Königsblau',
+  rot: 'Tiefrot',
+  gruen: 'Smaragd',
+  gelb: 'Goldgelb',
   violett: 'Violett',
   tuerkis: 'Türkis',
 }
@@ -36,6 +36,8 @@ export interface PlayerConfig {
   name: string
   color: ColorId
   avatar: number
+  /** Wappen 0–11 (rein kosmetisch) */
+  emblem?: number
   bot: boolean
   personality?: Personality
 }
@@ -70,6 +72,8 @@ export interface PlayerState {
   name: string
   color: ColorId
   avatar: number
+  /** Wappen 0–11 (rein kosmetisch; ältere Stände ohne Feld nutzen die Spielernummer) */
+  emblem?: number
   bot: boolean
   personality: Personality
   stock: Stock

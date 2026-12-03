@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { BALANCE, stock } from '../src/core/balance'
 import { decide, systemAction } from '../src/core/bots'
 import { formatTime, questionRemaining } from '../src/core/clock'
-import { capitals, linkById, links, linksOf, mapRadius, otherEnd, tiles, HEX_DIRS, tileMap, tileId } from '../src/core/map'
+import { capitals, capitalById, linkById, links, linksOf, mapRadius, otherEnd, tiles, HEX_DIRS, tileMap, tileId } from '../src/core/map'
 import { colorIds, personalities, type GameAction, type GameState } from '../src/core/model'
 import {
   actorOf,
@@ -544,5 +544,37 @@ describe('Determinismus und Spielstände', () => {
     const s = until(applyAction(afterSetup(4, 5, 0), { type: 'ack' }), (x) => x.phase === 'actions')
     for (const a of getLegalActions(s)) expect(validateAction(s, a)).toBeNull()
     expect(linkById.size).toBe(links.length)
+  })
+})
+
+describe('Territorien (rein darstellend)', () => {
+  it('Siedlungsfeld und Umgebung gehören der Delegation, Straßenfelder ebenfalls', async () => {
+    const { computeTerritory } = await import('../src/rendering/territory')
+    const c = capitals[0]
+    const l = linksOf(c.id)[0]
+    const t = computeTerritory({ settlements: { [c.id]: { owner: 1, level: 1, factory: false, institute: false } }, roads: { [l.id]: 1 } })
+    expect(t.get(tileId(c.q, c.r))).toBe(1)
+    for (const [dq, dr] of HEX_DIRS) {
+      const n = tileMap.get(tileId(c.q + dq, c.r + dr))
+      if (n && n.terrain !== 'sea') expect(t.get(n.id)).toBe(1)
+    }
+    const other = capitals.find((x) => x.id === otherEnd(l, c.id))!
+    expect([...t.values()].every((v) => v === 1)).toBe(true)
+    expect(t.size).toBeGreaterThan(1)
+    // Die Gegenstadt selbst ist nicht besiedelt und daher kein Siedlungsfeld (höchstens Straßenfeld)
+    expect(t.get(tileId(other.q, other.r)) ?? 1).toBe(1)
+  })
+  it('gleich starke Ansprüche zweier Delegationen sind umstritten, Siedlungen schlagen Straßen', async () => {
+    const { computeTerritory } = await import('../src/rendering/territory')
+    const l = links.find((x) => !x.ferry)!
+    const a = capitalById.get(l.a)!, b = capitalById.get(l.b)!
+    const t = computeTerritory({
+      settlements: { [l.a]: { owner: 0, level: 1, factory: false, institute: false }, [l.b]: { owner: 1, level: 1, factory: false, institute: false } },
+      roads: { [l.id]: 1 },
+    })
+    expect(t.get(tileId(a.q, a.r))).toBe(0)
+    expect(t.get(tileId(b.q, b.r))).toBe(1)
+    const contested = computeTerritory({ settlements: {}, roads: { [l.id]: 0, [links.find((x) => x.id !== l.id && (x.a === l.a || x.b === l.a) && !x.ferry)!.id]: 1 } })
+    expect([...contested.values()].some((v) => v === -1)).toBe(true)
   })
 })

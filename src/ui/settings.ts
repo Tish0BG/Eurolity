@@ -14,6 +14,8 @@ export interface Prefs {
   mood: 'day' | 'golden' | 'evening'
   /** Stärke der gravierten Hexfugen */
   grid: 'subtle' | 'normal' | 'strong'
+  /** Besitz anzeigen: Territorien normal, eigene hervorheben oder nur Grenzen */
+  territory: 'normal' | 'eigene' | 'grenzen'
 }
 const KEY = 'eurolity-prefs'
 const defaults = (): Prefs => ({
@@ -23,6 +25,7 @@ const defaults = (): Prefs => ({
   botSpeed: 'normal',
   mood: 'day',
   grid: 'normal',
+  territory: 'normal',
   reduceMotion: typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches,
 })
 export function loadPrefs(): Prefs {

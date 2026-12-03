@@ -185,7 +185,7 @@ function mix(a: string, b: string, t: number): string {
 }
 
 /** Wappenschild in Spielerfarbe mit Messingrand. size = Breite in Pixeln (Höhe 1,2-fach). */
-export function Emblem({ id, color = '#2f6fb5', size = 48, title }: { id: EmblemId | number; color?: string; size?: number; title?: string }) {
+export function Emblem({ id, color = '#2349b5', size = 48, title }: { id: EmblemId | number; color?: string; size?: number; title?: string }) {
   const raw = useId()
   const p = 'em' + raw.replace(/[^a-zA-Z0-9_-]/g, '')
   const g = (k: string) => `${p}-${k}`

@@ -75,16 +75,21 @@ Es ist immer höchstens ein Dialog offen. Die Reihenfolge ist:
 
 ## Darstellung
 
-**3D-Karte (`hexWorld.ts`)**
-- Die Felder werden je Geländeart als `InstancedMesh` gezeichnet. Berge, Schnee, Hügel und Bäume sind ebenfalls Instanzen.
-- Flüsse und Straßen sind Bänder entlang von Catmull-Rom-Kurven.
-- Die Beschriftung ist eine HTML-Ebene über der Karte.
-- Bei einer Zustandsänderung werden nur die betroffenen Gruppen neu aufgebaut, etwa Straßen, Städte oder Hervorhebungen.
-- Ist das Browserfenster verborgen, wird nicht gezeichnet.
+**3D-Karte (`src/rendering/`)**
+- `hexWorld.ts` setzt die Szene zusammen und hält die Schnittstelle `createWorld`/`World`.
+- `terrain.ts`: ein zusammenhängendes Geländenetz (Raster 0,16–0,34 je nach Grafikstufe) mit Höhen aus `geo.metersAt` (Annäherung aus Natural-Earth-Rastern) und Kamm-Rauschen. Der Shader mischt Biomfarben, Ackerparzellen, Fels an steilen Hängen, Schnee nach Höhe und Breite, gravierte Hexfugen und die Territorien. Dazu eine eigene Wasserfläche mit Tiefenfarbe, Schaum und Wellen-Normal-Map.
+- `vegetation.ts`: je 3 Nadel- und Laubbaumformen als Instanzen; Straßenkorridore, Flüsse und Stadtzonen bleiben frei.
+- `roads.ts`: geplante Routen aus den Kartendaten als Feldweg, Fährlinie, Brücke oder Tunnelportal; gebaute Straßen mit Asphalt, Randstreifen in Spielerfarbe, Leitplanken, Meilensteinen und Fahne.
+- `settlements.ts`: Siedlungen in 5 stilistischen Regionalfamilien mit 3 Ausbaustufen.
+- `territory.ts`: berechnet die sichtbaren Gebiete (Siedlungsfeld 3, Nachbarfelder 2, Straßenfelder 1; gleich starke fremde Ansprüche sind „umstritten“). Die 3D-Karte liest sie als kleine Datentextur je Axialkoordinate, die 2D-Karte zeichnet dieselben Felder als SVG. Einstellung „Besitz anzeigen“: Gebiete, Eigene hervorheben, Nur Grenzen.
+- `board.ts`: Holzrahmen mit Messing, Tisch, Licht mit drei Lichtstimmungen.
+- Bei einer Zustandsänderung werden nur die betroffenen Teile über Signaturen neu aufgebaut (Straßen, Städte, Territorien, Hervorhebungen).
+- Die Beschriftung ist eine HTML-Ebene über der Karte. Ist das Fenster verborgen, wird nicht gezeichnet.
 - Steht WebGL nicht zur Verfügung oder geht der Kontext verloren, bietet die Ansicht mit einem Klick die 2D-Karte an.
+- Alles ist prozedural und stilisiert, nicht fotorealistisch. Es gibt keine Modell- oder Bilddateien.
 
 **2D-Karte**
-- Eine SVG-Karte aus denselben Daten. Sie ist als Grafikstufe „2D“ wählbar und dient als Ersatz.
+- Eine SVG-Karte aus denselben Daten (Felder, Routen, Territorien). Sie ist als Grafikstufe „2D“ wählbar und dient als Ersatz.
 
 **Modelle**
 - Siedlungen (Stufe 1–3, beschädigt), Industrieanlage, Institut und alle 65 Sehenswürdigkeiten werden prozedural aus einfachen Grundkörpern gebaut. Es gibt keine Modelldateien.

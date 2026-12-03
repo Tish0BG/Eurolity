@@ -1,7 +1,7 @@
 /** Drehbare 3D-Vorschau einer Miniatur (eigener kleiner Renderer, wird beim Schließen freigegeben). */
 import { useEffect, useRef } from 'react'
 
-export function ModelPreview({ kind, id, color = '#2f6fb5', level = 1, size = 180 }: { kind: 'landmark' | 'settlement' | 'factory' | 'institute'; id?: string; color?: string; level?: number; size?: number }) {
+export function ModelPreview({ kind, id, color = '#2349b5', level = 1, size = 180 }: { kind: 'landmark' | 'settlement' | 'factory' | 'institute'; id?: string; color?: string; level?: number; size?: number }) {
   const host = useRef<HTMLDivElement>(null)
   useEffect(() => {
     let stop = () => {}

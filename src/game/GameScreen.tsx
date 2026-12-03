@@ -9,6 +9,7 @@ import { incomeOf, sabotageTargets, settlementsOf, validateAction, winnerText } 
 import { epochs, isTestContent } from '../content'
 import { landmarkById } from '../data/landmarks'
 import { Avatar, ColorMark, Logo, ResAmount, ResIcon } from '../ui/brand'
+import { Emblem } from '../ui/emblems'
 import { play, type Prefs } from '../ui/settings'
 import { exportSession, type Session } from '../ui/saves'
 import type { WorldView } from '../rendering/hexWorld'
@@ -101,8 +102,8 @@ export function GameScreen({ session, prefs, setPrefs, onExit, onNewGame, onRule
         if ((['settle', 'upgrade', 'factory', 'institute'] as const).some((t) => chk({ type: t, city: c.id }))) cities.add(c.id)
       })
     }
-    return { cities, links: ls, selected: target?.kind === 'city' ? target.id : null, me }
-  }, [s, me, myTurn, panel, target])
+    return { cities, links: ls, selected: target?.kind === 'city' ? target.id : null, me, territory: prefs.territory }
+  }, [s, me, myTurn, panel, target, prefs.territory])
 
   const onPick = useCallback(
     (kind: 'city' | 'link', id: string) => {
@@ -159,7 +160,7 @@ export function GameScreen({ session, prefs, setPrefs, onExit, onNewGame, onRule
     <div className={'game' + (modal ? ' has-modal' : '')}>
       <TopBar g={g} onMenu={() => setMenu(true)} />
       <main className="stage">
-        <GameMap s={s} view={view} onPick={onPick} graphics={prefs.graphics} reduceMotion={prefs.reduceMotion} mood={prefs.mood} grid={prefs.grid} focus={focus} effects={effects} onFallback={() => setPrefs({ ...prefs, graphics: '2d' })} />
+        <GameMap s={s} view={view} onPick={onPick} graphics={prefs.graphics} reduceMotion={prefs.reduceMotion} mood={prefs.mood} grid={prefs.grid} onTerritory={(t) => setPrefs({ ...prefs, territory: t })} focus={focus} effects={effects} onFallback={() => setPrefs({ ...prefs, graphics: '2d' })} />
         <PlayerList g={g} onFocus={(c) => setFocus({ city: c, n: ++counter.current })} />
         {s.phase === 'setup' && (
           <div className="hint-banner" role="status">
@@ -228,7 +229,10 @@ export function GameScreen({ session, prefs, setPrefs, onExit, onNewGame, onRule
       </main>
       <footer className="bottombar">
         <div className="my">
-          <Avatar i={my.avatar} color={colorHex[my.color]} size={42} />
+          <span className="face">
+            <Avatar i={my.avatar} color={colorHex[my.color]} size={42} />
+            <Emblem id={my.emblem ?? my.id} color={colorHex[my.color]} size={19} />
+          </span>
           <div className="my-res">
             {RES.map((r) => (
               <span key={r} className="res-slot" title={`${my.stock[r]} ${{ K: 'Kapital', I: 'Industrie', W: 'Wissen', D: 'Diplomatie' }[r]}${r !== 'D' && income[r] ? ` · nächste Einnahme +${income[r]}` : ''}`}>
@@ -370,7 +374,10 @@ function PlayerList({ g, onFocus }: { g: Game; onFocus: (c: string) => void }) {
         const active = (s.phase === 'setup' ? s.setupOrder[s.slot] : s.active) === id
         return (
           <button key={id} className={'pl' + (active ? ' active' : '') + (id === me ? ' me' : '')} style={{ ['--c' as string]: colorHex[p.color] }} onClick={() => cities[0] && onFocus(cities[0])} title={cities.map(cityName).join(', ') || 'noch keine Stadt'}>
-            <Avatar i={p.avatar} color={colorHex[p.color]} size={34} />
+            <span className="face">
+              <Avatar i={p.avatar} color={colorHex[p.color]} size={34} />
+              <Emblem id={p.emblem ?? p.id} color={colorHex[p.color]} size={16} />
+            </span>
             <span className="pl-name">
               <ColorMark c={p.color} size={14} /> {id === me ? 'Du' : p.name}
               <small>
@@ -411,6 +418,7 @@ function EndScreen({ g, onExit, onNewGame }: { g: Game; onExit: () => void; onNe
             <li key={p.id} className={s.winners.includes(p.id) ? 'winner' : ''} style={{ ['--c' as string]: colorHex[p.color] }}>
               <span className="place">{i + 1}.</span>
               <Avatar i={p.avatar} color={colorHex[p.color]} size={40} />
+              <Emblem id={p.emblem ?? p.id} color={colorHex[p.color]} size={28} />
               <span className="pl-name">
                 <b>{p.id === me ? 'Du' : p.name}</b>
                 <small>

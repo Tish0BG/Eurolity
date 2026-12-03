@@ -86,6 +86,7 @@ export function createGame(config: GameConfig, seed: number): GameState {
       name: c.name,
       color: c.color,
       avatar: c.avatar,
+      ...(c.emblem !== undefined ? { emblem: c.emblem } : {}),
       bot: c.bot,
       personality: c.personality ?? personalities[id % personalities.length],
       stock: { ...BALANCE.start },

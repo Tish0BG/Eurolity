@@ -43,6 +43,15 @@ Dazu kommen 18 Flüsse.
 - Geht eine Siedlung verloren, bleiben die Straßen Eigentum. Hängen sie danach an keiner eigenen Siedlung mehr, erweitern sie das Netz nicht.
 - Delegationen können dadurch eingeschlossen werden. Wie oft das passiert, misst die Simulation (siehe Testbericht).
 
+**Territorien (nur Darstellung)**
+- Sichtbar gehören zu einer Delegation: das Feld jeder eigenen Siedlung (stärkster Anspruch), die Landfelder rundherum und die Landfelder entlang eigener Straßen (schwächster Anspruch).
+- Bei gleich starken Ansprüchen zweier Delegationen gilt ein Feld als umstritten: neutrale Kontur, keine Füllung.
+- Territorien haben keinen Einfluss auf Regeln, Einnahmen oder Wertung.
+
+**Farben und Wappen**
+- Spielerfarben: Königsblau, Tiefrot, Smaragd, Goldgelb, Violett, Türkis, jeweils zusätzlich mit Symbol.
+- 12 Wappen (rein kosmetisch) erscheinen auf Profilkarten, im eigenen Tableau und in der Rangliste.
+
 ## Spielvorbereitung
 
 - Jede Delegation erhält 4 Kapital, 3 Industrie und 1 Wissen.

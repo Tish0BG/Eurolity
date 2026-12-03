@@ -17,7 +17,7 @@ async function prepare(page: Page, graphics: '2d' | 'low' = 'low', extra: Record
 async function startGame(page: Page, players = 4) {
   await page.goto('/?schnell')
   await page.getByRole('button', { name: 'Spielen' }).click()
-  await page.getByLabel('Rot').click()
+  await page.getByLabel('Tiefrot').click()
   await page.locator('fieldset', { hasText: 'Delegationen' }).getByRole('button').nth(players - 4).click()
   await page.getByRole('button', { name: 'Partie starten' }).click()
 }
@@ -250,4 +250,21 @@ test('Gemessene Spieldauer', async ({ page }) => {
   console.log(`DAUER ${players} Delegationen: Echtzeit ${(wall / 60).toFixed(1)} min, Stoppuhr ${(played / 60).toFixed(1)} min`)
   // Kein Limit mehr: Stoppuhr und Echtzeit sollen übereinstimmen
   expect(Math.abs(played - wall)).toBeLessThan(30)
+})
+
+test('Territorien: Startstadt erzeugt ein Gebiet, „Besitz anzeigen“ schaltet die Darstellung', async ({ page }) => {
+  await prepare(page, '2d')
+  await startGame(page)
+  await pickStart(page)
+  const terr = page.getByTestId('territory').locator('g')
+  await expect(terr.first()).toBeAttached({ timeout: 15000 })
+  expect(await terr.count()).toBeGreaterThan(1)
+  const toggle = page.getByRole('button', { name: /^Besitz anzeigen: Gebiete/ })
+  // Dialoge (Epoche, Frage) können über der Karte liegen; der Umschalter selbst wird direkt ausgelöst.
+  await toggle.dispatchEvent('click')
+  await expect(page.getByRole('button', { name: /^Besitz anzeigen: Eigene hervorheben/ })).toBeVisible()
+  await page.getByRole('button', { name: /^Besitz anzeigen: Eigene hervorheben/ }).dispatchEvent('click')
+  await expect(page.getByRole('button', { name: /^Besitz anzeigen: Nur Grenzen/ })).toBeVisible()
+  // Nur Grenzen: keine Füllflächen mehr
+  await expect(page.getByTestId('territory').locator('path[opacity="0.22"], path[opacity="0.32"]')).toHaveCount(0)
 })

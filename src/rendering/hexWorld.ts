@@ -23,14 +23,17 @@ import { buildRoads } from './roads'
 import { blobShadow, waterNormal } from './textures'
 import { boardRadius, buildTerrain, type Quality } from './terrain'
 import { buildVegetation } from './vegetation'
+import { territoryCells, type TerritoryMode } from './territory'
 
 export interface WorldView {
   /** Hervorgehobene Ziele (gültige Bauplätze, Ziele eines Effekts). */
   cities: Set<string>
   links: Set<string>
   selected: string | null
-  /** Eigene Delegation (für Beschriftung). */
+  /** Eigene Delegation (für Beschriftung und „Eigene hervorheben“). */
   me: number
+  /** Darstellung der Territorien (Einstellung „Besitz anzeigen“). */
+  territory?: TerritoryMode
 }
 export type CameraMode = 'perspective' | 'top'
 export interface World {
@@ -348,9 +351,16 @@ export function createWorld(
 
   // ---------------------------------------------------------------- Update
   let roadSig = ''
+  let terrSig = ''
   let frozen = false
   function update(s: GameState, v: WorldView) {
     if (frozen) return
+    const mode = v.territory ?? 'normal'
+    const tsig = JSON.stringify([s.roads, s.settlements, v.me, mode, s.players.map((p) => p.color)])
+    if (tsig !== terrSig) {
+      terrSig = tsig
+      terrain.setTerritory(territoryCells(s, v.me, mode), mode === 'grenzen' ? 0 : mode === 'eigene' ? 0.26 : 0.16, mode === 'grenzen' ? 1.2 : 1)
+    }
     const sig = JSON.stringify(s.roads)
     if (sig !== roadSig) {
       const first = roadSig === ''

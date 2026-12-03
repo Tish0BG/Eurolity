@@ -784,8 +784,27 @@ legend,
   padding: 0.35rem 0.55rem;
   box-shadow: 0 2px 8px rgba(24, 44, 66, 0.12);
 }
-.pl .avatar {
+.pl .avatar,
+.pl .face {
   grid-row: span 2;
+}
+/* Porträt mit Wappen als Plakette unten rechts */
+.face {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+}
+.face .emblem {
+  position: absolute;
+  right: -6px;
+  bottom: -7px;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.25));
+}
+.swatches.emblems .swatch-btn {
+  padding: 0.3rem 0.4rem;
+}
+.podium .emblem {
+  flex: none;
 }
 .pl-name {
   display: flex;
@@ -1524,6 +1543,7 @@ button.answer:hover:not(:disabled) {
     font-size: 0.72rem;
   }
   .pl .avatar,
+  .pl .face,
   .pl-name small,
   .pl-res {
     display: none;

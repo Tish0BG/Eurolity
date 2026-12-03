@@ -1,11 +1,12 @@
 /** Spielfeld: 3D-Hexkarte oder 2D-Ersatzkarte aus denselben Daten. */
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Compass as CompassIcon, Eye, Map as MapIcon, Minus, Plus, RotateCcw, RotateCw } from 'lucide-react'
-import { capitals, capitalById, hexCenter, links, rivers, tiles, type Terrain } from '../core/map'
+import { Compass as CompassIcon, Eye, Flag, Map as MapIcon, Minus, Plus, RotateCcw, RotateCw } from 'lucide-react'
+import { capitals, capitalById, HEX_DIRS, hexCenter, links, rivers, tiles, type Terrain } from '../core/map'
 import { colorHex, colorSymbol, type GameState } from '../core/model'
 import { landmarksIn } from '../data/landmarks'
 import type { World, WorldView, CameraMode } from '../rendering/hexWorld'
 import { routeById } from '../rendering/geo'
+import { territoryCells, type TerritoryMode } from '../rendering/territory'
 
 export interface MapProps {
   s: GameState
@@ -19,6 +20,20 @@ export interface MapProps {
   focus: { city: string; n: number } | null
   effects: { city: string; kind: 'build' | 'shake' | 'glow'; n: number }[]
   onFallback: () => void
+  /** Schnellumschalter „Besitz anzeigen“ */
+  onTerritory?: (mode: TerritoryMode) => void
+}
+
+const TERRITORY_NEXT: Record<TerritoryMode, TerritoryMode> = { normal: 'eigene', eigene: 'grenzen', grenzen: 'normal' }
+const TERRITORY_NAME: Record<TerritoryMode, string> = { normal: 'Gebiete', eigene: 'Eigene hervorheben', grenzen: 'Nur Grenzen' }
+function TerritoryButton({ mode, onChange }: { mode: TerritoryMode; onChange?: (m: TerritoryMode) => void }) {
+  if (!onChange) return null
+  const label = `Besitz anzeigen: ${TERRITORY_NAME[mode]} – Klick zeigt: ${TERRITORY_NAME[TERRITORY_NEXT[mode]]}`
+  return (
+    <button title={label} aria-label={label} className={mode !== 'normal' ? 'on' : ''} onClick={() => onChange(TERRITORY_NEXT[mode])}>
+      <Flag size={18} />
+    </button>
+  )
 }
 
 export function GameMap(props: MapProps) {
@@ -26,7 +41,7 @@ export function GameMap(props: MapProps) {
 }
 
 const GRID = { subtle: 0.25, normal: 0.5, strong: 0.9 }
-function World3D({ s, view, onPick, graphics, reduceMotion, focus, effects, onFallback, mood = 'day', grid = 'normal' }: MapProps) {
+function World3D({ s, view, onPick, graphics, reduceMotion, focus, effects, onFallback, onTerritory, mood = 'day', grid = 'normal' }: MapProps) {
   const host = useRef<HTMLDivElement>(null)
   const world = useRef<World | null>(null)
   const pickRef = useRef(onPick)
@@ -124,6 +139,7 @@ function World3D({ s, view, onPick, graphics, reduceMotion, focus, effects, onFa
         >
           {mode === 'top' ? <CompassIcon size={18} /> : <MapIcon size={18} />}
         </button>
+        <TerritoryButton mode={view.territory ?? 'normal'} onChange={onTerritory} />
       </div>
     </div>
   )
@@ -146,8 +162,34 @@ const hexPath = (() => {
   return 'M' + pts.join('L') + 'Z'
 })()
 
-function Board2D({ s, view, onPick }: MapProps) {
+function Board2D({ s, view, onPick, onTerritory }: MapProps) {
   const [zoom, setZoom] = useState(1)
+  const tmode = view.territory ?? 'normal'
+  const territory = useMemo(() => {
+    const cells = territoryCells(s, view.me, tmode)
+    const key = new Map(cells.map((c) => [c.id, c]))
+    return cells.map((c) => {
+      const [x, y] = hexCenter(c.q, c.r)
+      const fill = c.level === 2 && tmode !== 'grenzen' ? (tmode === 'eigene' ? 0.32 : 0.22) : 0
+      const edges: string[] = []
+      for (const [dq, dr] of HEX_DIRS) {
+        const n = key.get(c.q + dq + ',' + (c.r + dr))
+        if (n && n.color === c.color && n.level === c.level) continue
+        const [nx, ny] = hexCenter(c.q + dq, c.r + dr)
+        const ux = (nx - x) / Math.sqrt(3),
+          uy = (ny - y) / Math.sqrt(3)
+        const mx = (ux * Math.sqrt(3)) / 2 - ux * 0.06,
+          my = (uy * Math.sqrt(3)) / 2 - uy * 0.06
+        edges.push(`M${(mx - uy * 0.5).toFixed(3)},${(my + ux * 0.5).toFixed(3)}L${(mx + uy * 0.5).toFixed(3)},${(my - ux * 0.5).toFixed(3)}`)
+      }
+      return (
+        <g key={c.id} transform={`translate(${x.toFixed(2)},${y.toFixed(2)})`} className={'b2-terr' + (c.level < 0 ? ' contested' : '')}>
+          {fill > 0 && <path d={hexPath} fill={c.color} opacity={fill} />}
+          {edges.length > 0 && <path d={edges.join('')} stroke={c.color} strokeWidth={c.level === 2 ? 0.16 : 0.1} opacity={c.level === 1 ? 0.5 : 0.95} fill="none" strokeLinecap="round" />}
+        </g>
+      )
+    })
+  }, [s, view.me, tmode])
   const land = useMemo(
     () =>
       tiles.map((t) => {
@@ -210,6 +252,7 @@ function Board2D({ s, view, onPick }: MapProps) {
         onPointerLeave={() => (drag.current = null)}
       >
         <g>{land}</g>
+        <g data-testid="territory">{territory}</g>
         <g>{river}</g>
         {links.map((l) => {
           const owner = s.roads[l.id]
@@ -263,6 +306,7 @@ function Board2D({ s, view, onPick }: MapProps) {
         >
           <Minus size={18} />
         </button>
+        <TerritoryButton mode={tmode} onChange={onTerritory} />
       </div>
     </div>
   )

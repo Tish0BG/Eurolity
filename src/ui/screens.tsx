@@ -4,6 +4,7 @@ import { ArrowLeft } from 'lucide-react'
 import { colorHex, colorIds, colorName, personalities, type ColorId, type Difficulty, type GameConfig } from '../core/model'
 import { BALANCE } from '../core/balance'
 import { AVATARS, Avatar, ColorMark, Logo } from './brand'
+import { Emblem, EMBLEMS } from './emblems'
 import { exportLegacy, legacySaves, savedInfo } from './saves'
 import type { Prefs } from './settings'
 
@@ -88,6 +89,7 @@ export interface Setup {
   name: string
   color: ColorId
   avatar: number
+  emblem?: number
   players: number
   difficulty: Difficulty
 }
@@ -97,8 +99,8 @@ export function setupToConfig(x: Setup, tutorial = false): GameConfig {
     difficulty: x.difficulty,
     tutorial,
     players: [
-      { name: x.name.trim() || 'Du', color: x.color, avatar: x.avatar, bot: false },
-      ...personalities.slice(0, x.players - 1).map((p, i) => ({ name: p, color: others[i], avatar: (x.avatar + i + 1) % AVATARS, bot: true, personality: p })),
+      { name: x.name.trim() || 'Du', color: x.color, avatar: x.avatar, emblem: x.emblem ?? 0, bot: false },
+      ...personalities.slice(0, x.players - 1).map((p, i) => ({ name: p, color: others[i], avatar: (x.avatar + i + 1) % AVATARS, emblem: ((x.emblem ?? 0) + i + 1) % EMBLEMS.length, bot: true, personality: p })),
     ],
   }
 }
@@ -138,6 +140,16 @@ export function SetupScreen({ onBack, onStart }: { onBack: () => void; onStart: 
             {Array.from({ length: AVATARS }, (_, i) => (
               <button key={i} className={'swatch-btn' + (x.avatar === i ? ' on' : '')} onClick={() => setX({ ...x, avatar: i })} aria-pressed={x.avatar === i} aria-label={'Porträt ' + (i + 1)}>
                 <Avatar i={i} color={colorHex[x.color]} size={48} />
+              </button>
+            ))}
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>Wappen</legend>
+          <div className="swatches emblems">
+            {EMBLEMS.map((e, i) => (
+              <button key={e.id} className={'swatch-btn' + ((x.emblem ?? 0) === i ? ' on' : '')} onClick={() => setX({ ...x, emblem: i })} aria-pressed={(x.emblem ?? 0) === i} aria-label={'Wappen ' + e.name}>
+                <Emblem id={i} color={colorHex[x.color]} size={34} title={e.name} />
               </button>
             ))}
           </div>
@@ -245,6 +257,22 @@ export function SettingsScreen({ prefs, setPrefs, onBack }: { prefs: Prefs; setP
               ] as [Prefs['grid'], string][]
             ).map(([v, l]) => (
               <button key={v} className={prefs.grid === v ? 'on' : ''} aria-pressed={prefs.grid === v} onClick={() => setPrefs({ ...prefs, grid: v })}>
+                {l}
+              </button>
+            ))}
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>Besitz anzeigen</legend>
+          <div className="seg">
+            {(
+              [
+                ['normal', 'Gebiete'],
+                ['eigene', 'Eigene hervorheben'],
+                ['grenzen', 'Nur Grenzen'],
+              ] as [Prefs['territory'], string][]
+            ).map(([v, l]) => (
+              <button key={v} className={prefs.territory === v ? 'on' : ''} aria-pressed={prefs.territory === v} onClick={() => setPrefs({ ...prefs, territory: v })}>
                 {l}
               </button>
             ))}
