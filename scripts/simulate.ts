@@ -1,186 +1,217 @@
+/**
+ * Reproduzierbare Simulation von EUROLITY.
+ *
+ *   npm run simulate -- --games 1200 --seed 50001 --out docs/SIMULATION-EUROLITY.json
+ *   npm run simulate -- --games 300 --human 15     (Sitz 0 als „Mensch“ mit 15 s Antwortzeit)
+ *   npm run simulate -- --games 300 --no raub,sabotage   (Kompassfelder testweise abschalten)
+ *
+ * Die Bots spielen mit denselben Regeln. Die Spieldauer wird aus dem Zeitmodell berechnet:
+ * Bots handeln ohne Wartezeit, ein simulierter Mensch braucht feste Antwort- und Aktionszeiten.
+ */
 import { writeFileSync } from 'node:fs'
-import {
-  createGame,
-  applyAction,
-  actionPrice,
-  validateAction,
-} from '../src/engine/rules'
-import { botAction } from '../src/engine/bots'
-import { results, cityById } from '../src/engine/missions'
-import {
-  botNames,
-  resources,
-  rate,
-  balance,
-  type BotPersonality,
-  type GameConfig,
-} from '../src/engine/model'
-import { assembly, incomeRows } from '../src/engine/economy'
-import { technologies, dynamics } from '../src/data/strategy'
-import { questions } from '../src/data/history'
-const games = Number(process.argv[2] ?? 320)
-if (!Number.isInteger(games) || games < 1 || games > 10000)
-  throw Error('Anzahl muss zwischen 1 und 10 000 liegen.')
-const metrics = {
-  games,
-  modes: {
-    classic: { games: 0, turns: 0, actions: 0, points: 0, players: 0 },
-    strategy: { games: 0, turns: 0, actions: 0, points: 0, players: 0 },
-  },
-  technology: {} as Record<string, number>,
-  dynamic: {} as Record<string, number>,
-  effects: {} as Record<string, number>,
-  roundsByStability: {} as Record<string, number>,
-  emptyTurns: 0,
-  crisisEntries: 0,
-  rounds: 0,
-  crisisRounds: 0,
-  collectiveLosses: 0,
-  completedProjects: 0,
-  completedMissions: 0,
-  earnedPoints: 0,
-  participants: 0,
-  minStability: 10,
-  byAction: {} as Record<string, number>,
-  spent: { kapital: 0, industrie: 0, wissen: 0, diplomatie: 0 },
-  personalities: {} as Record<
-    string,
-    { games: number; wins: number; points: number }
-  >,
-  seats: Array.from({ length: 4 }, () => ({ games: 0, wins: 0 })),
-  startingRegions: {} as Record<string, { games: number; wins: number }>,
+import { BALANCE, RES, type SectorId } from '../src/core/balance'
+import { decide, systemAction } from '../src/core/bots'
+import { actorOf, applyAction, createGame, total } from '../src/core/rules'
+import { personalities, colorIds, random, type Difficulty, type GameAction, type GameState } from '../src/core/model'
+
+const args = process.argv.slice(2)
+const flag = (name: string) => {
+  const i = args.indexOf('--' + name)
+  return i >= 0 ? args[i + 1] : undefined
 }
-for (let n = 0; n < games; n++) {
-  const seed = 1001 + n,
-    standard = n % 2 === 0,
-    count = 2 + (Math.floor(n / 2) % 3)
-  const personalities = Array.from(
-    { length: count },
-    (_, i) => botNames[(n + i) % 5]
-  )
-  const c: GameConfig = {
-    name: personalities[0],
-    mode: standard ? 'strategy' : 'classic',
-    avatar: 0,
-    color: 0,
-    bots: personalities.slice(1),
-    difficulty: ['Einfach', 'Normal', 'Schwer'][
-      Math.floor(n / 3) % 3
-    ] as GameConfig['difficulty'],
-    autoStart: true,
+const games = Number(flag('games') ?? 600)
+const seed0 = Number(flag('seed') ?? 50001)
+const out = flag('out')
+const humanAnswer = flag('human') ? Number(flag('human')) : null
+const disabled = (flag('no') ?? '').split(',').filter(Boolean) as SectorId[]
+const difficulties = (flag('difficulty') ?? 'normal').split(',') as Difficulty[]
+
+for (const item of (flag('set') ?? '').split(',').filter(Boolean)) {
+  const [path, value] = item.split('=')
+  const keys = path.split('.')
+  let o: any = BALANCE
+  for (const k of keys.slice(0, -1)) o = o[k]
+  o[keys[keys.length - 1]] = Number(value)
+}
+if (disabled.length) for (const x of BALANCE.compass.sectors) if (disabled.includes(x.id)) x.weight = 0
+
+const freq = () => ({}) as Record<string, number>
+const inc = (m: Record<string, number>, k: string | number, v = 1) => (m[k] = (m[k] ?? 0) + v)
+const stats = {
+  games: 0,
+  turns: 0,
+  groups: freq(),
+  settlements: 0,
+  roads: 0,
+  upgrades: 0,
+  factories: 0,
+  institutes: 0,
+  diplomacy: 0,
+  trades: 0,
+  offers: 0,
+  investments: 0,
+  points: 0,
+  pointsBySize: freq(),
+  sabotage: 0,
+  repaired: 0,
+  lost: 0,
+  stolen: 0,
+  robs: 0,
+  skipped: 0,
+  idleTurns: 0,
+  endStock: 0,
+  zeroPointPlayers: 0,
+  winsByStart: freq(),
+  gamesByStart: freq(),
+  winsByPersonality: freq(),
+  gamesByPersonality: freq(),
+  winsBySeat: freq(),
+  gamesBySeat: freq(),
+  winsByPlayers: freq(),
+  pointsByPlayers: freq(),
+  winnerPoints: 0,
+  margin: 0,
+  sabotagedLeader: 0,
+  durationByPlayers: freq(),
+  maxDuration: 0,
+  timeUps: 0,
+  minActionLimit: 999,
+  minQuestionLimit: 999,
+  questionLimits: freq(),
+  cpuMs: 0,
+  decisions: 0,
+}
+
+function humanChoice(s: GameState, p: number): GameAction | null {
+  // Sitz 0 spielt wie ein Bot, antwortet aber als Mensch mit fester Antwortzeit.
+  if (s.phase === 'question' && s.question && s.question.answers[p] === null) {
+    const r = { rng: s.seed ^ (s.turn * 7919) }
+    const right = random(r) < 0.6
+    return { type: 'answer', player: p, option: right ? s.question.correct : (s.question.correct + 1) % 4, ms: humanAnswer! * 1000 }
   }
-  let s = createGame(c, seed)
-  const mode = metrics.modes[standard ? 'strategy' : 'classic']
-  mode.games++
-  const starts = s.players.map((p) => cityById.get(p.buildings[0].city)!.region)
-  for (let limit = 0; s.phase !== 'end'; limit++) {
-    if (limit >= 1200) throw Error('Simulation läuft nicht aus.')
-    const decisionView = {
-      ...s,
-      players: s.players.map((p, i) =>
-        i === 0 ? { ...p, bot: personalities[0] } : p
-      ),
+  return null
+}
+
+for (let g = 0; g < games; g++) {
+  const n = 4 + (g % 3)
+  const seed = seed0 + g
+  const difficulty = difficulties[g % difficulties.length]
+  const players = Array.from({ length: n }, (_, i) => ({
+    name: personalities[(i + g) % 5] + (i >= 5 ? ' II' : ''),
+    color: colorIds[i],
+    avatar: i,
+    bot: !(humanAnswer !== null && i === 0),
+    personality: personalities[(i + g) % 5],
+  }))
+  let s = createGame({ players, difficulty }, seed)
+  stats.games++
+  inc(stats.groups, `${n}-${difficulty}`)
+  let guard = 0
+  let turnActions = 0
+  while (s.phase !== 'end' && guard++ < 20000) {
+    let a: GameAction | null = humanAnswer !== null ? humanChoice(s, 0) : null
+    if (!a) a = systemAction(s)
+    if (a) a = { ...a, ms: a.ms ?? (s.phase === 'epoch' ? BALANCE.time.epochIntro * 1000 : 2500) }
+    if (!a) {
+      const p = actorOf(s)
+      if (p === null) throw new Error('Kein Akteur in Phase ' + s.phase)
+      const t0 = performance.now()
+      a = decide(s, p)
+      stats.cpuMs += performance.now() - t0
+      stats.decisions++
+      if (!a) throw new Error('Keine Entscheidung für ' + p + ' in ' + s.phase)
+      const human = !s.players[p].bot
+      const ms =
+        a.type === 'spin'
+          ? (human ? BALANCE.time.compassHuman : BALANCE.time.compassBot) * 1000
+          : s.phase === 'actions'
+            ? human
+              ? 6000
+              : 400
+            : 800
+      a = { ...a, ms }
     }
-    let a = botAction(decisionView)
-    if (s.phase === 'quiz') {
-      const q = questions[s.quizIndex]
-      a = {
-        type: 'answer',
-        choice:
-          (Math.imul(s.rng, 16807) >>> 0) / 4294967296 <
-          balance.quizChance[c.difficulty]
-            ? q.correct
-            : -1,
-      }
+    if (a.type === 'end' && s.phase === 'actions') {
+      if (turnActions === 0) stats.idleTurns++
+      turnActions = 0
+    } else if (s.phase === 'actions' && a.type !== 'tick') turnActions++
+    if (a.type === 'spin') {
+      stats.minActionLimit = Math.min(stats.minActionLimit, s.clock.actionLimit)
+      stats.minQuestionLimit = Math.min(stats.minQuestionLimit, s.clock.questionLimit)
+      inc(stats.questionLimits, s.clock.questionLimit)
     }
-    const err = validateAction(s, a)
-    if (err) throw Error(err)
-    if (a.type === 'next' && s.phase === 'summary') {
-      metrics.rounds++
-      if (s.stability <= 2) metrics.crisisRounds++
+    if (a.type === 'sabotage') {
+      const owner = s.settlements[a.city].owner
+      const best = Math.max(...s.players.map((x) => x.points))
+      if (s.players[owner].points === best && best > 0) stats.sabotagedLeader++
     }
-    if (a.type === 'end') {
-      mode.turns++
-      if (s.ap === 2) metrics.emptyTurns++
+    // Simulierter Mensch: Aktionszeit begrenzen
+    if (humanAnswer !== null && s.phase === 'actions' && s.active === 0 && !s.offer && a.type !== 'end') {
+      if (s.clock.actions + (a.ms ?? 0) / 1000 > s.clock.actionLimit) a = { type: 'end', timeout: true, ms: 0 }
     }
-    if (a.type === 'tech') {
-      const k = technologies[a.index].name
-      metrics.technology[k] = (metrics.technology[k] ?? 0) + 1
-    }
-    if (s.phase === 'income') {
-      const d = s.edition!.dynamic
-      if (d !== null) {
-        const k = dynamics[d].name
-        metrics.dynamic[k] = (metrics.dynamic[k] ?? 0) + 1
-      }
-      for (const player of s.players)
-        for (const row of incomeRows(s, player)) {
-          if ([...technologies, ...dynamics].some((e) => e.name === row.label))
-            metrics.effects[row.label] =
-              (metrics.effects[row.label] ?? 0) +
-              Object.values(row.values).reduce((a, b) => a + b, 0)
-        }
-    }
-    if (a.type === 'next' && s.phase === 'summary')
-      metrics.roundsByStability[s.stability] =
-        (metrics.roundsByStability[s.stability] ?? 0) + 1
-    const code = a.type === 'build' ? a.kind : a.type
-    metrics.byAction[code] = (metrics.byAction[code] ?? 0) + 1
-    const { cost, modifiers } = actionPrice(s, a)
-    for (const m of modifiers)
-      metrics.effects[m.name] = (metrics.effects[m.name] ?? 0) + m.n
-    for (const r of resources) metrics.spent[r] += cost[r] ?? 0
-    if (a.type === 'market') metrics.spent[a.give] += rate(s)
-    if (a.type === 'vote' && a.pay && !assembly(s)) metrics.spent[a.pay] += 2
-    const previous = s
     s = applyAction(s, a)
-    if (previous.phase === 'turn' && s.ap < previous.ap && a.type !== 'end')
-      mode.actions++
-    if (previous.stability > 2 && s.stability <= 2) metrics.crisisEntries++
-    if (
-      previous.phase === 'decision' &&
-      assembly(previous) &&
-      s.phase !== 'decision'
-    )
-      for (const pl of s.players)
-        metrics.spent.kapital +=
-          previous.players[pl.id].stock.kapital - pl.stock.kapital
-    if (
-      s.players.some((p) =>
-        resources.some((r) => p.stock[r] < 0 || p.stock[r] > 20)
-      )
-    )
-      throw Error('Inventar außerhalb der Grenzen.')
-    metrics.minStability = Math.min(metrics.minStability, s.stability)
   }
-  const out = results(s)
-  if (!out.winners.length) metrics.collectiveLosses++
-  metrics.completedProjects += s.contributions.filter(
-    (x) => x.length === s.players.length
-  ).length
-  for (const { p, points } of out.rows) {
-    const person: BotPersonality = personalities[p.id],
-      win = out.winners.includes(p.id) ? 1 / out.winners.length : 0
-    const v = (metrics.personalities[person] ??= {
-      games: 0,
-      wins: 0,
-      points: 0,
-    })
-    v.games++
-    v.wins += win
-    v.points += points
-    metrics.seats[p.id].games++
-    metrics.seats[p.id].wins += win
-    mode.points += points
-    mode.players++
-    metrics.earnedPoints += points
-    metrics.participants++
-    metrics.completedMissions += p.done.length
-    const g = (metrics.startingRegions[starts[p.id]] ??= { games: 0, wins: 0 })
-    g.games++
-    g.wins += win
+  if (s.phase !== 'end') throw new Error('Partie ' + g + ' endet nicht')
+  stats.turns += s.turn
+  if (s.log.some((e) => e.kind === 'timeUp')) stats.timeUps++
+  inc(stats.durationByPlayers, n, s.clock.used)
+  stats.maxDuration = Math.max(stats.maxDuration, s.clock.used)
+  const best = Math.max(...s.players.map((p) => p.points))
+  const sorted = s.players.map((p) => p.points).sort((a, b) => b - a)
+  stats.winnerPoints += best
+  stats.margin += sorted[0] - sorted[1]
+  for (const p of s.players) {
+    const share = s.winners.includes(p.id) ? 1 / s.winners.length : 0
+    stats.settlements += p.stats.settlements
+    stats.roads += p.stats.roads
+    stats.upgrades += p.stats.upgrades
+    stats.factories += p.stats.factories
+    stats.institutes += p.stats.institutes
+    stats.diplomacy += p.stats.correct
+    stats.trades += p.stats.trades / 2
+    stats.investments += p.landmarks.length
+    stats.points += p.points
+    stats.sabotage += p.stats.sabotaged
+    stats.repaired += p.stats.repaired
+    stats.lost += p.stats.lost
+    stats.stolen += p.stats.stolen
+    stats.skipped += p.stats.skipped
+    stats.endStock += total(p.stock)
+    if (p.points === 0) stats.zeroPointPlayers++
+    inc(stats.gamesByStart, p.start!)
+    inc(stats.winsByStart, p.start!, share)
+    inc(stats.gamesByPersonality, p.personality)
+    inc(stats.winsByPersonality, p.personality, share)
+    const seatInOrder = s.order.indexOf(p.id)
+    inc(stats.gamesBySeat, `${n}:${seatInOrder}`)
+    inc(stats.winsBySeat, `${n}:${seatInOrder}`, share)
+    inc(stats.pointsByPlayers, n, p.points)
   }
+  inc(stats.winsByPlayers, n, best)
+  stats.offers += s.log.filter((e) => e.kind === 'offer').length
+  stats.robs += s.log.filter((e) => e.kind === 'rob').length
+  for (const e of s.log) if (e.kind === 'invest') inc(stats.pointsBySize, e.points)
 }
-console.log(JSON.stringify(metrics, null, 2))
-if (process.argv.includes('--report'))
-  writeFileSync('docs/SIMULATION.json', JSON.stringify(metrics, null, 2) + '\n')
+
+const playerGames = Object.values(stats.gamesByPersonality).reduce((a, b) => a + b, 0)
+const pct = (a: number, b: number) => ((100 * a) / b).toFixed(1) + ' %'
+const per = (x: number) => (x / playerGames).toFixed(2)
+console.log(`${stats.games} Partien, ${stats.turns} Delegationszüge, Schwierigkeit ${difficulties.join('/')}`)
+console.log(`je Delegation: Siedlungen ${per(stats.settlements)} · Straßen ${per(stats.roads)} · Ausbau ${per(stats.upgrades)} · Fabriken ${per(stats.factories)} · Institute ${per(stats.institutes)}`)
+console.log(`je Delegation: Diplomatie ${per(stats.diplomacy)} · Handel ${per(stats.trades * 2)} · Sehenswürdigkeiten ${per(stats.investments)} · Europapunkte ${per(stats.points)} · Restvorrat ${per(stats.endStock)}`)
+console.log(`ohne Punkte: ${pct(stats.zeroPointPlayers, playerGames)} · Züge ohne Aktion: ${pct(stats.idleTurns, stats.turns)}`)
+console.log(`Sabotage ${stats.sabotage} (repariert ${stats.repaired}, verloren ${stats.lost}, davon gegen Führende ${stats.sabotagedLeader}) · Raub ${stats.robs} (${stats.stolen} Ressourcen) · Aussetzen ${stats.skipped}`)
+console.log(`Sieger Ø ${(stats.winnerPoints / stats.games).toFixed(1)} EP, Abstand Ø ${(stats.margin / stats.games).toFixed(1)}`)
+console.log('Siegquote Persönlichkeit', Object.keys(stats.gamesByPersonality).map((k) => `${k} ${pct(stats.winsByPersonality[k] ?? 0, stats.gamesByPersonality[k])}`).join(', '))
+const starts = Object.keys(stats.gamesByStart)
+  .map((k) => ({ k, rate: (stats.winsByStart[k] ?? 0) / stats.gamesByStart[k], n: stats.gamesByStart[k] }))
+  .sort((a, b) => b.rate - a.rate)
+console.log('Startstädte (beste)', starts.slice(0, 6).map((x) => `${x.k} ${(100 * x.rate).toFixed(0)} % (${x.n})`).join(', '))
+console.log('Startstädte (schwächste)', starts.slice(-6).map((x) => `${x.k} ${(100 * x.rate).toFixed(0)} % (${x.n})`).join(', '))
+console.log('Dauer Ø je Spielerzahl', Object.keys(stats.durationByPlayers).map((n) => `${n}: ${((stats.durationByPlayers[n] / (stats.games / 3)) / 60).toFixed(1)} min`).join(', '), `· max ${(stats.maxDuration / 60).toFixed(1)} min · Zeitende ${stats.timeUps}`)
+console.log(`kleinste geplante Fragezeit ${stats.minQuestionLimit} s, kleinste Aktionszeit ${stats.minActionLimit} s`)
+console.log(`Bot-Rechenzeit ${(stats.cpuMs / stats.decisions).toFixed(3)} ms je Entscheidung`)
+if (out) {
+  writeFileSync(out, JSON.stringify({ args, seed: seed0, balance: BALANCE, res: RES, ...stats }, null, 1))
+  console.log('→', out)
+}

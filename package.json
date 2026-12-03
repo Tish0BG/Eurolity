@@ -7,9 +7,9 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build && node scripts/offline.mjs",
     "preview": "vite preview",
-    "test": "vitest run tests/engine.test.ts tests/edition.test.ts tests/table.test.ts tests/v4.test.ts",
+    "test": "vitest run tests/eurolity.test.ts tests/engine.test.ts tests/edition.test.ts tests/table.test.ts tests/v4.test.ts",
     "test:e2e": "playwright test",
-    "simulate": "tsx scripts/table-simulation.ts"
+    "simulate": "tsx scripts/simulate.ts"
   },
   "dependencies": {
     "@fontsource/cinzel": "5.2.6",

@@ -1,0 +1,240 @@
+{
+  "id": "epoch-03",
+  "status": "test",
+  "title": "Epoche 3 (Testinhalt)",
+  "period": {
+    "from": 1973,
+    "to": 1988,
+    "label": "1973–1988"
+  },
+  "intro": "Testinhalt: Diese Epoche verwendet vorläufig Archivtexte aus EUROPA 4.0. Die endgültigen Texte werden später geliefert.",
+  "illustration": "/art/era-2.webp",
+  "archive": [
+    {
+      "id": "epoch-03-archiv-01",
+      "year": 1973,
+      "date": "1973",
+      "title": "Die erste Erweiterung",
+      "text": "Dänemark, Irland und das Vereinigte Königreich treten den Europäischen Gemeinschaften bei. Nun arbeiten neun Mitgliedstaaten zusammen.",
+      "source": "https://european-union.europa.eu/principles-countries-history/history-eu/1970-79_de"
+    },
+    {
+      "id": "epoch-03-archiv-02",
+      "year": 1973,
+      "date": "1973",
+      "title": "Die erste Erweiterung",
+      "text": "Dänemark, Irland und das Vereinigte Königreich treten den Europäischen Gemeinschaften bei. Nun arbeiten neun Mitgliedstaaten zusammen.",
+      "source": "https://european-union.europa.eu/principles-countries-history/history-eu/1970-79_de"
+    },
+    {
+      "id": "epoch-03-archiv-03",
+      "year": 1974,
+      "date": "Institutionen",
+      "title": "Der Europäische Rat",
+      "text": "Die Staats- und Regierungschefs geben der EU im Europäischen Rat eine politische Richtung. Zu ihren Gipfeltreffen gehören auch die Spitzen des Europäischen Rates und der Kommission.",
+      "source": "https://www.consilium.europa.eu/de/council-eu/european-council-and-council-of-the-eu-what-s-the-difference/"
+    },
+    {
+      "id": "epoch-03-archiv-04",
+      "year": 1979,
+      "date": "1979",
+      "title": "Die erste direkte Europawahl",
+      "text": "Im Juni wählen die Bürgerinnen und Bürger der neun Mitgliedstaaten ihre Abgeordneten erstmals direkt ins Europäische Parlament. Bis dahin hatten nationale Parlamente ihre Vertreter entsandt.",
+      "source": "https://european-union.europa.eu/principles-countries-history/history-eu/1970-79_de"
+    },
+    {
+      "id": "epoch-03-archiv-05",
+      "year": 1979,
+      "date": "Institutionen",
+      "title": "Das Europäische Parlament",
+      "text": "Die Bevölkerung wählt die Abgeordneten direkt. Sie beraten und beschließen gemeinsam mit dem Rat der EU Gesetze und den EU-Haushalt. Der offizielle Sitz des Parlaments ist Straßburg.",
+      "source": "https://european-union.europa.eu/institutions-law-budget/institutions-and-bodies/search-all-eu-institutions-and-bodies/european-parliament_de"
+    },
+    {
+      "id": "epoch-03-archiv-06",
+      "year": 1981,
+      "date": "1981",
+      "title": "Griechenland tritt bei",
+      "text": "Nach dem Ende der Militärdiktatur in den 1970er-Jahren nähert sich Griechenland den Europäischen Gemeinschaften an. Am 1. Januar wird es ihr zehntes Mitglied.",
+      "source": "https://european-union.europa.eu/principles-countries-history/history-eu/1980-89_de"
+    },
+    {
+      "id": "epoch-03-archiv-07",
+      "year": 1985,
+      "date": "1985",
+      "title": "Das Abkommen von Schengen",
+      "text": "In dem Ort Schengen in Luxemburg vereinbaren fünf Länder, Kontrollen an ihren gemeinsamen Grenzen schrittweise abzubauen. Zehn Jahre später beginnt die praktische Umsetzung.",
+      "source": "https://www.consilium.europa.eu/de/history/?taxonomyId=6b7901c5-1094-4713-add8-3364400eee98"
+    },
+    {
+      "id": "epoch-03-archiv-08",
+      "year": 1986,
+      "date": "1986",
+      "title": "Spanien und Portugal treten bei",
+      "text": "Die beiden Länder auf der Iberischen Halbinsel treten am 1. Januar bei. Damit wächst die Gemeinschaft von zehn auf zwölf Mitgliedstaaten.",
+      "source": "https://european-union.europa.eu/principles-countries-history/history-eu/1980-89_de"
+    },
+    {
+      "id": "epoch-03-archiv-09",
+      "year": 1987,
+      "date": "1987",
+      "title": "Erasmus verbindet Hochschulen",
+      "text": "Mit Erasmus erhalten Studierende Unterstützung für einen Teil ihres Studiums in einem anderen europäischen Land. So lernen sie eine andere Sprache und einen neuen Hochschulalltag kennen.",
+      "source": "https://european-union.europa.eu/principles-countries-history/history-eu/1980-89_de"
+    },
+    {
+      "id": "epoch-03-archiv-10",
+      "year": 1987,
+      "date": "1987",
+      "title": "Erasmus verbindet Hochschulen",
+      "text": "Mit Erasmus erhalten Studierende Unterstützung für einen Teil ihres Studiums in einem anderen europäischen Land. So lernen sie eine andere Sprache und einen neuen Hochschulalltag kennen.",
+      "source": "https://european-union.europa.eu/principles-countries-history/history-eu/1980-89_de"
+    }
+  ],
+  "sources": [
+    "https://european-union.europa.eu/principles-countries-history/history-eu/1970-79_de",
+    "https://www.consilium.europa.eu/de/council-eu/european-council-and-council-of-the-eu-what-s-the-difference/",
+    "https://european-union.europa.eu/institutions-law-budget/institutions-and-bodies/search-all-eu-institutions-and-bodies/european-parliament_de",
+    "https://european-union.europa.eu/principles-countries-history/history-eu/1980-89_de",
+    "https://www.consilium.europa.eu/de/history/?taxonomyId=6b7901c5-1094-4713-add8-3364400eee98"
+  ],
+  "questions": [
+    {
+      "id": "epoch-03-question-01",
+      "epochId": "epoch-03",
+      "status": "test",
+      "question": "Welcher Vertrag begründete 1993 die Europäische Union?",
+      "answers": [
+        "Vertrag von Amsterdam",
+        "Vertrag von Maastricht",
+        "Schengener Abkommen",
+        "Vertrag von Lissabon"
+      ],
+      "correctAnswerIndex": 1,
+      "explanation": "Der Vertrag über die Europäische Union wurde 1992 unterzeichnet und trat 1993 in Kraft.",
+      "archiveEntryId": "epoch-03-archiv-01",
+      "source": "https://european-union.europa.eu/principles-countries-history/history-eu/1990-99_de",
+      "difficulty": "Mittel"
+    },
+    {
+      "id": "epoch-03-question-02",
+      "epochId": "epoch-03",
+      "status": "test",
+      "question": "Was gehört zu den vier Freiheiten des Binnenmarkts?",
+      "answers": [
+        "Freier Verkehr von Waren",
+        "Gebührenfreies Parken",
+        "Kostenlose Energie",
+        "Kostenlose Bahnfahrten"
+      ],
+      "correctAnswerIndex": 0,
+      "explanation": "Zum Binnenmarkt gehören der freie Verkehr von Waren, Personen, Dienstleistungen und Kapital.",
+      "archiveEntryId": "epoch-03-archiv-01",
+      "source": "https://european-union.europa.eu/principles-countries-history/history-eu/1990-99_de",
+      "difficulty": "Mittel"
+    },
+    {
+      "id": "epoch-03-question-03",
+      "epochId": "epoch-03",
+      "status": "test",
+      "question": "Welche drei Länder wurden 1995 EU-Mitglieder?",
+      "answers": [
+        "Norwegen, Schweden, Island",
+        "Irland, Dänemark, Finnland",
+        "Spanien, Italien, Portugal",
+        "Österreich, Finnland, Schweden"
+      ],
+      "correctAnswerIndex": 3,
+      "explanation": "Mit diesem Beitritt stieg die Zahl der EU-Mitgliedstaaten auf 15.",
+      "archiveEntryId": "epoch-03-archiv-01",
+      "source": "https://european-union.europa.eu/principles-countries-history/history-eu/1990-99_de",
+      "difficulty": "Mittel"
+    },
+    {
+      "id": "epoch-03-question-04",
+      "epochId": "epoch-03",
+      "status": "test",
+      "question": "Was begann für Reisende in sieben Staaten im März 1995?",
+      "answers": [
+        "Zahlungen mit Euro-Münzen",
+        "Kostenlose Bahnfahrten",
+        "Reisen über die Binnengrenzen ohne reguläre Passkontrolle",
+        "Gemeinsame Führerscheinprüfungen"
+      ],
+      "correctAnswerIndex": 2,
+      "explanation": "Sieben Länder setzten das Schengener Abkommen praktisch um.",
+      "archiveEntryId": "epoch-03-archiv-01",
+      "source": "https://european-union.europa.eu/principles-countries-history/history-eu/1990-99_de",
+      "difficulty": "Mittel"
+    },
+    {
+      "id": "epoch-03-question-05",
+      "epochId": "epoch-03",
+      "status": "test",
+      "question": "In welcher Form wurde der Euro 1999 eingeführt?",
+      "answers": [
+        "Als Buchgeld",
+        "Als Münze",
+        "Als Banknote",
+        "Als Briefmarke"
+      ],
+      "correctAnswerIndex": 0,
+      "explanation": "Zunächst konnte man in Euro rechnen und Geld überweisen. Das Bargeld folgte 2002.",
+      "archiveEntryId": "epoch-03-archiv-01",
+      "source": "https://www.ecb.europa.eu/euro/intro/html/index.de.html",
+      "difficulty": "Leicht"
+    },
+    {
+      "id": "epoch-03-question-06",
+      "epochId": "epoch-03",
+      "status": "test",
+      "question": "Wann kamen die ersten Euro-Banknoten in Umlauf?",
+      "answers": [
+        "1993",
+        "2002",
+        "1999",
+        "2007"
+      ],
+      "correctAnswerIndex": 1,
+      "explanation": "Zwölf Länder führten Euro-Banknoten und Euro-Münzen am 1. Januar 2002 ein.",
+      "archiveEntryId": "epoch-03-archiv-01",
+      "source": "https://www.ecb.europa.eu/euro/changeover/2002/html/index.de.html",
+      "difficulty": "Leicht"
+    },
+    {
+      "id": "epoch-03-question-07",
+      "epochId": "epoch-03",
+      "status": "test",
+      "question": "Wie viele Staaten traten am 1. Mai 2004 der EU bei?",
+      "answers": [
+        "Zwei",
+        "Fünf",
+        "Zehn",
+        "Zwölf"
+      ],
+      "correctAnswerIndex": 2,
+      "explanation": "Unter den zehn neuen Mitgliedern waren acht Staaten Mittel- und Osteuropas sowie Malta und Zypern.",
+      "archiveEntryId": "epoch-03-archiv-01",
+      "source": "https://european-union.europa.eu/principles-countries-history/history-eu/2000-09_de",
+      "difficulty": "Mittel"
+    },
+    {
+      "id": "epoch-03-question-08",
+      "epochId": "epoch-03",
+      "status": "test",
+      "question": "Wann wurde Bulgarien EU-Mitglied?",
+      "answers": [
+        "1995",
+        "2004",
+        "2013",
+        "2007"
+      ],
+      "correctAnswerIndex": 3,
+      "explanation": "Die Mitgliedschaft begann am 1. Januar 2007.",
+      "archiveEntryId": "epoch-03-archiv-01",
+      "source": "https://european-union.europa.eu/principles-countries-history/eu-countries/bulgaria_de",
+      "difficulty": "Leicht"
+    }
+  ],
+  "mapChanges": []
+}

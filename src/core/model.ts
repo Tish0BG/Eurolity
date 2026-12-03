@@ -1,0 +1,241 @@
+import type { Res, SectorId, Stock } from './balance'
+
+export type Difficulty = 'einfach' | 'normal' | 'schwer'
+export type Personality = 'Alexander' | 'Clara' | 'Emil' | 'Sofia' | 'Helena'
+export const personalities: Personality[] = ['Alexander', 'Clara', 'Emil', 'Sofia', 'Helena']
+
+export type ColorId = 'blau' | 'rot' | 'gruen' | 'gelb' | 'violett' | 'tuerkis'
+export const colorIds: ColorId[] = ['blau', 'rot', 'gruen', 'gelb', 'violett', 'tuerkis']
+export const colorHex: Record<ColorId, string> = {
+  blau: '#2f6fb5',
+  rot: '#c8433a',
+  gruen: '#3f8f4e',
+  gelb: '#e0a91f',
+  violett: '#7b55b0',
+  tuerkis: '#1f9a9a',
+}
+export const colorName: Record<ColorId, string> = {
+  blau: 'Blau',
+  rot: 'Rot',
+  gruen: 'Grün',
+  gelb: 'Gelb',
+  violett: 'Violett',
+  tuerkis: 'Türkis',
+}
+/** Zusätzliches Symbol je Farbe, damit Besitz nicht nur über Farbe erkennbar ist. */
+export const colorSymbol: Record<ColorId, string> = {
+  blau: '◆',
+  rot: '●',
+  gruen: '▲',
+  gelb: '■',
+  violett: '✦',
+  tuerkis: '⬢',
+}
+
+export interface PlayerConfig {
+  name: string
+  color: ColorId
+  avatar: number
+  bot: boolean
+  personality?: Personality
+}
+export interface GameConfig {
+  players: PlayerConfig[]
+  difficulty: Difficulty
+  /** Lernpartie: fester Ablauf, kein Zeitdruck. */
+  tutorial?: boolean
+  /** Zeitlimits durchsetzen (Standard: ja). */
+  timed?: boolean
+}
+
+export type Phase =
+  | 'setup' //       SETUP – Wahl der ersten Hauptstadt
+  | 'epoch' //       EPOCH_INTRO
+  | 'question' //    QUESTION (Einnahmen wurden beim Zugbeginn verbucht: TURN_START + INCOME)
+  | 'questionResult' // QUESTION_RESULT
+  | 'compass' //     COMPASS
+  | 'effect' //      COMPASS_RESULT / SPECIAL_EFFECT (Freie Wahl, Raub, Sabotage)
+  | 'actions' //     FREE_ACTIONS
+  | 'end' //         GAME_END
+
+export interface Settlement {
+  owner: number
+  level: 1 | 2 | 3
+  factory: boolean
+  institute: boolean
+}
+
+export interface PlayerState {
+  id: number
+  name: string
+  color: ColorId
+  avatar: number
+  bot: boolean
+  personality: Personality
+  stock: Stock
+  points: number
+  landmarks: string[]
+  start: string | null
+  stats: PlayerStats
+}
+export interface PlayerStats {
+  roads: number
+  settlements: number
+  upgrades: number
+  factories: number
+  institutes: number
+  correct: number
+  answered: number
+  trades: number
+  robbed: number
+  stolen: number
+  sabotaged: number
+  repaired: number
+  lost: number
+  skipped: number
+  income: Stock
+}
+
+export interface QuestionState {
+  id: string
+  epoch: number
+  /** Antwort je Spieler: Index, -1 = keine Antwort in der Zeit, null = steht noch aus. */
+  answers: (number | null)[]
+  /** Anzeigezeit der Bot-Antworten in Millisekunden (nur Darstellung). */
+  botDelay: number[]
+  limit: number
+  correct: number
+  closed: boolean
+}
+
+export interface Offer {
+  from: number
+  to: number
+  give: Stock
+  get: Stock
+  /** Gegenvorschlag des Empfängers: Die ursprüngliche Seite muss antworten. */
+  counter: boolean
+}
+
+export interface IncomeRow {
+  city: string
+  K: number
+  I: number
+  W: number
+  notes: string[]
+}
+
+export type LogEntry =
+  | { kind: 'pick'; p: number; city: string }
+  | { kind: 'epoch'; round: number }
+  | { kind: 'turn'; p: number; round: number }
+  | { kind: 'income'; p: number; rows: IncomeRow[]; total: Stock }
+  | { kind: 'question'; id: string; correct: number[]; answers: number[] }
+  | { kind: 'spin'; p: number; sector: SectorId; angle: number }
+  | { kind: 'bonus'; p: number; gain: Stock }
+  | { kind: 'rob'; p: number; target: number; take: Stock }
+  | { kind: 'sabotage'; p: number; target: number; city: string; repaired: boolean; cost: Stock }
+  | { kind: 'noTarget'; p: number; sector: SectorId }
+  | { kind: 'skipTurn'; p: number }
+  | { kind: 'road'; p: number; link: string }
+  | { kind: 'settle'; p: number; city: string }
+  | { kind: 'upgrade'; p: number; city: string; level: number }
+  | { kind: 'factory'; p: number; city: string }
+  | { kind: 'institute'; p: number; city: string }
+  | { kind: 'invest'; p: number; landmark: string; points: number }
+  | { kind: 'offer'; from: number; to: number; give: Stock; get: Stock; counter: boolean }
+  | { kind: 'trade'; from: number; to: number; give: Stock; get: Stock }
+  | { kind: 'decline'; by: number }
+  | { kind: 'market'; p: number; give: Res; get: Res; amount: number }
+  | { kind: 'end'; p: number; timeout: boolean }
+  | { kind: 'timeUp' }
+  | { kind: 'gameEnd'; winners: number[] }
+
+export interface Clock {
+  /** Verbrauchte Spielzeit der Partie in Sekunden (aus den Zeitangaben der Aktionen). */
+  used: number
+  /** Verbrauchte Zeit der laufenden Frage. */
+  question: number
+  /** Verbrauchte Zeit der laufenden Aktionsphase. */
+  actions: number
+  /** Geplante Fragezeit dieses Zuges. */
+  questionLimit: number
+  /** Geplante Aktionszeit dieses Zuges (nur Menschen). */
+  actionLimit: number
+}
+
+export interface GameState {
+  format: 'EUROLITY'
+  rules: 1
+  config: GameConfig
+  seed: number
+  rng: number
+  phase: Phase
+  round: number
+  /** Laufende Nummer des Delegationszuges in der Partie (0 vor dem ersten Zug). */
+  turn: number
+  /** Reihenfolge der laufenden Runde und Position darin. */
+  order: number[]
+  slot: number
+  active: number
+  /** Reihenfolge der Startstadtwahl. */
+  setupOrder: number[]
+  players: PlayerState[]
+  settlements: Record<string, Settlement>
+  /** Besitzer je Verbindung. Mehrere Delegationen können dieselbe Verbindung ausbauen. */
+  roads: Record<string, number[]>
+  /** Errichtete Sehenswürdigkeiten: Besitzer bei Fertigstellung. Bleibt für immer. */
+  landmarks: Record<string, number>
+  question: QuestionState | null
+  usedQuestions: string[]
+  sector: SectorId | null
+  spun: boolean
+  offer: Offer | null
+  clock: Clock
+  log: LogEntry[]
+  winners: number[]
+  /** Punktestände am Ende jeder Runde (für den Vergleich am Spielende). */
+  series: number[][]
+}
+
+export interface Timed {
+  /** Seit der letzten bestätigten Aktion verstrichene Zeit in Millisekunden. */
+  ms?: number
+}
+export type GameAction = Timed &
+  (
+    | { type: 'pick'; city: string }
+    | { type: 'ack' }
+    | { type: 'answer'; player: number; option: number }
+    | { type: 'spin' }
+    | { type: 'choose'; res: Res }
+    | { type: 'rob'; target: number; take: Stock }
+    | { type: 'sabotage'; city: string }
+    | { type: 'skip' }
+    | { type: 'road'; link: string }
+    | { type: 'settle'; city: string }
+    | { type: 'upgrade'; city: string }
+    | { type: 'factory'; city: string }
+    | { type: 'institute'; city: string }
+    | { type: 'invest'; landmark: string }
+    | { type: 'offer'; to: number; give: Stock; get: Stock }
+    | { type: 'reply'; accept: boolean }
+    | { type: 'counter'; give: Stock; get: Stock }
+    | { type: 'market'; give: Res; get: Res }
+    | { type: 'end'; timeout?: boolean }
+    | { type: 'tick' }
+  )
+
+/** Deterministischer Zufall (LCG) – Zustand liegt im Spielstand. */
+export function random(s: { rng: number }) {
+  s.rng = (Math.imul(s.rng, 1664525) + 1013904223) >>> 0
+  return s.rng / 4294967296
+}
+export function shuffle<T>(s: { rng: number }, list: readonly T[]) {
+  const result = [...list]
+  for (let i = result.length - 1; i > 0; i--) {
+    const j = Math.floor(random(s) * (i + 1))
+    ;[result[i], result[j]] = [result[j], result[i]]
+  }
+  return result
+}

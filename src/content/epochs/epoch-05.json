@@ -1,0 +1,240 @@
+{
+  "id": "epoch-05",
+  "status": "test",
+  "title": "Epoche 5 (Testinhalt)",
+  "period": {
+    "from": 2005,
+    "to": 2020,
+    "label": "2005–2020"
+  },
+  "intro": "Testinhalt: Diese Epoche verwendet vorläufig Archivtexte aus EUROPA 4.0. Die endgültigen Texte werden später geliefert.",
+  "illustration": "/art/era-4.webp",
+  "archive": [
+    {
+      "id": "epoch-05-archiv-01",
+      "year": 2007,
+      "date": "2004 / 2007",
+      "title": "Die große EU-Erweiterung",
+      "text": "2004 treten zehn Länder bei, darunter Polen, Estland, Malta und Zypern. Am 1. Januar 2007 folgen Bulgarien und Rumänien. Die EU zählt nun 27 Mitglieder.",
+      "source": "https://european-union.europa.eu/principles-countries-history/history-eu/2000-09_de"
+    },
+    {
+      "id": "epoch-05-archiv-02",
+      "year": 2007,
+      "date": "2004 / 2007",
+      "title": "Die große EU-Erweiterung",
+      "text": "2004 treten zehn Länder bei, darunter Polen, Estland, Malta und Zypern. Am 1. Januar 2007 folgen Bulgarien und Rumänien. Die EU zählt nun 27 Mitglieder.",
+      "source": "https://european-union.europa.eu/principles-countries-history/history-eu/2000-09_de"
+    },
+    {
+      "id": "epoch-05-archiv-03",
+      "year": 2007,
+      "date": "2007",
+      "title": "Bulgarien und die Europäische Union",
+      "text": "Bulgarien nimmt seit seinem Beitritt an Entscheidungen im Rat und im Parlament teil. In Sofia, der Hauptstadt, und im ganzen Land wird damit ein neues Kapitel der europäischen Zusammenarbeit sichtbar.",
+      "source": "https://european-union.europa.eu/principles-countries-history/eu-countries/bulgaria_de"
+    },
+    {
+      "id": "epoch-05-archiv-04",
+      "year": 2007,
+      "date": "2007",
+      "title": "Bulgarisch wird EU-Amtssprache",
+      "text": "Mit dem Beitritt Bulgariens wird Bulgarisch eine Amtssprache der EU. Auch Rumänisch und Irisch erhalten 2007 diesen Status. EU-Gesetze erscheinen in allen Amtssprachen.",
+      "source": "https://european-union.europa.eu/principles-countries-history/languages_de?prefLang=de"
+    },
+    {
+      "id": "epoch-05-archiv-05",
+      "year": 2009,
+      "date": "2009",
+      "title": "Der Vertrag von Lissabon",
+      "text": "Der 2007 unterzeichnete Reformvertrag tritt am 1. Dezember 2009 in Kraft. Er verändert die Regeln der EU und stärkt die Rolle des Europäischen Parlaments.",
+      "source": "https://european-union.europa.eu/principles-countries-history/history-eu/2000-09_de"
+    },
+    {
+      "id": "epoch-05-archiv-06",
+      "year": 2010,
+      "date": "2010",
+      "title": "Die Schuldenkrise im Euroraum",
+      "text": "Nach der weltweiten Finanzkrise geraten die Haushalte mehrerer Staaten im Euroraum unter Druck. Regierungen verhandeln über Finanzhilfen und deren Bedingungen.",
+      "source": "https://european-union.europa.eu/principles-countries-history/history-eu/2010-19_de"
+    },
+    {
+      "id": "epoch-05-archiv-07",
+      "year": 2010,
+      "date": "2010",
+      "title": "Die Schuldenkrise im Euroraum",
+      "text": "Nach der weltweiten Finanzkrise geraten die Haushalte mehrerer Staaten im Euroraum unter Druck. Regierungen verhandeln über Finanzhilfen und deren Bedingungen.",
+      "source": "https://european-union.europa.eu/principles-countries-history/history-eu/2010-19_de"
+    },
+    {
+      "id": "epoch-05-archiv-08",
+      "year": 2013,
+      "date": "2013",
+      "title": "Kroatien wird Mitglied",
+      "text": "Kroatien tritt am 1. Juli als 28. Mitgliedstaat der EU bei. Die Mitgliedschaft folgt auf Verhandlungen über die Übernahme gemeinsamer Regeln.",
+      "source": "https://european-union.europa.eu/principles-countries-history/history-eu/2010-19_de"
+    },
+    {
+      "id": "epoch-05-archiv-09",
+      "year": 2016,
+      "date": "2016",
+      "title": "Das britische Referendum",
+      "text": "Bei der Abstimmung am 23. Juni spricht sich eine Mehrheit für den EU-Austritt aus. Es folgen Verhandlungen. Bis Ende Januar 2020 bleibt das Vereinigte Königreich Mitglied.",
+      "source": "https://european-union.europa.eu/principles-countries-history/history-eu/2010-19_de"
+    },
+    {
+      "id": "epoch-05-archiv-10",
+      "year": 2019,
+      "date": "2019",
+      "title": "Der Europäische Grüne Deal",
+      "text": "Die Kommission stellt einen Plan für den Übergang zu einer klimaneutralen Wirtschaft bis 2050 vor. Er betrifft unter anderem Energie, Verkehr und die Unterstützung betroffener Regionen.",
+      "source": "https://eur-lex.europa.eu/legal-content/DE/TXT/?qid=1588580774040&uri=CELEX%3A52019DC0640"
+    },
+    {
+      "id": "epoch-05-archiv-11",
+      "year": 2020,
+      "date": "2020",
+      "title": "Ein Europa im Wandel",
+      "text": "Am 31. Januar verlässt das Vereinigte Königreich die EU. Ein Austrittsabkommen regelt unter anderem die Rechte betroffener Bürgerinnen und Bürger. London bleibt eine europäische Stadt.",
+      "source": "https://www.consilium.europa.eu/de/policies/the-eu-uk-withdrawal-agreement/"
+    },
+    {
+      "id": "epoch-05-archiv-12",
+      "year": 2020,
+      "date": "2020",
+      "title": "Ein Europa im Wandel",
+      "text": "Am 31. Januar verlässt das Vereinigte Königreich die EU. Ein Austrittsabkommen regelt unter anderem die Rechte betroffener Bürgerinnen und Bürger. London bleibt eine europäische Stadt.",
+      "source": "https://www.consilium.europa.eu/de/policies/the-eu-uk-withdrawal-agreement/"
+    },
+    {
+      "id": "epoch-05-archiv-13",
+      "year": 2020,
+      "date": "Kartenwissen",
+      "title": "Europa und die Europäische Union",
+      "text": "Europa ist ein Kontinent. Die EU ist ein Zusammenschluss von Staaten. Norwegen und die Schweiz liegen in Europa und gehörten im gesamten Spielzeitraum nicht zur EU. Das Vereinigte Königreich verlässt sie 2020.",
+      "source": "https://european-union.europa.eu/principles-countries-history/history-eu/1990-99_de"
+    },
+    {
+      "id": "epoch-05-archiv-14",
+      "year": 2020,
+      "date": "Kartenwissen",
+      "title": "EU, Schengen und Eurozone",
+      "text": "Die EU verbindet Staaten politisch und wirtschaftlich. Schengen erleichtert Reisen über Binnengrenzen. Die Eurozone umfasst EU-Staaten mit gemeinsamer Währung. So gehörte Bulgarien 2020 zur EU, nutzte aber den Lew und war noch außerhalb des Schengen-Raums.",
+      "source": "https://european-union.europa.eu/principles-countries-history/eu-countries/bulgaria_de"
+    }
+  ],
+  "sources": [
+    "https://european-union.europa.eu/principles-countries-history/history-eu/2000-09_de",
+    "https://european-union.europa.eu/principles-countries-history/eu-countries/bulgaria_de",
+    "https://european-union.europa.eu/principles-countries-history/languages_de?prefLang=de",
+    "https://european-union.europa.eu/principles-countries-history/history-eu/2010-19_de",
+    "https://eur-lex.europa.eu/legal-content/DE/TXT/?qid=1588580774040&uri=CELEX%3A52019DC0640",
+    "https://www.consilium.europa.eu/de/policies/the-eu-uk-withdrawal-agreement/",
+    "https://european-union.europa.eu/principles-countries-history/history-eu/1990-99_de"
+  ],
+  "questions": [
+    {
+      "id": "epoch-05-question-01",
+      "epochId": "epoch-05",
+      "status": "test",
+      "question": "In welcher Stadt befindet sich der offizielle Sitz des Europäischen Parlaments?",
+      "answers": [
+        "Straßburg",
+        "Brüssel",
+        "Luxemburg",
+        "Frankfurt"
+      ],
+      "correctAnswerIndex": 0,
+      "explanation": "Das Parlament arbeitet an mehreren Orten. Straßburg ist sein offizieller Sitz.",
+      "archiveEntryId": "epoch-05-archiv-01",
+      "source": "https://visiting.europarl.europa.eu/de/visitor-offer/strasbourg/hemicycle",
+      "difficulty": "Mittel"
+    },
+    {
+      "id": "epoch-05-question-02",
+      "epochId": "epoch-05",
+      "status": "test",
+      "question": "Welche Institution schlägt in der Regel neue EU-Gesetze vor?",
+      "answers": [
+        "Europäischer Rat",
+        "Europäische Zentralbank",
+        "Europarat",
+        "Europäische Kommission"
+      ],
+      "correctAnswerIndex": 3,
+      "explanation": "Die Kommission legt Entwürfe vor. Das Parlament und der Rat der EU beraten darüber.",
+      "archiveEntryId": "epoch-05-archiv-01",
+      "source": "https://european-union.europa.eu/institutions-law-budget/institutions-and-bodies/search-all-eu-institutions-and-bodies/european-commission_de",
+      "difficulty": "Mittel"
+    },
+    {
+      "id": "epoch-05-question-03",
+      "epochId": "epoch-05",
+      "status": "test",
+      "question": "Wer vertritt die Mitgliedstaaten im Rat der Europäischen Union?",
+      "answers": [
+        "Direkt gewählte Europaabgeordnete",
+        "Fachministerinnen und Fachminister",
+        "Richterinnen und Richter",
+        "Leitungen der Zentralbanken"
+      ],
+      "correctAnswerIndex": 1,
+      "explanation": "Die Besetzung des Rates richtet sich nach dem Thema. Über Landwirtschaft beraten beispielsweise die zuständigen Ministerinnen und Minister.",
+      "archiveEntryId": "epoch-05-archiv-01",
+      "source": "https://www.consilium.europa.eu/de/council-eu/european-council-and-council-of-the-eu-what-s-the-difference/",
+      "difficulty": "Mittel"
+    },
+    {
+      "id": "epoch-05-question-04",
+      "epochId": "epoch-05",
+      "status": "test",
+      "question": "Welche Aufgabe hat der Europäische Rat?",
+      "answers": [
+        "Euro-Banknoten drucken",
+        "Menschenrechtsbeschwerden entscheiden",
+        "Politische Prioritäten der EU festlegen",
+        "Abgeordnete für das Parlament wählen"
+      ],
+      "correctAnswerIndex": 2,
+      "explanation": "Die Staats- und Regierungschefs beraten im Europäischen Rat über die politische Richtung der Union.",
+      "archiveEntryId": "epoch-05-archiv-01",
+      "source": "https://www.consilium.europa.eu/de/council-eu/european-council-and-council-of-the-eu-what-s-the-difference/",
+      "difficulty": "Mittel"
+    },
+    {
+      "id": "epoch-05-question-05",
+      "epochId": "epoch-05",
+      "status": "test",
+      "question": "Welche Organisation ist von der EU unabhängig?",
+      "answers": [
+        "Europäische Kommission",
+        "Europarat",
+        "Europäischer Rat",
+        "Rat der EU"
+      ],
+      "correctAnswerIndex": 1,
+      "explanation": "Der Europarat setzt sich als eigene Organisation für Menschenrechte, Rechtsstaatlichkeit und Demokratie ein.",
+      "archiveEntryId": "epoch-05-archiv-01",
+      "source": "https://www.coe.int/de/web/about-us/do-not-get-confused",
+      "difficulty": "Mittel"
+    },
+    {
+      "id": "epoch-05-question-06",
+      "epochId": "epoch-05",
+      "status": "test",
+      "question": "Was zeigen die Motive auf den Euro-Banknoten als Zeichen der Verbindung?",
+      "answers": [
+        "Porträts von Kanzlern",
+        "Abbildungen von Schlachten",
+        "Karten von Hauptstädten",
+        "Brücken"
+      ],
+      "correctAnswerIndex": 3,
+      "explanation": "Die Brücken auf den Banknoten stehen für Zusammenarbeit und den Austausch zwischen Menschen.",
+      "archiveEntryId": "epoch-05-archiv-01",
+      "source": "https://www.ecb.europa.eu/euro/banknotes/current/html/index.de.html",
+      "difficulty": "Leicht"
+    }
+  ],
+  "mapChanges": []
+}

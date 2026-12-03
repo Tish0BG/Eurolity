@@ -1,0 +1,197 @@
+{
+  "id": "epoch-01",
+  "status": "test",
+  "title": "Epoche 1 (Testinhalt)",
+  "period": {
+    "from": 1945,
+    "to": 1956,
+    "label": "1945–1956"
+  },
+  "intro": "Testinhalt: Diese Epoche verwendet vorläufig Archivtexte aus EUROPA 4.0. Die endgültigen Texte werden später geliefert.",
+  "illustration": "/art/era-0.webp",
+  "archive": [
+    {
+      "id": "epoch-01-archiv-01",
+      "year": 1945,
+      "date": "1945",
+      "title": "Ein Europa im Wiederaufbau",
+      "text": "Als im Mai der Krieg in Europa endet, suchen Millionen Menschen Angehörige und ein Zuhause. In zerstörten Städten müssen Wohnungen, Brücken und Betriebe wieder aufgebaut werden.",
+      "source": "https://european-union.europa.eu/principles-countries-history/history-eu/1945-59_de"
+    },
+    {
+      "id": "epoch-01-archiv-02",
+      "year": 1945,
+      "date": "1945",
+      "title": "Ein Europa im Wiederaufbau",
+      "text": "Als im Mai der Krieg in Europa endet, suchen Millionen Menschen Angehörige und ein Zuhause. In zerstörten Städten müssen Wohnungen, Brücken und Betriebe wieder aufgebaut werden.",
+      "source": "https://european-union.europa.eu/principles-countries-history/history-eu/1945-59_de"
+    },
+    {
+      "id": "epoch-01-archiv-03",
+      "year": 1949,
+      "date": "1949",
+      "title": "Der Europarat",
+      "text": "Seit 1949 arbeiten Staaten im Europarat für Menschenrechte, Demokratie und Rechtsstaatlichkeit. Die Organisation hat ihren Sitz in Straßburg und eigene Verträge. Sie ist von der EU unabhängig.",
+      "source": "https://www.coe.int/de/web/about-us/do-not-get-confused"
+    },
+    {
+      "id": "epoch-01-archiv-04",
+      "year": 1952,
+      "date": "1950 / 1952",
+      "title": "Schuman-Plan und Montanunion",
+      "text": "Am 9. Mai 1950 schlägt Robert Schuman vor, Kohle und Stahl gemeinsam zu verwalten. Sechs Staaten schließen 1951 den Vertrag. 1952 beginnt die Arbeit ihrer neuen Gemeinschaft.",
+      "source": "https://european-union.europa.eu/principles-countries-history/history-eu/1945-59_de"
+    },
+    {
+      "id": "epoch-01-archiv-05",
+      "year": 1952,
+      "date": "1950 / 1952",
+      "title": "Schuman-Plan und Montanunion",
+      "text": "Am 9. Mai 1950 schlägt Robert Schuman vor, Kohle und Stahl gemeinsam zu verwalten. Sechs Staaten schließen 1951 den Vertrag. 1952 beginnt die Arbeit ihrer neuen Gemeinschaft.",
+      "source": "https://european-union.europa.eu/principles-countries-history/history-eu/1945-59_de"
+    }
+  ],
+  "sources": [
+    "https://european-union.europa.eu/principles-countries-history/history-eu/1945-59_de",
+    "https://www.coe.int/de/web/about-us/do-not-get-confused"
+  ],
+  "questions": [
+    {
+      "id": "epoch-01-question-01",
+      "epochId": "epoch-01",
+      "status": "test",
+      "question": "In welchem Jahr endete der Zweite Weltkrieg in Europa?",
+      "answers": [
+        "1939",
+        "1945",
+        "1949",
+        "1952"
+      ],
+      "correctAnswerIndex": 1,
+      "explanation": "Im Mai 1945 endete der Krieg in Europa. Der Wiederaufbau begann unter sehr schwierigen Bedingungen.",
+      "archiveEntryId": "epoch-01-archiv-01",
+      "source": "https://european-union.europa.eu/principles-countries-history/history-eu/1945-59_de",
+      "difficulty": "Leicht"
+    },
+    {
+      "id": "epoch-01-question-02",
+      "epochId": "epoch-01",
+      "status": "test",
+      "question": "Was wollte Robert Schuman 1950 gemeinsam verwalten lassen?",
+      "answers": [
+        "Gold und Silber",
+        "Getreide und Wein",
+        "Kohle und Stahl",
+        "Erdöl und Gas"
+      ],
+      "correctAnswerIndex": 2,
+      "explanation": "Diese beiden Industrien waren wichtig für die Wirtschaft und die Rüstung. Die gemeinsame Kontrolle sollte Frieden sichern.",
+      "archiveEntryId": "epoch-01-archiv-01",
+      "source": "https://european-union.europa.eu/principles-countries-history/history-eu/1945-59_de",
+      "difficulty": "Mittel"
+    },
+    {
+      "id": "epoch-01-question-03",
+      "epochId": "epoch-01",
+      "status": "test",
+      "question": "Wie viele Staaten gründeten die Montanunion?",
+      "answers": [
+        "Sechs",
+        "Sieben",
+        "Neun",
+        "Zwölf"
+      ],
+      "correctAnswerIndex": 0,
+      "explanation": "Belgien, die Bundesrepublik Deutschland, Frankreich, Italien, Luxemburg und die Niederlande schlossen den Vertrag.",
+      "archiveEntryId": "epoch-01-archiv-01",
+      "source": "https://european-union.europa.eu/principles-countries-history/history-eu/1945-59_de",
+      "difficulty": "Mittel"
+    },
+    {
+      "id": "epoch-01-question-04",
+      "epochId": "epoch-01",
+      "status": "test",
+      "question": "Warum feiert die EU den Europatag am 9. Mai?",
+      "answers": [
+        "Erste Europawahl",
+        "Einführung des Euro",
+        "Beitritt Bulgariens",
+        "Schuman-Erklärung"
+      ],
+      "correctAnswerIndex": 3,
+      "explanation": "Am 9. Mai 1950 legte Robert Schuman seinen Plan für eine engere Zusammenarbeit vor.",
+      "archiveEntryId": "epoch-01-archiv-01",
+      "source": "https://european-union.europa.eu/principles-countries-history/history-eu/1945-59_de",
+      "difficulty": "Schwer"
+    },
+    {
+      "id": "epoch-01-question-05",
+      "epochId": "epoch-01",
+      "status": "test",
+      "question": "In welcher Stadt wurden 1957 die Verträge über EWG und Euratom unterzeichnet?",
+      "answers": [
+        "Maastricht",
+        "Rom",
+        "Brüssel",
+        "Wien"
+      ],
+      "correctAnswerIndex": 1,
+      "explanation": "Die Römischen Verträge legten die Grundlage für beide Gemeinschaften.",
+      "archiveEntryId": "epoch-01-archiv-01",
+      "source": "https://european-union.europa.eu/principles-countries-history/history-eu/1945-59_de",
+      "difficulty": "Leicht"
+    },
+    {
+      "id": "epoch-01-question-06",
+      "epochId": "epoch-01",
+      "status": "test",
+      "question": "Wofür steht die Abkürzung EWG?",
+      "answers": [
+        "Europäische Währungsgarantie",
+        "Einheitliche Warengebühr",
+        "Europäische Wirtschaftsgemeinschaft",
+        "Europäische Wissensgesellschaft"
+      ],
+      "correctAnswerIndex": 2,
+      "explanation": "In der Europäischen Wirtschaftsgemeinschaft arbeiteten die Mitgliedstaaten in vielen Wirtschaftsbereichen zusammen.",
+      "archiveEntryId": "epoch-01-archiv-01",
+      "source": "https://european-union.europa.eu/principles-countries-history/history-eu/1945-59_de",
+      "difficulty": "Mittel"
+    },
+    {
+      "id": "epoch-01-question-07",
+      "epochId": "epoch-01",
+      "status": "test",
+      "question": "Wann begann der Bau der Berliner Mauer?",
+      "answers": [
+        "1945",
+        "1957",
+        "1973",
+        "1961"
+      ],
+      "correctAnswerIndex": 3,
+      "explanation": "Im August 1961 riegelte die DDR die Grenze nach West-Berlin ab.",
+      "archiveEntryId": "epoch-01-archiv-01",
+      "source": "https://european-union.europa.eu/principles-countries-history/history-eu/1960-69_de",
+      "difficulty": "Mittel"
+    },
+    {
+      "id": "epoch-01-question-08",
+      "epochId": "epoch-01",
+      "status": "test",
+      "question": "Was änderte sich 1968 durch die Zollunion?",
+      "answers": [
+        "Zölle im Warenhandel zwischen den EWG-Ländern entfielen.",
+        "Alle Reisepässe wurden abgeschafft.",
+        "Alle Länder erhielten dieselbe Währung.",
+        "Die ersten Europawahlen fanden statt."
+      ],
+      "correctAnswerIndex": 0,
+      "explanation": "Die Gemeinschaft schaffte ihre Binnenzölle ab und führte einen gemeinsamen Außenzoll ein.",
+      "archiveEntryId": "epoch-01-archiv-01",
+      "source": "https://european-union.europa.eu/principles-countries-history/history-eu/1960-69_de",
+      "difficulty": "Mittel"
+    }
+  ],
+  "mapChanges": []
+}

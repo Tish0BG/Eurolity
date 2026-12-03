@@ -1,0 +1,472 @@
+import { describe, expect, it } from 'vitest'
+import { BALANCE, stock } from '../src/core/balance'
+import { decide, systemAction } from '../src/core/bots'
+import { planTurn } from '../src/core/clock'
+import { capitals, linkById, links, linksOf, mapRadius, otherEnd, tiles, HEX_DIRS, tileMap, tileId } from '../src/core/map'
+import { colorIds, personalities, type GameAction, type GameState } from '../src/core/model'
+import {
+  actorOf,
+  applyAction,
+  createGame,
+  deserializeGame,
+  getLegalActions,
+  incomeOf,
+  LegacySaveError,
+  repairPayment,
+  sabotageTargets,
+  serializeGame,
+  validateAction,
+} from '../src/core/rules'
+import { epochs, validateContent } from '../src/content'
+import { landmarks, landmarksIn } from '../src/data/landmarks'
+
+const config = (n = 4, humans = 1) => ({
+  difficulty: 'normal' as const,
+  players: Array.from({ length: n }, (_, i) => ({
+    name: i === 0 ? 'Du' : personalities[i % 5],
+    color: colorIds[i],
+    avatar: i,
+    bot: i >= humans,
+    personality: personalities[i % 5],
+  })),
+})
+
+/** Spielt automatisch weiter; Menschen antworten falsch/richtig nach Vorgabe und beenden ihren Zug. */
+function step(s: GameState, human: (s: GameState, p: number) => GameAction | null = () => null): GameState {
+  const sys = systemAction(s)
+  if (sys) return applyAction(s, sys)
+  if (s.phase === 'question') {
+    const p = s.question!.answers.findIndex((x) => x === null)
+    return applyAction(s, human(s, p) ?? { type: 'answer', player: p, option: s.question!.correct })
+  }
+  const p = actorOf(s)!
+  const a = s.players[p].bot ? decide(s, p) : (human(s, p) ?? decide(s, p))
+  return applyAction(s, a!)
+}
+function until(s: GameState, done: (s: GameState) => boolean, human?: Parameters<typeof step>[1]) {
+  let guard = 0
+  while (!done(s) && guard++ < 5000) s = step(s, human)
+  return s
+}
+const afterSetup = (n = 4, seed = 7, humans = 1) => until(createGame(config(n, humans), seed), (s) => s.phase !== 'setup')
+
+describe('Hexkarte', () => {
+  it('ist ein regelmäßiges Sechseck mit eindeutigen Feldern', () => {
+    expect(tiles.length).toBe(3 * mapRadius * (mapRadius + 1) + 1)
+    for (const t of tiles) expect(Math.max(Math.abs(t.q), Math.abs(t.r), Math.abs(t.q + t.r))).toBeLessThanOrEqual(mapRadius)
+    expect(new Set(tiles.map((t) => t.id)).size).toBe(tiles.length)
+  })
+  it('enthält alle Geländearten und Flüsse', () => {
+    const kinds = new Set(tiles.map((t) => t.terrain))
+    for (const k of ['sea', 'plain', 'forest', 'hill', 'mountain', 'coast']) expect(kinds).toContain(k)
+    expect(tiles.some((t) => t.rivers.includes('Donau'))).toBe(true)
+  })
+  it('hat nur Hauptstädte auf Landfeldern mit Abstand', () => {
+    expect(capitals.length).toBeGreaterThanOrEqual(24)
+    expect(capitals.length).toBeLessThanOrEqual(32)
+    for (const c of ['Frankfurt', 'Mailand', 'Zürich', 'Istanbul', 'Sankt Petersburg']) expect(capitals.find((x) => x.id === c)).toBeUndefined()
+    for (const c of capitals) expect(tileMap.get(tileId(c.q, c.r))!.terrain).not.toBe('sea')
+  })
+  it('verbindet alle Hauptstädte zu einem Netz mit zusammenhängenden Pfaden', () => {
+    const seen = new Set([capitals[0].id])
+    const queue = [capitals[0].id]
+    while (queue.length) {
+      const c = queue.pop()!
+      for (const l of linksOf(c)) if (!seen.has(otherEnd(l, c))) seen.add(otherEnd(l, c)), queue.push(otherEnd(l, c))
+    }
+    expect(seen.size).toBe(capitals.length)
+    for (const l of links) {
+      for (let i = 1; i < l.path.length; i++) {
+        const [q, r] = l.path[i - 1],
+          [q2, r2] = l.path[i]
+        expect(HEX_DIRS.some(([dq, dr]) => q + dq === q2 && r + dr === r2)).toBe(true)
+      }
+    }
+  })
+  it('zeigt den Gebirgsbonus schon in den Kartendaten', () => {
+    expect(capitals.filter((c) => c.mountainBonus).length).toBeGreaterThan(0)
+  })
+})
+
+describe('Inhalte und Sehenswürdigkeiten', () => {
+  it('fünf Epochen mit mindestens sechs Fragen und gültigen Verweisen', () => {
+    expect(validateContent()).toEqual([])
+    expect(epochs).toHaveLength(5)
+  })
+  it('jede Hauptstadt hat ein bis drei Sehenswürdigkeiten mit Quelle', () => {
+    for (const c of capitals) {
+      const own = landmarksIn(c.id)
+      expect(own.length).toBeGreaterThanOrEqual(1)
+      expect(own.length).toBeLessThanOrEqual(3)
+    }
+    for (const l of landmarks) expect(l.source).toMatch(/^https:\/\//)
+    expect(new Set(landmarks.map((l) => l.id)).size).toBe(landmarks.length)
+  })
+})
+
+describe('Spielbeginn', () => {
+  it('jede Delegation wählt genau eine kostenlose Startstadt', () => {
+    for (const n of [4, 5, 6]) {
+      const s = afterSetup(n)
+      expect(s.phase).toBe('epoch')
+      expect(Object.keys(s.settlements)).toHaveLength(n)
+      for (const p of s.players) {
+        expect(p.start).toBeTruthy()
+        expect(p.stock).toEqual(BALANCE.start)
+      }
+    }
+  })
+  it('lehnt besetzte und direkt benachbarte Startstädte ab', () => {
+    let s = createGame(config(4, 0), 3)
+    s = applyAction(s, { type: 'pick', city: 'Wien' })
+    expect(validateAction(s, { type: 'pick', city: 'Wien' })).toMatch(/besetzt/)
+    const neighbour = otherEnd(linksOf('Wien')[0], 'Wien')
+    expect(validateAction(s, { type: 'pick', city: neighbour })).toMatch(/grenzt direkt/)
+  })
+})
+
+describe('Spielzug', () => {
+  it('folgt Einnahmen → Frage → Kompass → Aktionen und zahlt nur beim eigenen Zug', () => {
+    let s = afterSetup()
+    s = applyAction(s, { type: 'ack' })
+    expect(s.phase).toBe('question')
+    const p = s.active
+    const income = s.log.find((e) => e.kind === 'income')!
+    expect(income.kind === 'income' && income.p).toBe(p)
+    const others = s.players.filter((x) => x.id !== p).map((x) => x.stock)
+    for (const o of others) expect(o).toEqual(BALANCE.start)
+    expect(validateAction(s, { type: 'spin' })).toMatch(/Frage/)
+  })
+  it('alle beantworten dieselbe Frage; nur richtige Antworten bringen genau 1 Diplomatie', () => {
+    let s = applyAction(afterSetup(4, 11), { type: 'ack' })
+    const q = s.question!
+    expect(q.answers.filter((x) => x === null)).toHaveLength(1)
+    const before = s.players.map((p) => p.stock.D)
+    s = applyAction(s, { type: 'answer', player: 0, option: q.correct, ms: 4000 })
+    expect(s.phase).toBe('questionResult')
+    s.players.forEach((p, i) => expect(p.stock.D - before[i]).toBe(s.question!.answers[i] === q.correct ? 1 : 0))
+    expect(s.players[0].stock.D - before[0]).toBe(1)
+  })
+  it('falsche Antwort und Zeitüberschreitung bringen nichts; doppelt antworten geht nicht', () => {
+    let s = applyAction(afterSetup(4, 12), { type: 'ack' })
+    const wrong = (s.question!.correct + 1) % 4
+    const d = s.players[0].stock.D
+    expect(validateAction(s, { type: 'answer', player: 0, option: wrong, ms: 31000 + 2000 })).toMatch(/abgelaufen/)
+    s = applyAction(s, { type: 'answer', player: 0, option: -1, ms: 31000 })
+    expect(s.players[0].stock.D).toBe(d)
+    expect(validateAction(s, { type: 'answer', player: 0, option: 1 })).toBeTruthy()
+  })
+  it('Fragen kommen aus der laufenden Epoche und wiederholen sich nicht', () => {
+    const s = until(afterSetup(6, 5, 0), (x) => x.round === 2)
+    const ids = s.usedQuestions.slice(0, 6)
+    expect(new Set(ids).size).toBe(6)
+    for (const id of ids) expect(id.startsWith('epoch-01')).toBe(true)
+  })
+  it('der Kompass wird genau einmal gedreht', () => {
+    let s = until(applyAction(afterSetup(4, 21, 0), { type: 'ack' }), (x) => x.phase === 'compass')
+    s = applyAction(s, { type: 'spin' })
+    expect(validateAction(s, { type: 'spin' })).toBeTruthy()
+  })
+  it('beliebig viele bezahlbare Aktionen ohne Aktionspunkte', () => {
+    let s = until(applyAction(afterSetup(4, 31, 0), { type: 'ack' }), (x) => x.phase === 'compass')
+    // Effekt erzwingen: Kapitalbonus
+    s = { ...s, phase: 'actions', sector: 'kapital', spun: true }
+    const p = s.active
+    s.players[p].stock = stock({ K: 40, I: 40, W: 40, D: 40 })
+    const city = s.players[p].start!
+    let count = 0
+    for (const a of [
+      { type: 'factory', city },
+      { type: 'upgrade', city },
+      { type: 'institute', city },
+      { type: 'upgrade', city },
+    ] as GameAction[]) {
+      s = applyAction(s, a)
+      count++
+    }
+    for (const l of linksOf(city).slice(0, 2)) s = applyAction(s, { type: 'road', link: l.id }), count++
+    expect(count).toBe(6)
+    expect(s.settlements[city]).toMatchObject({ level: 3, factory: true, institute: true })
+  })
+})
+
+describe('Bauen, Produktion und Investitionen', () => {
+  function ready(seed = 41) {
+    let s = until(applyAction(afterSetup(4, seed, 0), { type: 'ack' }), (x) => x.phase === 'compass')
+    s = { ...structuredClone(s), phase: 'actions', sector: 'kapital', spun: true }
+    return s
+  }
+  it('Straßen brauchen Anschluss, Siedlungen eine eigene Straße', () => {
+    let s = ready()
+    const p = s.active
+    const start = s.players[p].start!
+    const far = links.find((l) => l.a !== start && l.b !== start && !linksOf(start).some((x) => x.id === l.id))!
+    s.players[p].stock = stock({ K: 20, I: 20 })
+    expect(validateAction(s, { type: 'road', link: far.id })).toMatch(/Straßennetz/)
+    const road = linksOf(start).find((l) => !s.settlements[otherEnd(l, start)])!
+    const target = otherEnd(road, start)
+    expect(validateAction(s, { type: 'settle', city: target })).toMatch(/Straße/)
+    s = applyAction(s, { type: 'road', link: road.id })
+    s = applyAction(s, { type: 'settle', city: target })
+    expect(s.settlements[target].owner).toBe(p)
+  })
+  it('eine Hauptstadt gehört genau einer Delegation; Straßen sind nicht exklusiv', () => {
+    const s = ready()
+    const p = s.active
+    const other = s.players.find((x) => x.id !== p)!
+    const link = linksOf(other.start!)[0]
+    s.roads[link.id] = [other.id]
+    s.players[p].stock = stock({ K: 20, I: 20 })
+    // fremde Stadt
+    s.roads[linksOf(s.players[p].start!)[0].id] = [p]
+    const occupied = Object.keys(s.settlements).find((c) => s.settlements[c].owner !== p)!
+    s.roads[linksOf(occupied)[0].id] = [...(s.roads[linksOf(occupied)[0].id] ?? []), p]
+    expect(validateAction(s, { type: 'settle', city: occupied })).toMatch(/gehört bereits/)
+  })
+  it('Einkommen: Kapital je Stufe, Industrie +1 Gebirge/Fabrik, Wissen ab Stufe 2 und Institut', () => {
+    const s = ready()
+    const p = s.active
+    const city = s.players[p].start!
+    const mountain = capitals.find((c) => c.id === city)!.mountainBonus ? 1 : 0
+    expect(incomeOf(s, p)).toEqual(stock({ K: 1, I: 1 + mountain, W: 0 }))
+    s.settlements[city] = { owner: p, level: 3, factory: true, institute: true }
+    expect(incomeOf(s, p)).toEqual(stock({ K: 3, I: 2 + mountain, W: 2 }))
+  })
+  it('neue Gebäude produzieren erst im nächsten eigenen Zug', () => {
+    let s = ready()
+    const p = s.active
+    s.players[p].stock = stock({ K: 20, I: 20, W: 20 })
+    s = applyAction(s, { type: 'factory', city: s.players[p].start! })
+    const after = s.players[p].stock.I
+    s = applyAction(s, { type: 'end' })
+    expect(s.players[p].stock.I).toBe(after)
+  })
+  it('Investition nur in eigener Stadt, mit Stufe, Epoche und genau einmal', () => {
+    let s = ready()
+    const p = s.active
+    const city = s.players[p].start!
+    s.players[p].stock = stock({ K: 50, I: 50, W: 50, D: 50 })
+    const foreign = landmarks.find((l) => !s.settlements[l.city])!
+    expect(validateAction(s, { type: 'invest', landmark: foreign.id })).toMatch(/eigene Siedlung/)
+    const mine = landmarksIn(city)
+    const big = mine.find((l) => l.size !== 'klein')
+    if (big) expect(validateAction(s, { type: 'invest', landmark: big.id })).toMatch(/Stufe/)
+    const small = mine.find((l) => l.size === 'klein' && l.year <= epochs[0].period.to)
+    if (small) {
+      const pts = s.players[p].points
+      s = applyAction(s, { type: 'invest', landmark: small.id })
+      expect(s.players[p].points - pts).toBe(BALANCE.landmark.klein.points)
+      expect(validateAction(s, { type: 'invest', landmark: small.id })).toMatch(/bereits errichtet/)
+    }
+    const late = landmarks.find((l) => l.year > epochs[0].period.to)!
+    s.settlements[late.city] = { owner: p, level: 3, factory: false, institute: false }
+    expect(validateAction(s, { type: 'invest', landmark: late.id })).toMatch(/erst ab Epoche/)
+  })
+  it('fehlende Ressourcen werden konkret genannt', () => {
+    const s = ready()
+    const p = s.active
+    s.players[p].stock = stock({ K: 1, I: 0 })
+    expect(validateAction(s, { type: 'factory', city: s.players[p].start! })).toBe('Dir fehlen 1 Kapital und 1 Industrie.')
+  })
+  it('Markt 4:1 ohne Diplomatie als Ware', () => {
+    let s = ready()
+    const p = s.active
+    s.players[p].stock = stock({ K: 4 })
+    expect(validateAction(s, { type: 'market', give: 'K', get: 'D' })).toMatch(/Diplomatie/)
+    s = applyAction(s, { type: 'market', give: 'K', get: 'I' })
+    expect(s.players[p].stock).toEqual(stock({ I: 1 }))
+  })
+  it('Handel nur mit vorhandenen Ressourcen und Zustimmung', () => {
+    let s = ready()
+    const p = s.active
+    const q = s.players.find((x) => x.id !== p)!.id
+    s.players[p].stock = stock({ K: 2 })
+    s.players[q].stock = stock({ W: 1 })
+    expect(validateAction(s, { type: 'offer', to: q, give: stock({ K: 3 }), get: stock({ W: 1 }) })).toMatch(/besitzt/)
+    s = applyAction(s, { type: 'offer', to: q, give: stock({ K: 2 }), get: stock({ W: 1 }) })
+    expect(actorOf(s)).toBe(q)
+    expect(validateAction(s, { type: 'end' })).toBeTruthy()
+    s = applyAction(s, { type: 'reply', accept: true })
+    expect(s.players[p].stock).toEqual(stock({ W: 1 }))
+    expect(s.players[q].stock).toEqual(stock({ K: 2 }))
+  })
+})
+
+describe('Europakompass', () => {
+  function compass(seed = 51) {
+    return until(applyAction(afterSetup(5, seed, 0), { type: 'ack' }), (x) => x.phase === 'compass')
+  }
+  it('Wahrscheinlichkeiten ergeben 100 % und bestimmen die Ergebnisse', () => {
+    expect(BALANCE.compass.sectors.reduce((a, b) => a + b.weight, 0)).toBe(100)
+    const seen: Record<string, number> = {}
+    for (let seed = 1; seed <= 400; seed++) {
+      const s = applyAction(compass(seed), { type: 'spin' })
+      const spin = s.log.filter((e) => e.kind === 'spin').at(-1)!
+      if (spin.kind === 'spin') seen[spin.sector] = (seen[spin.sector] ?? 0) + 1
+    }
+    expect(Object.keys(seen).length).toBe(8)
+    expect(seen.aussetzen).toBeLessThan(seen.kapital)
+  })
+  it('Ressourcenraub: höchstens 3, nur vorhandene, nichts entsteht neu', () => {
+    const s = { ...compass(), phase: 'effect' as const, sector: 'raub' as const, spun: true }
+    const p = s.active
+    const t = s.players.find((x) => x.id !== p)!.id
+    s.players[t].stock = stock({ K: 1, I: 1 })
+    expect(validateAction(s, { type: 'rob', target: t, take: stock({ K: 2 }) })).toMatch(/besitzt/)
+    expect(validateAction(s, { type: 'rob', target: t, take: stock({ K: 1, I: 1, W: 1 }) })).toMatch(/besitzt/)
+    const sum = s.players.reduce((a, x) => a + x.stock.K + x.stock.I, 0)
+    const after = applyAction(s, { type: 'rob', target: t, take: stock({ K: 1, I: 1 }) })
+    expect(after.players.reduce((a, x) => a + x.stock.K + x.stock.I, 0)).toBe(sum)
+    expect(after.players[t].stock).toEqual(stock())
+    s.players[t].stock = stock({ K: 9 })
+    expect(validateAction(s, { type: 'rob', target: t, take: stock({ K: 4 }) })).toMatch(/höchstens 3/)
+  })
+  it('Sabotage: Reparatur bezahlt oder Siedlung geht verloren; Straßen und Sehenswürdigkeiten bleiben', () => {
+    const base: GameState = { ...compass(), phase: 'effect', sector: 'sabotage', spun: true }
+    const p = base.active
+    const t = base.players.find((x) => x.id !== p)!.id
+    const extra = capitals.find((c) => !base.settlements[c.id])!.id
+    base.settlements[extra] = { owner: t, level: 2, factory: true, institute: true }
+    base.roads[linksOf(extra)[0].id] = [t]
+    base.landmarks['x'] = t
+    // genug Ressourcen: Reparatur
+    let s = structuredClone(base)
+    s.players[t].stock = stock({ K: 2, I: 1, W: 5 })
+    s = applyAction(s, { type: 'sabotage', city: extra })
+    expect(s.settlements[extra]).toBeTruthy()
+    expect(s.players[t].stock).toEqual(stock({ W: 5 }))
+    // Ersatz aus anderen Vorräten
+    expect(repairPayment(stock({ K: 1, W: 4 }))).toEqual(stock({ K: 1, W: 2 }))
+    // zu wenig: Verlust
+    s = structuredClone(base)
+    s.players[t].stock = stock({ K: 1, D: 1 })
+    s = applyAction(s, { type: 'sabotage', city: extra })
+    expect(s.settlements[extra]).toBeUndefined()
+    expect(s.roads[linksOf(extra)[0].id]).toContain(t)
+    expect(s.landmarks['x']).toBe(t)
+  })
+  it('die letzte Siedlung ist geschützt', () => {
+    const s = { ...compass(), phase: 'effect' as const, sector: 'sabotage' as const, spun: true }
+    const targets = sabotageTargets(s, s.active)
+    expect(targets).toEqual([])
+    const victim = Object.keys(s.settlements).find((c) => s.settlements[c].owner !== s.active)!
+    expect(validateAction(s, { type: 'sabotage', city: victim })).toMatch(/letzte Siedlung/)
+  })
+  it('Aussetzen beendet nur die Aktionsphase, Ressourcen bleiben', () => {
+    for (let seed = 1; seed < 400; seed++) {
+      const s0 = compass(seed)
+      const s = applyAction(s0, { type: 'spin' })
+      if (s.sector !== 'aussetzen' && !s.log.some((e) => e.kind === 'skipTurn' && e.p === s0.active)) continue
+      expect(s.active).not.toBe(s0.active)
+      expect(s.players[s0.active].stock).toEqual(s0.players[s0.active].stock)
+      return
+    }
+    throw new Error('Kein Aussetzen gefunden')
+  })
+})
+
+describe('Ablauf, Zeit und Spielende', () => {
+  it('fünf Runden mit gleich vielen Zügen für 4, 5 und 6 Delegationen', () => {
+    for (const n of [4, 5, 6]) {
+      const s = until(createGame(config(n, 0), 90 + n), (x) => x.phase === 'end')
+      expect(s.turn).toBe(5 * n)
+      const turns = s.log.filter((e) => e.kind === 'turn')
+      for (let p = 0; p < n; p++) expect(turns.filter((e) => e.kind === 'turn' && e.p === p)).toHaveLength(5)
+      expect(s.round).toBe(5)
+    }
+  })
+  it('der Startspieler wechselt jede Runde', () => {
+    const s = until(createGame(config(4, 0), 77), (x) => x.phase === 'end')
+    const starts = s.log.filter((e, i) => e.kind === 'turn' && s.log[i - 1]?.kind === 'epoch').map((e) => (e.kind === 'turn' ? e.p : -1))
+    expect(new Set(starts).size).toBe(4)
+  })
+  it('Sieg nach Europapunkten, Gleichstand nach Anzahl der Sehenswürdigkeiten, sonst gemeinsam', () => {
+    let s = until(createGame(config(4, 0), 3), (x) => x.phase === 'end')
+    const best = Math.max(...s.players.map((p) => p.points))
+    for (const w of s.winners) expect(s.players[w].points).toBe(best)
+    s = until(createGame(config(4, 0), 4), (x) => x.phase === 'actions' && x.round === 5 && x.slot === 3)
+    s = structuredClone(s)
+    s.players.forEach((p) => ((p.points = 4), (p.landmarks = ['a'])))
+    s.players[1].landmarks = ['a', 'b']
+    s.offer = null
+    s = applyAction(s, { type: 'end' })
+    expect(s.phase).toBe('end')
+    expect(s.winners).toEqual([1])
+  })
+  it('Zeitplan: Fragen höchstens 30 s, Aktionszeit wird bei Verzug kürzer', () => {
+    let s = applyAction(afterSetup(6, 61, 1), { type: 'ack' })
+    const plan = planTurn(s)
+    expect(plan.questionLimit).toBeLessThanOrEqual(30)
+    expect(plan.actionLimit).toBeGreaterThanOrEqual(BALANCE.time.humanActionsMin)
+    s = structuredClone(s)
+    s.clock.used = 900
+    const late = planTurn(s)
+    expect(late.questionLimit).toBeLessThan(plan.questionLimit + 1)
+    expect(late.actionLimit).toBeLessThanOrEqual(plan.actionLimit)
+  })
+  it('abgelaufene Zugzeit erlaubt nur noch das Zugende', () => {
+    let s = until(applyAction(afterSetup(4, 71, 4), { type: 'ack' }), (x) => x.phase === 'compass', (x, p) =>
+      x.phase === 'question' ? { type: 'answer', player: p, option: 0 } : null
+    )
+    s = { ...structuredClone(s), phase: 'actions', spun: true, sector: 'kapital' }
+    const late = (s.clock.actionLimit + 5) * 1000
+    expect(validateAction(s, { type: 'factory', city: s.players[s.active].start!, ms: late })).toMatch(/Zugzeit/)
+    expect(validateAction(s, { type: 'end', timeout: true, ms: late })).toBeNull()
+  })
+  it('erreicht die Partie das absolute Zeitlimit, folgt die Endwertung', () => {
+    let s = applyAction(afterSetup(4, 81, 0), { type: 'ack' })
+    s = until(s, (x) => x.phase === 'actions')
+    s = applyAction(s, { type: 'tick', ms: BALANCE.time.limit * 1000 })
+    s = applyAction(s, { type: 'end' })
+    expect(s.phase).toBe('end')
+    expect(s.log.some((e) => e.kind === 'timeUp')).toBe(true)
+  })
+})
+
+describe('Determinismus und Spielstände', () => {
+  it('gleicher Seed und gleiche Aktionen ergeben dieselbe Partie', () => {
+    const play = () => {
+      let s = createGame(config(5, 0), 1234)
+      const actions: GameAction[] = []
+      while (s.phase !== 'end') {
+        const a = systemAction(s) ?? decide(s, actorOf(s)!)!
+        actions.push(a)
+        s = applyAction(s, a)
+      }
+      return { s, actions }
+    }
+    const a = play(),
+      b = play()
+    expect(JSON.stringify(a.s)).toBe(JSON.stringify(b.s))
+  })
+  it('Laden wiederholt nichts: kein zweites Einkommen, keine zweite Drehung, keine zweite Antwort', () => {
+    let s = createGame(config(4, 1), 99)
+    const actions: GameAction[] = []
+    const run = (a: GameAction) => {
+      actions.push(a)
+      s = applyAction(s, a)
+    }
+    while (!(s.phase === 'actions' && s.round === 2)) {
+      const sys = systemAction(s)
+      if (sys) run(sys)
+      else if (s.phase === 'question') run({ type: 'answer', player: 0, option: 0, ms: 3000 })
+      else run(decide(s, actorOf(s)!)!)
+    }
+    const saved = serializeGame(s, actions)
+    const loaded = deserializeGame(saved)
+    expect(JSON.stringify(loaded.state)).toBe(JSON.stringify(s))
+    expect(loaded.state.clock.used).toBe(s.clock.used)
+    expect(validateAction(loaded.state, { type: 'spin' })).toBeTruthy()
+    const tampered = JSON.parse(saved)
+    tampered.state.players[0].points = 99
+    expect(() => deserializeGame(JSON.stringify(tampered))).toThrow(/verändert/)
+  })
+  it('erkennt alte EUROPA-Spielstände', () => {
+    expect(() => deserializeGame(JSON.stringify({ format: 'EUROPA', version: 4 }))).toThrow(LegacySaveError)
+  })
+  it('getLegalActions liefert nur gültige Aktionen', () => {
+    const s = until(applyAction(afterSetup(4, 5, 0), { type: 'ack' }), (x) => x.phase === 'actions')
+    for (const a of getLegalActions(s)) expect(validateAction(s, a)).toBeNull()
+    expect(linkById.size).toBe(links.length)
+  })
+})
