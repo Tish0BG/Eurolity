@@ -440,6 +440,38 @@ const models: Record<string, (p: P) => void> = {
     for (const yaw of [-0.45, 0, 0.45])
       for (const s of [-1, 1]) for (let i = -3; i <= 3; i++) p.drum(Math.sin(yaw) * i * 0.12 + s * Math.cos(yaw) * 0.08, 0.14, Math.cos(yaw) * i * 0.12 - s * Math.sin(yaw) * 0.08, 0.012, 0.012, 0.07, white, 6)
   },
+  'rotes-rathaus': (p) => {
+    wing(p, 0, 0, 1.2, 0.34, 0.6, '#b0573f', slate, 2)
+    p.block(0, 0, 0.1, 0.24, 0.85, 0.24, '#b0573f')
+    p.block(0, 0.85, 0.1, 0.27, 0.05, 0.27, pale)
+    p.drum(0, 0.9, 0.1, 0.1, 0.08, 0.16, verdigris, 8)
+    p.wire([0, 1.06, 0.1], [0, 1.2, 0.1], 0.006, iron)
+    towerClock(p, 0, 0.7, 0.225, true)
+  },
+  'sainte-chapelle': (p) => {
+    p.block(0, 0, 0, 0.36, 0.6, 0.9, '#d9c9a3')
+    p.gable(0, 0.6, 0, 0.36, 0.3, 0.9, slate, Math.PI / 2 - Math.PI / 2)
+    for (let i = 0; i < 4; i++) p.block(0.181, 0.12, -0.33 + i * 0.22, 0.01, 0.42, 0.12, '#4b5f9c')
+    for (let i = 0; i < 4; i++) p.block(-0.181, 0.12, -0.33 + i * 0.22, 0.01, 0.42, 0.12, '#4b5f9c')
+    spire(p, 0, 0.05, 0.75, 0.05, 0.55, '#d9c9a3', gold)
+    for (const x of [-0.17, 0.17]) p.drum(x, 0.6, 0.45, 0.03, 0.003, 0.25, '#d9c9a3', 6)
+  },
+  riesenrad: (p) => {
+    p.block(0, 0, 0, 0.9, 0.04, 0.4, concrete)
+    const c: [number, number, number] = [0, 0.62, 0]
+    const r = 0.5
+    for (let i = 0; i < 16; i++) {
+      const a = (i / 16) * Math.PI * 2,
+        b = ((i + 1) / 16) * Math.PI * 2
+      p.wire([Math.cos(a) * r, c[1] + Math.sin(a) * r, 0], [Math.cos(b) * r, c[1] + Math.sin(b) * r, 0], 0.012, red)
+      if (i % 2 === 0) {
+        p.wire(c, [Math.cos(a) * r, c[1] + Math.sin(a) * r, 0], 0.005, iron)
+        p.block(Math.cos(a) * r, c[1] + Math.sin(a) * r - 0.07, 0, 0.09, 0.06, 0.07, red)
+      }
+    }
+    p.wire([-0.25, 0.04, 0], c, 0.018, iron)
+    p.wire([0.25, 0.04, 0], c, 0.018, iron)
+  },
   'burg-ljubljana': (p) => {
     p.drum(0, 0, 0, 0.7, 0.4, 0.35, green, 10)
     battlement(p, 0, 0.05, 0.6, 0.35, 0.2, pale)

@@ -1,82 +1,72 @@
-# EUROPA 4.0 – Gemeinsam Geschichte schreiben
+# EUROLITY – Entdecke Europa. Baue Geschichte.
 
-Ein deutschsprachiges digitales Brettspiel für den Browser. Zwischen Wiederaufbau und Brexit entwickelt deine Delegation ein Netz aus europäischen Städten. Jede Runde stellt dich vor die Wahl, einen Standort auszubauen, zu handeln oder zusammen mit den anderen Delegationen ein Projekt zu finanzieren.
+EUROLITY ist ein deutschsprachiges digitales Brettspiel für den Browser. Du spielst gegen 3 bis 5 Computer-Delegationen auf einer hexagonalen Europakarte:
+- Baue Straßen zwischen Hauptstädten, gründe Siedlungen und entwickle sie zu Metropolen.
+- Beantworte in jedem Zug eine Geschichtsfrage.
+- Fördere Sehenswürdigkeiten, die einzige Quelle von Europapunkten.
+
+Eine Partie hat 5 Runden, eine je Epoche, und dauert höchstens 20 Minuten.
+
+Das Spiel läuft vollständig im Browser. Es braucht keinen Server, kein Konto und keine kostenpflichtigen Dienste.
 
 ## Lokal starten
 
-Das Projekt wurde mit Node.js 24 und npm gebaut. Im Projektordner ausführen:
+Gebaut mit Node.js 24 und npm.
 
 ```sh
 npm ci
 npm run dev
 ```
 
-Die im Terminal ausgegebene lokale Adresse im Browser öffnen. **Spielen lernen** führt durch die ersten Spielzüge. **Spielen** öffnet die Spielauswahl mit Modus, Spielerzahl, Schwierigkeit und Spezialisierung; **Partie starten** beginnt die Partie. Module wie öffentliche Aufträge oder besondere Bauwerke stehen unter „Erweiterte Einstellungen“. Unter **Präsentationsmodus** startet eine vorbereitete Partie vor dem Mauerfall 1989. Ein Klick oder Tastendruck aktiviert das Audiosystem.
+Die im Terminal angezeigte Adresse im Browser öffnen. **Spielen** führt zur Spielvorbereitung mit Name, Farbe, Avatar, Spielerzahl und Schwierigkeit. **Tutorial** erklärt die ersten Schritte in 10 Schritten. **Spielregeln** öffnet das Regelheft mit Schnellstart und 20 Kapiteln.
 
-## Deinen ersten Zug spielen
+## Prüfen und bauen
 
-Wähle **Spielen → Partie starten**. Die Ereigniskarte eröffnet die Runde. Verbuch die Einnahmen, drehe den Europakompass und prüfe deinen Vorrat. Die Leiste unter dem Brett sagt dir immer, wer am Zug ist und was als Nächstes zu tun ist. Klicke auf eine eigene Baufigur oder auf **Verbinden**. Die Vorschau zeigt Kosten, fehlende Güter und den Ertrag. Ist eine Aktion nicht möglich, nennt die Leiste den Grund. Handel ist einmal im Zug zusätzlich möglich: links steht, was du gibst, rechts, was du bekommst. Mit **Zug beenden** gibst du den Tisch weiter.
+| Befehl | Zweck |
+|---|---|
+| `npm test` | Regeltests (Vitest) |
+| `npx tsc --noEmit` | Typprüfung |
+| `npm run build` | Produktionsbuild nach `dist/`, einschließlich Offline-Cache |
+| `npm run test:e2e` | Browser-Tests (Playwright); startet Entwicklungs- und Vorschauserver selbst |
+| `npm run simulate -- --games 1200` | Bot-Simulation, siehe `scripts/simulate.ts` |
+| `BILDER=1 npx playwright test screenshots` | Bildschirmfotos nach `docs/bilder-eurolity/` |
+| `DAUER=6 npx playwright test -g "Gemessene"` | Echtzeitmessung einer Partie mit 6 Delegationen (bis zu 20 Minuten) |
 
-Die Lupe am Brett bringt dich direkt zu jeder Stadt, zum Kompass oder zu deinen Figuren. Ziehen dreht den Tisch, das Mausrad zoomt. Unter **Brettansicht** stehen eine senkrechte Übersicht und eine zweidimensionale Karte bereit. **R** öffnet das illustrierte Regelheft mit 22 Kapiteln, Schnellstart und Suche; es zeigt nur die Kapitel, die zum laufenden Modus passen. Die Hinweise im Kompass, beim Handel und bei Ressourcen öffnen die passende Seite.
+Die Browser-Tests verwenden standardmäßig das installierte Google Chrome. Mit `EUROLITY_BROWSER=chromium` nutzen sie das von Playwright geladene Chromium.
 
-## Neu in 4.0
+## Veröffentlichen (statisches Hosting, zum Beispiel Vercel)
 
-- Regelversion 4 mit zentraler Balance-Datei (`src/engine/balance.ts`). Partien der Versionen 1 bis 3 laufen unverändert weiter.
-- Öffentliche Aufträge, fünf besondere Bauwerke an realen Orten, sieben Spezialisierungen und historische Entscheidungen zu 1957, 1989, 2002 und 2010.
-- Im Strategiemodus zuschaltbar: dynamischer Markt, regionale Entwicklung und Aufholhilfe.
-- Neue Wirtschaft und Bots: Handelsantworten nach echtem Nutzen, Beschaffung nur als Notlösung, Spannung ohne gemeinsame Projekte. Die Messwerte stehen im [Prüfbericht 4.0](docs/TESTBERICHT-4.md).
-- Kompass mit Feldern proportional zur tatsächlichen Wahrscheinlichkeit, Bildzeichen und einer Drehung von etwa 2,4 Sekunden. Kompass und Chronik liegen neben deinem Tableau statt auf dem Atlantik.
-- Einheitliche Zuganzeige, sichtbare Fehlermeldungen, neues Handelsfenster mit Gegenvorschlag, Endwertung mit Begründung, Grafikstufen.
+`npm run build` erzeugt eine rein statische Seite in `dist/`. Sie kann auf jedem HTTPS-Webspace im Stammverzeichnis liegen.
 
-## Spielumfang
+Auf Vercel:
+1. Projektordner importieren.
+2. Buildbefehl `npm run build` und Ausgabeverzeichnis `dist` eintragen. Die Datei `vercel.json` setzt das bereits.
 
-- Klassisches EUROPA mit acht Runden, zwei Aktionen und automatischen persönlichen Zielen. Die Lernpartie begleitet den Einstieg über zwei Runden.
-- Strategiemodus mit zwölf Runden, neun Technologien, 16 fiktiven Ereignissen, Stadtfähigkeiten und gemeinsamen Abstimmungen. Beide Modi unterstützen eine menschliche und drei bis fünf computergesteuerte Delegationen.
-- Quadrat, Fünfeck oder Sechseck mit eigenem Tableau je Delegation. Zwanzig Städte besitzen individuell modellierte Wahrzeichen. Sechs gemeinsame Projekte verändern mit jedem Bauabschnitt die Landschaft.
-- Fünf Bot-Persönlichkeiten und drei Schwierigkeitsgrade. Mensch und Bots verwenden dieselbe Regelprüfung.
-- 44 Städte, 80 Routen, vier Ressourcen, vier Gebäudetypen, sechs Gemeinschaftsprojekte und 17 verfügbare persönliche Ziele.
-- 35 Archiveinträge und 38 freiwillige Wissensfragen mit Quellen. Die zwölf Ereigniskarten besitzen jeweils eine eigene Illustration.
-- Lokale automatische Speicherung, drei manuelle Speicherplätze und JSON-Übertragung zwischen Browsern.
-- Zoom, Verschieben, Mehrfingerbedienung, Mitgliedschaftsebene, Netzfilter, Vollbild, reduzierte Animationen, Musik und Effekte. F schaltet Vollbild, R öffnet das Regelbuch.
-- Das Hauptmenü kennzeichnet Online-Multiplayer als in Entwicklung.
+Nach dem ersten Besuch funktioniert das Spiel auch offline.
 
-## Produktionsfassung und Veröffentlichung
+## Spielstände
 
-```sh
-npm ci
-npm run build
-npm run preview
-```
+- Die laufende Partie wird automatisch im Browser gespeichert (`localStorage`, Schlüssel `eurolity-autosave`).
+- Über das Pausenmenü lässt sie sich als JSON-Datei exportieren und im Hauptmenü wieder laden.
+- Beim Laden werden alle Aktionen erneut abgespielt und mit dem gespeicherten Zustand verglichen. Einnahmen, Antworten und Kompass zählen dadurch nie doppelt.
+- Spielstände des Vorgängers EUROPA 4.0 werden erkannt und nur als Datei zum Herunterladen angeboten. Sie lassen sich nicht weiterspielen.
 
-Der vollständige Inhalt von `dist/` kann im Stammverzeichnis einer statischen HTTPS-Website bereitgestellt werden. Auf Vercel das Projektverzeichnis wählen, den Buildbefehl `npm run build` und das Ausgabeverzeichnis `dist` verwenden. Die Spielansichten werden unter derselben Einstiegsadresse verwaltet. Es werden keine API-Schlüssel, Datenbanken oder Konten benötigt.
+## Dokumentation
 
-Der Produktionsbuild speichert seine Dateien nach dem ersten vollständigen Laden über einen Service Worker. Danach sind neue Partien, Archiv und erneutes Laden offline möglich. Externe Quellenlinks benötigen Internetzugang. Lokal funktioniert der Service Worker über localhost. Das Öffnen der HTML-Datei per Doppelklick unterstützt die Modul- und Offline-Funktionen des Browsers nicht.
+- [GAME_DESIGN.md](GAME_DESIGN.md): Regeln, Zahlen und Zeitmodell
+- [ARCHITECTURE.md](ARCHITECTURE.md): Programmaufbau
+- [MAP_SOURCES.md](MAP_SOURCES.md): Herkunft und Vereinfachungen der Karte
+- [HISTORICAL_SOURCES.md](HISTORICAL_SOURCES.md): Quellen zu Fragen und Sehenswürdigkeiten
+- [ASSET_LICENSES.md](ASSET_LICENSES.md): Lizenzen von Schriften, Bibliotheken und Bildern
+- [ROADMAP.md](ROADMAP.md): offene Punkte
+- [docs/TESTBERICHT-EUROLITY.md](docs/TESTBERICHT-EUROLITY.md): Messwerte aus Tests und Simulation
+- [docs/INHALTE-LIEFERN.md](docs/INHALTE-LIEFERN.md): Format für die endgültigen Epochen und Fragen
+- [docs/SPIELTEST-PROTOKOLL.md](docs/SPIELTEST-PROTOKOLL.md): Vorlage für Spieltests mit Menschen
 
-Ältere Partien laufen unter ihrer ursprünglichen Regelversion weiter. Ein aktualisierter Offline-Cache wird nach dem Schließen alter Spieltabs aktiviert.
+## Stand
 
-## Prüfen
+Version 1.0.0-beta.1.
 
-```sh
-npm test
-npm run simulate -- --games 1200 --seed 40001 --rules 4 --out docs/SIMULATION-4.json
-npm run simulate -- --games 600 --seed 30001 --rules 3 --out docs/SIMULATION-3.json
-npm run simulate -- --rules 4 --modules orders=0 --out /tmp/ohne-auftraege.json
-npm run simulate -- --rules 4 --variant noTension --out /tmp/ohne-spannung.json
-npm run build
-npm run test:e2e
-```
+**Testinhalte:** Die fünf Epochen enthalten vorläufige Archivtexte und 38 Fragen aus EUROPA 4.0. Sie sind im Spiel als „Testinhalt“ gekennzeichnet. Die endgültigen Epochen werden später geliefert.
 
-Playwright verwendet einen lokal installierten Chrome-Browser. Alternativ `npx playwright install chromium` ausführen und die Browserprüfung mit `EUROPA_BROWSER=chromium npm run test:e2e` starten. Die Tests starten Entwicklung und Produktionsvorschau auf den lokalen Ports 5187 und 5188. Der Offline-Test setzt einen vorherigen Produktionsbuild voraus. Läuft bereits ein Entwicklungsserver auf einem anderen Port, prüft `PORT=5199 npx playwright test -c playwright.local.config.ts` gegen diesen Server. Simulationsvarianten: `centerPoints1`, `bureaucracyMarket`, `procureFree`, `noDiscountCap`, `projectStabilityFree`, `fundSoft`, `noTension`.
-
-## Weiterführende Dateien
-
-- [Spielregeln und Designentscheidungen](GAME_DESIGN.md)
-- [Architektur und Speicherformat](ARCHITECTURE.md)
-- [Prüfbericht 4.0](docs/TESTBERICHT-4.md) und [Messdaten 4.0](docs/SIMULATION-4.json)
-- [Prüfbericht 3.0](docs/TESTBERICHT.md)
-- [Messdaten aus 320 Partien der zweiten Ausgabe](docs/SIMULATION.json)
-- [Historische Quellen](HISTORICAL_SOURCES.md) und [Kartengrundlage](MAP_SOURCES.md)
-- [Grafik-, Audio- und Schriftlizenzen](ASSET_LICENSES.md)
-- [Weiterentwicklung](ROADMAP.md)
-
-Die Bildserie und die Vergleiche mit der vorigen Wirtschaft stehen im [Prüfbericht](docs/TESTBERICHT.md). [Quellen des Kartendrucks und der neuen Stadttexte](MAP_SOURCES-3.md)
+**Älterer Stand:** EUROPA 4.0 liegt im Git-Tag `v4.0.0-beta.1`.

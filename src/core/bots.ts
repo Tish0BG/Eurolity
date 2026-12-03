@@ -35,11 +35,12 @@ interface Style {
   aggression: number
 }
 const styles: Record<Personality, Style> = {
-  Alexander: { build: 1, invest: 1, knowledge: 1, trade: 1, aggression: 1 },
-  Clara: { build: 0.9, invest: 1.15, knowledge: 1, trade: 1.1, aggression: 0.8 },
-  Emil: { build: 1.15, invest: 0.95, knowledge: 0.9, trade: 0.9, aggression: 1.1 },
-  Sofia: { build: 0.95, invest: 1, knowledge: 1.25, trade: 1, aggression: 0.9 },
-  Helena: { build: 1, invest: 1.05, knowledge: 1, trade: 1.2, aggression: 1.2 },
+  // Alle Persönlichkeiten investieren gleich stark; sie unterscheiden sich im Weg dorthin.
+  Alexander: { build: 1.05, invest: 1.1, knowledge: 1, trade: 1, aggression: 1 },
+  Clara: { build: 0.95, invest: 1.1, knowledge: 1, trade: 1.05, aggression: 0.85 },
+  Emil: { build: 1.1, invest: 1.1, knowledge: 0.95, trade: 0.95, aggression: 1.05 },
+  Sofia: { build: 1, invest: 1.1, knowledge: 1.15, trade: 1, aggression: 0.9 },
+  Helena: { build: 1, invest: 1.1, knowledge: 1, trade: 1.1, aggression: 1.1 },
 }
 /** Wie viele Ressourcen entsprechen einem Europapunkt? */
 const KAPPA = 3.4
@@ -162,10 +163,10 @@ function pickStart(s: GameState, p: number): GameAction {
       return {
         city: c.id,
         score:
-          freeNeighbours * 0.7 * st.build +
+          freeNeighbours * 0.45 * st.build +
           (c.mountainBonus ? 1.1 : 0) +
           lm * 0.18 * st.invest +
-          hash(s.seed, p, c.lon * 100) * (level(s) === 'einfach' ? 2.5 : 0.6),
+          hash(s.seed, p, c.lon * 100) * (level(s) === 'einfach' ? 2.5 : 1.2),
       }
     })
     .sort((a, b) => b.score - a.score)

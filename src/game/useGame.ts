@@ -33,6 +33,7 @@ export function useGame(initial: Session, opts: GameOptions) {
   const [, rerender] = useReducer((x: number) => x + 1, 0)
   const last = useRef(performance.now())
   const pausedAt = useRef<number | null>(null)
+  const step = useRef({ key: "", at: performance.now() })
   const optsRef = useRef(opts)
   optsRef.current = opts
 
@@ -67,6 +68,7 @@ export function useGame(initial: Session, opts: GameOptions) {
     if (opts.paused && pausedAt.current === null) pausedAt.current = performance.now()
     if (!opts.paused && pausedAt.current !== null) {
       last.current += performance.now() - pausedAt.current
+      step.current.at += performance.now() - pausedAt.current
       pausedAt.current = null
       rerender()
     }
@@ -84,7 +86,12 @@ export function useGame(initial: Session, opts: GameOptions) {
   const s = session.current.state
   const me = humanOf(s)
 
-  // Automatische Schritte: Bots, Zeitüberschreitungen
+  // Automatische Schritte: Bots, Zeitüberschreitungen.
+  // Wartezeiten zählen ab Beginn des Spielschritts. Das Sichern der Uhr (tick) erzeugt zwar einen
+  // neuen Zustand, beginnt aber keinen neuen Schritt – sonst liefen Wartezeiten über 5 s nie ab.
+  const stepKey = [s.phase, s.round, s.slot, s.log.length, s.offer ? 1 : 0, s.question?.answers.join(',') ?? ''].join('|')
+  if (step.current.key !== stepKey) step.current = { key: stepKey, at: performance.now() }
+  const after = (ms: number) => Math.max(0, ms - (performance.now() - step.current.at))
   useEffect(() => {
     if (opts.paused || s.phase === 'end') return
     const timed = s.config.timed !== false && !s.config.tutorial
@@ -100,7 +107,7 @@ export function useGame(initial: Session, opts: GameOptions) {
           if (cur.phase === 'actions' && !cur.offer) apply({ type: 'end' })
           else if (cur.phase === 'effect') apply({ type: 'skip' })
         }
-      }, opts.botDelay * factor)
+      }, after(opts.botDelay * factor))
     }
     let timer: ReturnType<typeof setTimeout> | null = null
     const remaining = (limitS: number, usedS: number) => Math.max(0, (limitS - usedS) * 1000 - elapsed())
@@ -109,10 +116,10 @@ export function useGame(initial: Session, opts: GameOptions) {
         timer = bot(s.setupOrder[s.slot], 1.2)
         break
       case 'epoch':
-        timer = setTimeout(() => apply({ type: 'ack' }), s.config.tutorial ? 600000 : BALANCE.time.epochIntro * 1000)
+        timer = setTimeout(() => apply({ type: 'ack' }), after(s.config.tutorial ? 600000 : BALANCE.time.epochIntro * 1000))
         break
       case 'questionResult':
-        timer = setTimeout(() => apply({ type: 'ack' }), opts.resultDelay)
+        timer = setTimeout(() => apply({ type: 'ack' }), after(opts.resultDelay))
         break
       case 'question':
         if (timed && s.question) {
@@ -126,7 +133,7 @@ export function useGame(initial: Session, opts: GameOptions) {
         }
         break
       case 'compass':
-        timer = s.players[s.active].bot ? bot(s.active, 1.4) : timed ? setTimeout(() => apply({ type: 'spin' }), 20000) : null
+        timer = s.players[s.active].bot ? bot(s.active, 1.4) : timed ? setTimeout(() => apply({ type: 'spin' }), after(20000)) : null
         break
       case 'effect':
         timer = bot(s.active, 3.2)

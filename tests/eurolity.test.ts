@@ -93,6 +93,12 @@ describe('Inhalte und Sehenswürdigkeiten', () => {
     expect(validateContent()).toEqual([])
     expect(epochs).toHaveLength(5)
   })
+  it('jede Frage liegt in der Epoche, deren Zeitraum ihr Jahr enthält', () => {
+    for (const e of epochs) for (const q of e.questions) expect(q.year).toBeDefined()
+    const moved = structuredClone(epochs)
+    moved[0].questions[0].year = 1961
+    expect(validateContent(moved).some((p) => p.includes('außerhalb'))).toBe(true)
+  })
   it('jede Hauptstadt hat ein bis drei Sehenswürdigkeiten mit Quelle', () => {
     for (const c of capitals) {
       const own = landmarksIn(c.id)

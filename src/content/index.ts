@@ -26,6 +26,8 @@ export interface QuizQuestion {
   explanation: string
   archiveEntryId: string | null
   source: string
+  /** Jahr, auf das sich die Frage bezieht (optional). Muss im Zeitraum der Epoche liegen. */
+  year?: number
 }
 export interface Epoch {
   id: string
@@ -60,6 +62,8 @@ export function validateContent(list: Epoch[] = epochs): string[] {
       if (q.answers.length !== 4) problems.push(`${q.id}: braucht genau 4 Antworten.`)
       if (!(q.correctAnswerIndex >= 0 && q.correctAnswerIndex < q.answers.length))
         problems.push(`${q.id}: richtige Antwort liegt außerhalb der Antworten.`)
+      if (q.year !== undefined && (q.year < e.period.from || q.year > e.period.to))
+        problems.push(`${q.id}: bezieht sich auf ${q.year}, liegt aber außerhalb von ${e.period.label}.`)
       if (q.archiveEntryId && !archiveIds.has(q.archiveEntryId))
         problems.push(`${q.id}: Archiveintrag ${q.archiveEntryId} fehlt in ${e.id}.`)
     }

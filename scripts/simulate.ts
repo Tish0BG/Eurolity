@@ -4,6 +4,7 @@
  *   npm run simulate -- --games 1200 --seed 50001 --out docs/SIMULATION-EUROLITY.json
  *   npm run simulate -- --games 300 --human 15     (Sitz 0 als „Mensch“ mit 15 s Antwortzeit)
  *   npm run simulate -- --games 300 --no raub,sabotage   (Kompassfelder testweise abschalten)
+ *   npm run simulate -- --games 1200 --random-start      (Startstädte zufällig: Fairness der Karte)
  *
  * Die Bots spielen mit denselben Regeln. Die Spieldauer wird aus dem Zeitmodell berechnet:
  * Bots handeln ohne Wartezeit, ein simulierter Mensch braucht feste Antwort- und Aktionszeiten.
@@ -11,7 +12,7 @@
 import { writeFileSync } from 'node:fs'
 import { BALANCE, RES, type SectorId } from '../src/core/balance'
 import { decide, systemAction } from '../src/core/bots'
-import { actorOf, applyAction, createGame, total } from '../src/core/rules'
+import { actorOf, applyAction, createGame, getLegalActions, total } from '../src/core/rules'
 import { personalities, colorIds, random, type Difficulty, type GameAction, type GameState } from '../src/core/model'
 
 const args = process.argv.slice(2)
@@ -24,6 +25,7 @@ const seed0 = Number(flag('seed') ?? 50001)
 const out = flag('out')
 const humanAnswer = flag('human') ? Number(flag('human')) : null
 const disabled = (flag('no') ?? '').split(',').filter(Boolean) as SectorId[]
+const randomStart = args.includes('--random-start')
 const difficulties = (flag('difficulty') ?? 'normal').split(',') as Difficulty[]
 
 for (const item of (flag('set') ?? '').split(',').filter(Boolean)) {
@@ -62,6 +64,8 @@ const stats = {
   endStock: 0,
   zeroPointPlayers: 0,
   winsByStart: freq(),
+  pointsByStart: freq(),
+  citiesByStart: freq(),
   gamesByStart: freq(),
   winsByPersonality: freq(),
   gamesByPersonality: freq(),
@@ -87,6 +91,9 @@ function humanChoice(s: GameState, p: number): GameAction | null {
   if (s.phase === 'question' && s.question && s.question.answers[p] === null) {
     const r = { rng: s.seed ^ (s.turn * 7919) }
     const right = random(r) < 0.6
+    // Wie in der Oberfläche: Wer länger braucht als die Fragezeit, gilt als „keine Antwort“.
+    const left = s.clock.questionLimit - s.clock.question
+    if (humanAnswer! >= left) return { type: 'answer', player: p, option: -1, ms: left * 1000 }
     return { type: 'answer', player: p, option: right ? s.question.correct : (s.question.correct + 1) % 4, ms: humanAnswer! * 1000 }
   }
   return null
@@ -117,6 +124,13 @@ for (let g = 0; g < games; g++) {
       if (p === null) throw new Error('Kein Akteur in Phase ' + s.phase)
       const t0 = performance.now()
       a = decide(s, p)
+      if (randomStart && s.phase === 'setup') {
+        const allowed = getLegalActions(s)
+        const r = { rng: (Math.imul(s.seed ^ Math.imul(s.slot + 1, 0x9e3779b9), 2654435761) ^ (s.seed >>> 7)) >>> 0 }
+        random(r)
+        random(r)
+        a = allowed[Math.floor(random(r) * allowed.length)]
+      }
       stats.cpuMs += performance.now() - t0
       stats.decisions++
       if (!a) throw new Error('Keine Entscheidung für ' + p + ' in ' + s.phase)
@@ -180,6 +194,8 @@ for (let g = 0; g < games; g++) {
     if (p.points === 0) stats.zeroPointPlayers++
     inc(stats.gamesByStart, p.start!)
     inc(stats.winsByStart, p.start!, share)
+    inc(stats.pointsByStart, p.start!, p.points)
+    inc(stats.citiesByStart, p.start!, p.stats.settlements - p.stats.lost)
     inc(stats.gamesByPersonality, p.personality)
     inc(stats.winsByPersonality, p.personality, share)
     const seatInOrder = s.order.indexOf(p.id)
@@ -206,8 +222,16 @@ console.log('Siegquote Persönlichkeit', Object.keys(stats.gamesByPersonality).m
 const starts = Object.keys(stats.gamesByStart)
   .map((k) => ({ k, rate: (stats.winsByStart[k] ?? 0) / stats.gamesByStart[k], n: stats.gamesByStart[k] }))
   .sort((a, b) => b.rate - a.rate)
-console.log('Startstädte (beste)', starts.slice(0, 6).map((x) => `${x.k} ${(100 * x.rate).toFixed(0)} % (${x.n})`).join(', '))
-console.log('Startstädte (schwächste)', starts.slice(-6).map((x) => `${x.k} ${(100 * x.rate).toFixed(0)} % (${x.n})`).join(', '))
+{
+
+
+  const rates = starts.filter((x) => x.n >= 30).map((x) => x.rate)
+  const mean = rates.reduce((a, b) => a + b, 0) / rates.length
+  const sd = Math.sqrt(rates.reduce((a, b) => a + (b - mean) ** 2, 0) / rates.length)
+  console.log(`Startstädte: Siegquote Ø ${(100 * mean).toFixed(1)} %, Streuung ${(100 * sd).toFixed(1)} Prozentpunkte, Spanne ${(100 * Math.min(...rates)).toFixed(0)}–${(100 * Math.max(...rates)).toFixed(0)} % (Städte mit ≥ 30 Starts)`)
+}
+console.log('Startstädte (beste)', starts.slice(0, 8).map((x) => `${x.k} ${(100 * x.rate).toFixed(0)} % (${x.n}, Ø ${(stats.pointsByStart[x.k] / x.n).toFixed(1)} EP, ${(stats.citiesByStart[x.k] / x.n).toFixed(1)} Städte)`).join(', '))
+console.log('Startstädte (schwächste)', starts.slice(-8).map((x) => `${x.k} ${(100 * x.rate).toFixed(0)} % (${x.n}, Ø ${(stats.pointsByStart[x.k] / x.n).toFixed(1)} EP, ${(stats.citiesByStart[x.k] / x.n).toFixed(1)} Städte)`).join(', '))
 console.log('Dauer Ø je Spielerzahl', Object.keys(stats.durationByPlayers).map((n) => `${n}: ${((stats.durationByPlayers[n] / (stats.games / 3)) / 60).toFixed(1)} min`).join(', '), `· max ${(stats.maxDuration / 60).toFixed(1)} min · Zeitende ${stats.timeUps}`)
 console.log(`kleinste geplante Fragezeit ${stats.minQuestionLimit} s, kleinste Aktionszeit ${stats.minActionLimit} s`)
 console.log(`Bot-Rechenzeit ${(stats.cpuMs / stats.decisions).toFixed(3)} ms je Entscheidung`)

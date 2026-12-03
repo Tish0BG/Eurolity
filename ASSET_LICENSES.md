@@ -1,29 +1,28 @@
 # Herkunft der Spielmaterialien
 
-| Bestandteil | Herkunft und Verwendung |
-|---|---|
-| Hauptmenü und zwölf Ereignisbilder | Mit OpenAI ImageGen für dieses Projekt erstellte illustrative Szenen. Das Hauptbild kombiniert europäische Bauwerke in einer fiktiven Stadtkulisse. Die Bilddateien liegen lokal unter `public/art/`. |
-| Karte und Koordinaten | Vereinfachte Natural-Earth-Daten, Public Domain. Gebietseinteilung, Ausschnitt und Quellen sind in [MAP_SOURCES.md](MAP_SOURCES.md) dokumentiert. |
-| Spielfiguren, Ressourcenplättchen, Kompass und Rahmen | Eigene SVG- und CSS-Gestaltung. Einige Aktions- und Ressourcensymbole verwenden Lucide. |
-| Bedien- und Ressourcensymbole | Lucide React, ISC-Lizenz. [Lizenztext](public/licenses/Lucide.txt) |
-| Cinzel, Cormorant Garamond, Inter | Lokal eingebundene Fontsource-Dateien, SIL Open Font License. [Cinzel](public/licenses/Cinzel-OFL.txt), [Cormorant Garamond](public/licenses/Cormorant-Garamond-OFL.txt), [Inter](public/licenses/Inter-OFL.txt) |
-| Musik und Effekte | Für dieses Spiel entworfene Tonfolgen. Web Audio erzeugt Klänge mit Oszillatoren und Lautstärkehüllkurven im Browser. |
-| Historische Texte und Wissensfragen | Eigene Formulierungen anhand der verlinkten institutionellen Quellen. [Historisches Verzeichnis](HISTORICAL_SOURCES.md) |
+Es wurden keine geschützten Grafiken, Modelle, Klänge oder Spielsysteme fremder Spiele übernommen.
 
-Die mitgelieferten Laufzeitbibliotheken React, React DOM und Scheduler enthalten MIT-Lizenztexte in `public/licenses/`. Die statische Distribution übernimmt das gesamte Lizenzverzeichnis.
+| Bestandteil | Herkunft | Lizenz |
+|---|---|---|
+| Logo, Bildmarke, Favicon, Startbild (`public/brand/`, `public/favicon.svg`) | Für EUROLITY gezeichnete SVG-Dateien | Teil des Projekts |
+| Hexkarte | Aus Natural-Earth-Daten erzeugt ([MAP_SOURCES.md](MAP_SOURCES.md)) | gemeinfrei |
+| 3D-Modelle: Gelände, Siedlungen, Industrieanlage, Institut, 65 Sehenswürdigkeiten | Zur Laufzeit mit Three.js aus Grundkörpern gebaut (`src/rendering/`) | Teil des Projekts |
+| Kompass, Ressourcensymbole, Avatare, Spielerzeichen | Eigene SVG- und CSS-Gestaltung (`src/game/Compass.tsx`, `src/ui/brand.tsx`) | Teil des Projekts |
+| Epochenbilder `public/art/era-0.webp` bis `era-5.webp` | Aus EUROPA 4.0 übernommen; dort mit OpenAI ImageGen für das Projekt erstellte Illustrationen | Teil des Projekts |
+| Musik und Effekte | Im Browser mit WebAudio-Oszillatoren erzeugt; keine Audiodateien | Teil des Projekts |
+| Historische Texte und Fragen | Eigene Formulierungen nach den Quellen in [HISTORICAL_SOURCES.md](HISTORICAL_SOURCES.md) | Teil des Projekts |
+| Inter, Cormorant Garamond | Lokal eingebunden über Fontsource | SIL Open Font License ([Inter](public/licenses/Inter-OFL.txt), [Cormorant Garamond](public/licenses/Cormorant-Garamond-OFL.txt)) |
+| Bediensymbole | Lucide React | ISC ([Lizenztext](public/licenses/Lucide.txt)) |
+| React, React DOM, Scheduler | Laufzeitbibliotheken | MIT ([React](public/licenses/React.txt), [React DOM](public/licenses/React-DOM.txt), [Scheduler](public/licenses/Scheduler.txt)) |
+| Three.js mit OrbitControls | 3D-Bibliothek | MIT ([Lizenztext](public/licenses/Three.txt)) |
 
-## Neue Grafiken der Ausgabe 2.0
+`npm run build` kopiert das Lizenzverzeichnis `public/licenses/` mit nach `dist/`.
 
-Die Reliefebene stammt aus Natural Earth 1:50m Shaded Relief und wurde in die Spielprojektion umgerechnet. Die Daten sind gemeinfrei. [Natural Earth, Shaded Relief](https://www.naturalearthdata.com/downloads/50m-raster-data/50m-shaded-relief/)
+## Bildschirmfotos
 
-Die vier Ressourcen, vier Aktionsillustrationen, Delegationsporträts und 24 örtlichen Miniaturen sind projektspezifische Vektorgrafiken in Tokens.tsx, Art.tsx und Landmarks.tsx.
+Die Bilder in `docs/bilder-eurolity/` sind Aufnahmen der laufenden Anwendung. `e2e/screenshots.spec.ts` erzeugt sie (`BILDER=1`).
 
-## Spieltisch der Ausgabe 3.0
+## Entfernt gegenüber EUROPA 4.0
 
-Der lokal gebündelte Kartendruck basiert auf gemeinfreien Höhen-, Gewässer- und Verwaltungsdaten. [Datenquellen und geografische Darstellung](MAP_SOURCES-3.md)
-
-Zwanzig Stadtwahrzeichen, Stadthäuser, Spielfiguren, Transportmodelle, Projektbaustufen, Sitzplätze und die Kompassnadel sind im Projekt mit Three.js modelliert. Holzmaserung, Messingskala, bedruckte Karten und Sitzbeschriftungen entstehen aus lokalen Zeichenfunktionen. Die Kapitelbilder im Regelheft sind eigene SVG-Kompositionen. Die ausgeführte Bibliothek Three.js und ihre Kamerasteuerung stehen unter der MIT-Lizenz. [Lizenztext Three.js](public/licenses/Three.txt)
-
-## Ergänzungen in EUROPA 4.0
-
-Es wurden keine fremden Bilder, Modelle, Schriften oder Klänge hinzugefügt. Die neue Kompassscheibe wird zur Laufzeit auf einer Canvas-Fläche gezeichnet. Ihre Bildzeichen (◉ ⚙ ✎ ✉ ⇄ ★ ⚠ §) sind Unicode-Zeichen aus den Systemschriften des jeweiligen Geräts. Auftragskarten, Rollenkarten und Entscheidungsfenster sind HTML und CSS. Die Bildschirmaufnahmen in `docs/bilder-4.0` stammen aus der laufenden Anwendung.
+- Hauptmenübild, Ereignisbilder, Papiertextur, Reliefkarte und Kartendruck (`hero.webp`, `event-*.webp`, `papier.png`, `relief.webp`, `atlas3.webp`)
+- die Schrift Cinzel und ihr Lizenztext

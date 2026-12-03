@@ -145,9 +145,13 @@ export function TargetCard({ g, target, onClose, onInvest }: { g: Game; target: 
               key={l.id}
               g={g}
               action={{ type: 'road', link: l.id }}
-              title={`Straße ${cityName(otherEnd(l, c.id))}–${c.name} bauen`}
+              title={mine ? `Straße ${c.name}–${cityName(otherEnd(l, c.id))} bauen` : `Straße ${cityName(otherEnd(l, c.id))}–${c.name} bauen`}
               cost={roadCost(l)}
-              gain={<span>{l.ferry ? 'Fährlinie' : l.kind === 'hard' ? 'Aufwendige Straße' : 'Asphaltstraße'} nach {c.name}</span>}
+              gain={
+                <span>
+                  {l.ferry ? 'Fährlinie' : l.kind === 'hard' ? 'Aufwendige Straße' : 'Asphaltstraße'} nach {mine ? cityName(otherEnd(l, c.id)) : c.name}
+                </span>
+              }
             />
           ))}
       {myTurn && !x && (

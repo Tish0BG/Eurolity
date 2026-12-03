@@ -1,6 +1,38 @@
 # Historische Quellen
 
-Die Partie umfasst die Jahre 1945 bis 2020. Die Texte sind für den Unterricht auf Deutsch neu formuliert. Jede Ereigniskarte, jeder Archiveintrag und jede Wissensfrage enthält ihren eigenen Quellenlink in `src/data/history.ts`. Die Inhalte sind lokal verfügbar. Für einen Besuch der Originalquellen wird eine Internetverbindung benötigt.
+**Grundsätze**
+- Historische und geografische Angaben in EUROLITY sind nicht erfunden.
+- Jede Testfrage, jeder Archiveintrag und jede Sehenswürdigkeit verweist im Spiel auf ihre Quelle.
+- Die Texte sind auf Deutsch eigenständig formuliert.
+
+## Testinhalte der fünf Epochen
+
+**Herkunft**
+- Die Epochen in `src/content/epochs/` sind **Testinhalte**.
+- Sie verwenden die Archivtexte und 38 Wissensfragen aus EUROPA 4.0 (`src/data/history.ts`).
+- `scripts/content/convert-test-epochs.ts` überträgt sie ins neue Format.
+- Die endgültigen Epochen werden später geliefert, das Format beschreibt [docs/INHALTE-LIEFERN.md](docs/INHALTE-LIEFERN.md).
+
+**Zuordnung**
+- Jede Frage liegt in der Epoche, deren Zeitraum das Jahr enthält, auf das sie sich bezieht.
+- Meist steht das Jahr in der Frage, der Antwort oder der Erklärung.
+- Bei Fragen ohne Jahreszahl ist das belegte Ereignisjahr im Umwandlungsskript eingetragen:
+
+| Frage | Jahr | Begründung |
+|---|---|---|
+| Gründerstaaten der Montanunion | 1951 | Vertrag von Paris, 18. April 1951 |
+| Abkürzung EWG | 1957 | Römische Verträge, 25. März 1957 |
+| Sitz des Europäischen Parlaments | 1952 | Die Gemeinsame Versammlung der EGKS tagte ab 1952 in Straßburg |
+| Europarat unabhängig von der EU | 1949 | Gründung des Europarates am 5. Mai 1949 |
+| Kommission schlägt Gesetze vor | 1958 | Kommission der EWG ab 1958 |
+| Rat vertritt die Mitgliedstaaten | 1958 | Rat der EWG ab 1958 |
+| Aufgabe des Europäischen Rates | 1974 | Beschluss des Pariser Gipfels, Dezember 1974 |
+| Vier Freiheiten des Binnenmarkts | 1993 | Binnenmarkt ab 1. Januar 1993 |
+| Motive der Euro-Banknoten | 2002 | Euro-Bargeld ab 1. Januar 2002 |
+
+**Ergebnis**
+- 6, 6, 7, 10 und 9 Fragen je Epoche.
+- `validateContent` prüft, dass jedes Fragejahr im Zeitraum seiner Epoche liegt. Ein Test sichert das ab.
 
 ## Zeitleiste
 
@@ -27,38 +59,90 @@ Die Partie umfasst die Jahre 1945 bis 2020. Die Texte sind für den Unterricht a
 - Im Rat der EU beraten Fachministerinnen und Fachminister über Gesetze. Im Europäischen Rat entscheiden die Staats- und Regierungschefs über politische Prioritäten. [Vergleich durch den Rat](https://www.consilium.europa.eu/de/council-eu/european-council-and-council-of-the-eu-what-s-the-difference/)
 - Der Europarat ist eine eigenständige internationale Organisation mit Sitz in Straßburg. [Erläuterung des Europarates](https://www.coe.int/de/web/about-us/do-not-get-confused)
 
-## Karten und Spielregeln im Unterricht
+## Sehenswürdigkeiten
 
-Die Grundkarte nutzt moderne Landesumrisse, damit Städte im Verlauf der Partie wiedererkennbar bleiben. Historische Grenzen veränderten sich, unter anderem in Deutschland und der Tschechoslowakei. Die Ereigniskarten verwenden die damaligen Bezeichnungen für die europäischen Gemeinschaften. Bei einer Karte mit mehreren Jahreszahlen entspricht der Spielstand dem letzten genannten Jahr. Bei Maastricht und Schengen beschreibt die Karte zwei getrennte Verträge.
+**Zahlen**
+- 65 Sehenswürdigkeiten, je Hauptstadt 1 bis 3.
+- Kategorie und Kosten sind Spielregeln. Name, Ort und Jahr sind belegt.
 
-Der Stabilitätswert, die Einkommen, Routen, Projektkosten und Punktgewinne sind Regeln für dieses Brettspiel. Eine Ressourcenspezialisierung bezeichnet eine spielerische Eigenschaft der Stadt. Sie bildet keine statistische Rangliste ihrer Wirtschaft ab. Die Routen verbinden Spielorte und können mehrere reale Verkehrswege zusammenfassen. Die Ereignisillustrationen sind künstlerische Darstellungen.
+**Wann eine Sehenswürdigkeit verfügbar wird**
+- Sobald die laufende Epoche ihr Fertigstellungs- oder Eröffnungsjahr erreicht. Das gilt nach der Testeinteilung der Epochen.
+- Die Förderung ist symbolisch. Sie behauptet nicht, dass die Spielenden das Bauwerk errichteten.
 
-## Einordnung der zweiten Ausgabe
+**Bauwerke**
+- Zu jedem Bauwerk gibt es ein eigenes, vereinfachtes 3D-Modell. Es ist keine maßstabsgetreue Nachbildung.
+- Neu in EUROLITY sind das Rote Rathaus (Berlin), die Sainte-Chapelle (Paris) und das Wiener Riesenrad.
 
-Die Abschnitte „Was bedeutet das für Europa?“ ergänzen jede der zwölf Ereigniskarten und verwenden die jeweilige historische Quelle im verknüpften Archiveintrag. Die 16 fiktiven Situationen, neun Technologien, Stadtfähigkeiten, Abstimmungspreise und Krisenwerte sind Spielregeln. Ihre Bezeichnungen modellieren wirtschaftliche und politische Entscheidungen und bezeichnen keine zusätzlichen datierten Ereignisse.
+| Hauptstadt | Sehenswürdigkeit | Kategorie | Jahr | ab Epoche | Quelle |
+|---|---|---|---|---|---|
+| London | Tower Bridge | klein (2 EP) | eröffnet 1894 | 1 | [Quelle](https://de.wikipedia.org/wiki/Tower%20Bridge) |
+| London | Palast von Westminster | Wahrzeichen (6 EP) | Neubau 1840–1870 | 1 | [Quelle](https://whc.unesco.org/en/list/426/) |
+| Dublin | Old Library im Trinity College | klein (2 EP) | fertig 1732 | 1 | [Quelle](https://de.wikipedia.org/wiki/Trinity%20College%20(Dublin)) |
+| Dublin | Custom House | bedeutend (4 EP) | fertig 1791 | 1 | [Quelle](https://de.wikipedia.org/wiki/Custom%20House%20(Dublin)) |
+| Paris | Sainte-Chapelle | klein (2 EP) | geweiht 1248 | 1 | [Quelle](https://de.wikipedia.org/wiki/Sainte-Chapelle) |
+| Paris | Louvre | bedeutend (4 EP) | Museum seit 1793 | 1 | [Quelle](https://de.wikipedia.org/wiki/Louvre) |
+| Paris | Eiffelturm | Wahrzeichen (6 EP) | eröffnet 1889 | 1 | [Quelle](https://de.wikipedia.org/wiki/Eiffelturm) |
+| Brüssel | Atomium | bedeutend (4 EP) | eröffnet 1958 | 2 | [Quelle](https://www.atomium.be/) |
+| Brüssel | Rathaus am Grand-Place | klein (2 EP) | Turm fertig 1455 | 1 | [Quelle](https://whc.unesco.org/en/list/857/) |
+| Amsterdam | Rijksmuseum | bedeutend (4 EP) | eröffnet 1885 | 1 | [Quelle](https://de.wikipedia.org/wiki/Rijksmuseum) |
+| Amsterdam | Königlicher Palast | klein (2 EP) | fertig 1665 | 1 | [Quelle](https://de.wikipedia.org/wiki/K%C3%B6niglicher%20Palast%20(Amsterdam)) |
+| Berlin | Brandenburger Tor | Wahrzeichen (6 EP) | fertig 1791 | 1 | [Quelle](https://de.wikipedia.org/wiki/Brandenburger%20Tor) |
+| Berlin | Rotes Rathaus | klein (2 EP) | fertig 1869 | 1 | [Quelle](https://de.wikipedia.org/wiki/Rotes%20Rathaus) |
+| Berlin | Berliner Fernsehturm | klein (2 EP) | eröffnet 1969 | 2 | [Quelle](https://de.wikipedia.org/wiki/Berliner%20Fernsehturm) |
+| Bern | Zytglogge | klein (2 EP) | um 1220 | 1 | [Quelle](https://whc.unesco.org/en/list/267/) |
+| Bern | Bundeshaus | bedeutend (4 EP) | fertig 1902 | 1 | [Quelle](https://de.wikipedia.org/wiki/Bundeshaus%20(Bern)) |
+| Wien | Wiener Riesenrad | klein (2 EP) | eröffnet 1897 | 1 | [Quelle](https://de.wikipedia.org/wiki/Wiener%20Riesenrad) |
+| Wien | Stephansdom | bedeutend (4 EP) | Südturm fertig 1433 | 1 | [Quelle](https://de.wikipedia.org/wiki/Stephansdom%20(Wien)) |
+| Wien | Schloss Schönbrunn | Wahrzeichen (6 EP) | Umbau 1743–1763 | 1 | [Quelle](https://whc.unesco.org/en/list/786/) |
+| Prag | Karlsbrücke | klein (2 EP) | Baubeginn 1357 | 1 | [Quelle](https://de.wikipedia.org/wiki/Karlsbr%C3%BCcke) |
+| Prag | Prager Burg | Wahrzeichen (6 EP) | gegründet im 9. Jh. | 1 | [Quelle](https://whc.unesco.org/en/list/616/) |
+| Warschau | Kulturpalast | bedeutend (4 EP) | eröffnet 1955 | 1 | [Quelle](https://de.wikipedia.org/wiki/Kulturpalast%20(Warschau)) |
+| Warschau | Sigismundsäule | klein (2 EP) | errichtet 1644 | 1 | [Quelle](https://de.wikipedia.org/wiki/Sigismunds%C3%A4ule) |
+| Budapest | Parlamentsgebäude | bedeutend (4 EP) | fertig 1904 | 1 | [Quelle](https://de.wikipedia.org/wiki/Parlamentsgeb%C3%A4ude%20(Budapest)) |
+| Budapest | Kettenbrücke | klein (2 EP) | eröffnet 1849 | 1 | [Quelle](https://de.wikipedia.org/wiki/Kettenbr%C3%BCcke%20(Budapest)) |
+| Rom | Kolosseum | Wahrzeichen (6 EP) | eingeweiht 80 n. Chr. | 1 | [Quelle](https://whc.unesco.org/en/list/91/) |
+| Rom | Pantheon | klein (2 EP) | um 125 n. Chr. | 1 | [Quelle](https://de.wikipedia.org/wiki/Pantheon%20(Rom)) |
+| Madrid | Königspalast | bedeutend (4 EP) | gebaut 1738–1755 | 1 | [Quelle](https://de.wikipedia.org/wiki/K%C3%B6nigspalast%20(Madrid)) |
+| Madrid | Museo del Prado | klein (2 EP) | eröffnet 1819 | 1 | [Quelle](https://de.wikipedia.org/wiki/Museo%20del%20Prado) |
+| Lissabon | Torre de Belém | klein (2 EP) | fertig um 1519 | 1 | [Quelle](https://whc.unesco.org/en/list/263/) |
+| Lissabon | Hieronymus-Kloster | bedeutend (4 EP) | gebaut 1501 bis um 1601 | 1 | [Quelle](https://whc.unesco.org/en/list/263/) |
+| Athen | Parthenon | Wahrzeichen (6 EP) | fertig 438 v. Chr. | 1 | [Quelle](https://whc.unesco.org/en/list/404/) |
+| Athen | Odeon des Herodes Atticus | klein (2 EP) | um 161 n. Chr. | 1 | [Quelle](https://de.wikipedia.org/wiki/Odeon%20des%20Herodes%20Atticus) |
+| Sofia | Alexander-Newski-Kathedrale | bedeutend (4 EP) | fertig 1912 | 1 | [Quelle](https://de.wikipedia.org/wiki/Alexander-Newski-Kathedrale%20(Sofia)) |
+| Sofia | Nationaltheater Iwan Wasow | klein (2 EP) | eröffnet 1907 | 1 | [Quelle](https://de.wikipedia.org/wiki/Nationaltheater%20Iwan%20Wasow) |
+| Bukarest | Rumänisches Athenäum | bedeutend (4 EP) | eröffnet 1888 | 1 | [Quelle](https://de.wikipedia.org/wiki/Rum%C3%A4nisches%20Athen%C3%A4um) |
+| Bukarest | Triumphbogen | klein (2 EP) | heutige Form 1936 | 1 | [Quelle](https://de.wikipedia.org/wiki/Arcul%20de%20Triumf%20(Bukarest)) |
+| Belgrad | Festung Belgrad | bedeutend (4 EP) | heutige Form im 18. Jh. | 1 | [Quelle](https://de.wikipedia.org/wiki/Belgrader%20Festung) |
+| Belgrad | Haus der Nationalversammlung | klein (2 EP) | fertig 1936 | 1 | [Quelle](https://de.wikipedia.org/wiki/Haus%20der%20Nationalversammlung%20(Belgrad)) |
+| Zagreb | Kathedrale von Zagreb | bedeutend (4 EP) | neugotisch 1902 | 1 | [Quelle](https://de.wikipedia.org/wiki/Kathedrale%20von%20Zagreb) |
+| Zagreb | Markuskirche | klein (2 EP) | Ziegeldach 1880 | 1 | [Quelle](https://de.wikipedia.org/wiki/Markuskirche%20(Zagreb)) |
+| Ljubljana | Drei Brücken | klein (2 EP) | erweitert 1932 | 1 | [Quelle](https://whc.unesco.org/en/list/1643/) |
+| Ljubljana | Burg Ljubljana | bedeutend (4 EP) | erneuert nach 1511 | 1 | [Quelle](https://de.wikipedia.org/wiki/Burg%20Ljubljana) |
+| Kopenhagen | Rundetaarn | klein (2 EP) | fertig 1642 | 1 | [Quelle](https://de.wikipedia.org/wiki/Rundet%C3%A5rn) |
+| Kopenhagen | Schloss Christiansborg | bedeutend (4 EP) | heutiges Schloss 1928 | 1 | [Quelle](https://de.wikipedia.org/wiki/Schloss%20Christiansborg) |
+| Oslo | Festung Akershus | klein (2 EP) | Baubeginn um 1299 | 1 | [Quelle](https://de.wikipedia.org/wiki/Festung%20Akershus) |
+| Oslo | Oper Oslo | bedeutend (4 EP) | eröffnet 2008 | 5 | [Quelle](https://de.wikipedia.org/wiki/Opernhaus%20Oslo) |
+| Stockholm | Stadthaus | bedeutend (4 EP) | fertig 1923 | 1 | [Quelle](https://de.wikipedia.org/wiki/Stockholmer%20Stadshus) |
+| Stockholm | Königliches Schloss | klein (2 EP) | bezogen 1754 | 1 | [Quelle](https://de.wikipedia.org/wiki/Stockholmer%20Schloss) |
+| Helsinki | Dom von Helsinki | bedeutend (4 EP) | geweiht 1852 | 1 | [Quelle](https://de.wikipedia.org/wiki/Dom%20von%20Helsinki) |
+| Helsinki | Suomenlinna | klein (2 EP) | Baubeginn 1748 | 1 | [Quelle](https://whc.unesco.org/en/list/583/) |
+| Tallinn | Rathaus Tallinn | klein (2 EP) | fertig 1404 | 1 | [Quelle](https://whc.unesco.org/en/list/822/) |
+| Tallinn | Stadtmauer von Tallinn | bedeutend (4 EP) | ausgebaut bis ins 16. Jh. | 1 | [Quelle](https://whc.unesco.org/en/list/822/) |
+| Riga | Schwarzhäupterhaus | klein (2 EP) | erwähnt 1334 | 1 | [Quelle](https://whc.unesco.org/en/list/852/) |
+| Riga | Rigaer Dom | bedeutend (4 EP) | gegründet 1211 | 1 | [Quelle](https://whc.unesco.org/en/list/852/) |
+| Vilnius | Gediminas-Turm | klein (2 EP) | heutiger Turm 1409 | 1 | [Quelle](https://de.wikipedia.org/wiki/Gediminas-Turm) |
+| Vilnius | Kathedrale von Vilnius | bedeutend (4 EP) | Umbau ab 1783 | 1 | [Quelle](https://whc.unesco.org/en/list/541/) |
+| Minsk | Nationalbibliothek | bedeutend (4 EP) | eröffnet 2006 | 5 | [Quelle](https://de.wikipedia.org/wiki/Belarussische%20Nationalbibliothek) |
+| Minsk | Siegesdenkmal | klein (2 EP) | errichtet 1954 | 1 | [Quelle](https://de.wikipedia.org/wiki/Siegesplatz%20(Minsk)) |
+| Kyjiw | Sophienkathedrale | bedeutend (4 EP) | gegründet im 11. Jh. | 1 | [Quelle](https://whc.unesco.org/en/list/527/) |
+| Kyjiw | Kiewer Höhlenkloster | klein (2 EP) | gegründet 1051 | 1 | [Quelle](https://whc.unesco.org/en/list/527/) |
+| Moskau | Basilius-Kathedrale | Wahrzeichen (6 EP) | fertig 1561 | 1 | [Quelle](https://whc.unesco.org/en/list/545/) |
+| Moskau | Bolschoi-Theater | klein (2 EP) | heutiges Haus 1856 | 1 | [Quelle](https://de.wikipedia.org/wiki/Bolschoi-Theater) |
+| Chișinău | Kathedrale der Geburt Christi | bedeutend (4 EP) | fertig 1836 | 1 | [Quelle](https://de.wikipedia.org/wiki/Christi-Geburt-Kathedrale%20(Chi%C8%99in%C4%83u)) |
+| Chișinău | Triumphbogen | klein (2 EP) | errichtet 1840 | 1 | [Quelle](https://de.wikipedia.org/wiki/Triumphbogen%20(Chi%C8%99in%C4%83u)) |
 
-Für die dritte Ausgabe sind die Ortsquellen für die Erweiterung nach Osten und Südosten, die Gebietsbehandlung und der Projektionsmaßstab gesondert dokumentiert. [Kartendruck und Stadttexte](MAP_SOURCES-3.md)
+## Hinweise für den Unterricht
 
-## Ergänzungen für EUROPA 4.0
-
-### Besondere Bauwerke
-
-Die fünf Bauwerke sind reale Orte. Jahreszahl und Kurztext folgen den offiziellen Seiten der Betreiber. Die Freischaltung im Spiel folgt der Epoche und kann vor oder nach der tatsächlichen Eröffnung liegen. Kosten, Punkte und Erträge sind Spielregeln.
-
-| Bauwerk | Stadt im Spiel | Eröffnet | Freischaltung im Spiel | Quelle |
-|---|---|---|---|---|
-| Atomium | Brüssel | 1958 (Expo 58) | Ereignis 1957 | [atomium.be](https://www.atomium.be/) |
-| Berliner Fernsehturm | Berlin | 1969 | Ereignis 1968 | [tv-turm.de](https://tv-turm.de/) |
-| Eurotunnel | London oder Paris | 1994 | Ereignis 1993 / 1995 | [getlinkgroup.com](https://www.getlinkgroup.com/) |
-| Öresundbrücke | Kopenhagen | 2000 | Ereignis 2002 | [oresundsbron.com](https://www.oresundsbron.com/) |
-| Gotthard-Basistunnel | Zürich oder Bern | 2016 | Ereignis 2010 | [alptransit.ch](https://www.alptransit.ch/) |
-
-Der Gotthard-Basistunnel liegt zwischen Erstfeld und Bodio und damit nicht in Zürich oder Bern. Das Spiel ordnet ihn den beiden Schweizer Spielorten zu, weil das Brett keinen Ort am Gotthard enthält. Das Viadukt von Millau aus dem ersten Entwurf ist nicht enthalten: Auf dem Brett gibt es keine passende Stadt in Südfrankreich.
-
-### Historische Entscheidungen
-
-Die Entscheidungen nach den Ereignissen 1957, 1989, 2002 und 2010 beschreiben die fiktive Reaktion der eigenen Delegation. Sie ändern keine historischen Tatsachen. Die Ereignistexte selbst und ihre Quellen sind unverändert aus dem Archiv übernommen.
-
-### Öffentliche Aufträge und Spezialisierungen
-
-Aufträge und Rollen sind Spielmechaniken. Ihre Namen bezeichnen keine realen Ausschreibungen, Personen oder Länder.
+- Die Karte verwendet heutige Hauptstädte und Namen. Grenzen und Staatenwechsel während der Epochen zeigt sie nicht.
+- Kosten, Einnahmen, Verbindungen, Kompass und Punkte sind Spielregeln. Sie bilden keine wirtschaftlichen oder politischen Verhältnisse ab.
+- Die Epochenbilder (`public/art/era-*.webp`) sind künstlerische Illustrationen, keine historischen Fotografien.

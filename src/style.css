@@ -1172,7 +1172,7 @@ legend,
   background: rgba(24, 44, 66, 0.38);
   display: grid;
   place-items: center;
-  z-index: 20;
+  z-index: 40;
   padding: 1rem;
   animation: fade 0.2s ease;
 }
@@ -1535,20 +1535,50 @@ button.answer:hover:not(:disabled) {
 
 /* ------------------------------------------------------------ Kleine Bildschirme */
 @media (max-width: 1100px) {
+  /* Kompakte waagerechte Leiste statt Spalte, damit die Karte frei bleibt. */
   .players {
-    width: 200px;
+    top: 0.4rem;
+    left: 0.4rem;
+    right: 0.4rem;
+    width: auto;
+    flex-direction: row;
+    gap: 0.25rem;
+    overflow-x: auto;
+    scrollbar-width: none;
   }
+  .pl {
+    flex: 1 0 auto;
+    min-width: 0;
+    grid-template-columns: auto auto;
+    grid-template-rows: auto;
+    column-gap: 0.3rem;
+    padding: 0.15rem 0.4rem;
+    border-left-width: 4px;
+    border-radius: 8px;
+    font-size: 0.72rem;
+  }
+  .pl .avatar,
+  .pl-name small,
   .pl-res {
     display: none;
   }
+  .pl-name {
+    white-space: nowrap;
+  }
   .panel {
-    right: 215px;
+    top: 2.8rem;
+    right: 0.7rem;
+    max-height: calc(100% - 3.5rem);
   }
   .panel.wide {
-    width: min(520px, calc(100% - 240px));
+    width: min(520px, calc(100% - 1.4rem));
   }
   .hint-banner {
-    max-width: calc(100% - 300px);
+    top: 2.6rem;
+    max-width: calc(100% - 2rem);
+  }
+  .compass-pip {
+    top: 5.2rem;
   }
 }
 @media (max-width: 760px) {
@@ -1561,18 +1591,7 @@ button.answer:hover:not(:disabled) {
   .tb-active {
     display: none;
   }
-  .players {
-    top: auto;
-    bottom: 0.5rem;
-    right: 0.5rem;
-    width: 150px;
-  }
-  .pl {
-    padding: 0.2rem 0.4rem;
-  }
-  .pl .avatar {
-    display: none;
-  }
+
   .panel,
   .panel.wide {
     left: 0.5rem;
@@ -1612,16 +1631,19 @@ button.answer:hover:not(:disabled) {
   }
   .hint-banner {
     max-width: calc(100% - 1rem);
+    min-width: 0;
     font-size: 0.78rem;
   }
   .toasts {
-    left: 0.5rem;
-    max-width: calc(100% - 170px);
+    left: 3.2rem;
+    max-width: calc(100% - 7.5rem);
+    font-size: 0.8rem;
   }
   .compass-pip {
     left: 0.5rem;
-    top: 3.4rem;
+    top: 5rem;
   }
+
 }
 .reduce *,
 .reduce *::before {

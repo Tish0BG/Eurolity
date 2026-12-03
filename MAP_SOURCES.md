@@ -1,41 +1,102 @@
-# Geografische Grundlage
+# Geografische Grundlage der Hexkarte
 
-Die Europakarte enthält 24 spielbare Städte in fünf Spielregionen. Ihre 38 Routen ergeben ein zusammenhängendes Netz. Jede der vier Ressourcen kommt in sechs Städten vor. Die Ressourcen sind für das Spiel verteilt. Sie machen keine Aussage über den tatsächlichen wirtschaftlichen Schwerpunkt einer Stadt.
+Die Karte `src/data/hexmap.json` wird von `scripts/geo/build_hexmap.py` erzeugt.
 
-## Kartendaten und Lizenz
+**Wiederholbarkeit**
+- Das Ergebnis ist deterministisch und eingecheckt.
+- Im Browser werden keine Kartendaten nachgeladen.
 
-Die Länderflächen stammen aus Natural Earth, Admin 0 im Maßstab 1:50 Millionen, die Punkte aus Populated Places im Maßstab 1:10 Millionen. Die Datei `src/data/board.ts` enthält den benötigten Ausschnitt mit vereinfachten SVG-Pfaden und Stadtkoordinaten. Alle Punkte und Flächen wurden gemeinsam nach ETRS89-LAEA Europe (EPSG 3035) projiziert. Im Browser werden keine Kartendaten nachgeladen. Natural Earth erklärt seine Raster- und Vektordaten für gemeinfrei und erlaubt Veränderungen und Weiterverbreitung. [Länderflächen](https://github.com/nvkelso/natural-earth-vector/blob/master/geojson/ne_50m_admin_0_countries.geojson) · [Städte](https://github.com/nvkelso/natural-earth-vector/blob/master/geojson/ne_10m_populated_places_simple.geojson) · [Lizenz](https://www.naturalearthdata.com/about/terms-of-use/)
+**Neu erzeugen**
 
-Die Länderumrisse bleiben als Orientierung über die gesamte Partie erhalten. Heutige Länderbezeichnungen stehen deshalb auch an Orten, deren Staatszugehörigkeit sich während des Spielzeitraums geändert hat. Das Brett zeigt den Raum um die Spielstädte. Weiter entfernte Teile Europas liegen außerhalb des Ausschnitts.
+```sh
+python scripts/geo/build_hexmap.py <ordner-mit-geodaten>
+```
 
-## Historische Kartenebene
+**Benötigte Python-Pakete:** numpy, pyshp, Pillow, pyproj und shapely.
 
-Die Mitgliedsebene beginnt 1952 mit dem Inkrafttreten des Vertrags zur Gründung der Europäischen Gemeinschaft für Kohle und Stahl. Die sechs Gründer schlossen 1957 die Römischen Verträge. Die Europäische Wirtschaftsgemeinschaft entstand mit deren Inkrafttreten 1958. Seit 1993 zeigt die Ebene die EU. Angegeben ist jeweils der Stand zum Jahresende. [EU-Zeitleiste 1945–1959](https://european-union.europa.eu/principles-countries-history/history-eu/1945-59_de) · [Erweiterungen](https://european-union.europa.eu/principles-countries-history/eu-enlargement_de?prefLang=de)
+**Koordinaten der Hauptstädte**
+- Das Skript liest sie aus `src/data/board.ts` und `src/data/atlas3.ts` aus EUROPA 4.0.
+- Beide Dateien liegen nur noch im Git-Tag `v4.0.0-beta.1`. Das Skript holt sie dort mit `git show`.
 
-Das Gebiet der früheren DDR wurde durch die deutsche Einheit am 3. Oktober 1990 Teil der Europäischen Gemeinschaften. Für die schematische Färbung wurden die heutigen östlichen Bundesländer nach Natural Earth Admin 1 (1:10 Millionen) zusammengefasst. Kleinräumige Gebietsänderungen und der besondere Status der Berliner Sektoren sind auf diesem Brettmaßstab ausgelassen. Berlin besitzt einen gemeinsamen Stadtmarker. [Europäisches Parlament zur Wiedervereinigung](https://www.europarl.europa.eu/thinktank/en/document/EPRS_ATA%282019%29642279) · [Natural Earth Admin 1](https://naturalearth.s3.amazonaws.com/10m_cultural/ne_10m_admin_1_states_provinces.zip)
+## Quelldaten
 
-Das Vereinigte Königreich gehörte ab 1973 den Europäischen Gemeinschaften an und verließ am 31. Januar 2020 die EU. London bleibt als europäische Stadt über das Spielende hinweg geografisch unverändert. Norwegen und die Schweiz waren während der Partie keine EG- oder EU-Mitglieder. [Rat der EU zum Brexit](https://www.consilium.europa.eu/en/policies/post-brexit-agreements/) · [Mitgliedsländer und Standorte](https://european-union.europa.eu/principles-countries-history/eu-countries_en)
+Alle Quelldaten stammen von Natural Earth. Natural Earth stellt seine Daten gemeinfrei bereit und erlaubt Veränderung und Weitergabe ([Nutzungsbedingungen](https://www.naturalearthdata.com/about/terms-of-use/)).
 
-Die Routen verbinden spielerische Handelsstandorte. Ihre Linien stellen weder historische Fahrpläne noch genaue Verkehrswege dar. Der Aufschlag für ausgewählte Routen vor 1989 abstrahiert die Erschwernisse der politischen Teilung. Am Berliner Stadtmarker führen diese Routen durch eine ehemals geteilte Stadt.
+| Datei | Datensatz | Verwendung |
+|---|---|---|
+| `countries.json` | [Admin 0 Countries 1:50m](https://www.naturalearthdata.com/downloads/50m-cultural-vectors/50m-admin-0-countries-2/) | Land und Meer |
+| `lakes50.zip` | [Lakes 1:50m](https://www.naturalearthdata.com/downloads/50m-physical-vectors/50m-lakes-reservoirs/) | große Seen als Wasser |
+| `rivers10.zip` | [Rivers and Lake Centerlines 1:10m](https://www.naturalearthdata.com/downloads/10m-physical-vectors/10m-rivers-lake-centerlines/) | 18 Flüsse |
+| `shaded.zip` | [Shaded Relief 1:50m (SR_50M)](https://www.naturalearthdata.com/downloads/50m-raster-data/50m-shaded-relief/) | Rauheit, daraus Gebirge und Hügelland |
+| `hypso.zip` | [Cross-blended Hypsometric Tints 1:50m (HYP_50M_SR_W)](https://www.naturalearthdata.com/downloads/50m-raster-data/50m-cross-blend-hypso/) | Farbton, daraus Wald und Ebene |
+| Stadtkoordinaten | [Populated Places](https://www.naturalearthdata.com/downloads/10m-cultural-vectors/10m-populated-places/) | 31 Hauptstädte |
 
-## Quellen zu den Stadtkarten
+## Vorgehen
 
-| Städte | Thematische Quelle |
-|---|---|
-| Dublin, Wien, Athen, Bukarest | [EU-Erweiterungen und Beitrittsjahre](https://european-union.europa.eu/principles-countries-history/eu-enlargement_de?prefLang=de) |
-| London | [Austritt und künftige Zusammenarbeit](https://www.consilium.europa.eu/en/policies/post-brexit-agreements/) |
-| Paris, Amsterdam, Rom, Lissabon | [Der Rat zu den Verträgen seit Paris](https://www.consilium.europa.eu/de/policies/how-eu-treaties-shaped-the-council-of-the-eu-and-the-european-council/) |
-| Brüssel | [Protokoll Nr. 6 über die Sitze der Organe](https://eur-lex.europa.eu/eli/treaty/tfeu_2016/pro_6/oj/eng) |
-| Berlin | [Landesdenkmalamt Berlin zur Mauer](https://www.berlin.de/landesdenkmalamt/denkmale/highlight-berliner-mauer/aufbau-und-entwicklung/) |
-| Frankfurt | [EZB über ihre Gründung und ihren Sitz](https://www.ecb.europa.eu/ecb-and-you/explainers/tell-me-more/html/five_things.de.html) |
-| Prag | [Tschechisches Außenministerium zur Auflösung der Föderation](https://mzv.gov.cz/jnp/en/issues_and_press/archive/events_and_issues/x2011/czechoslovak_independence_day.html) · [Länderprofil](https://mzv.gov.cz/london/en/about_the_czech_republic/basic_information_on_the_czech_republic/index.html) |
-| Zürich | [Europarat zur Zürcher Rede von 1946](https://www.coe.int/en/web/documents-records-archives-information/timeline-1946) |
-| Kopenhagen, Madrid | [EUR-Lex zu den Beitrittskriterien](https://eur-lex.europa.eu/legal-content/DE/TXT/?uri=LEGISSUM%3Aaccession_criteria_copenhague) |
-| Oslo | [Stadt Oslo zur Namensänderung von 1925](https://statistikkbanken.oslo.kommune.no/statbank/pxweb/no/db1/db1__Befolkning__Folkemengde/OK-BEF008.px/) |
-| Stockholm | [EU-Länderprofil Schweden](https://european-union.europa.eu/principles-countries-history/eu-countries/sweden_de) |
-| Helsinki | [OSZE zum Gipfel 1975](https://www.osce.org/event/summit_1975) |
-| Mailand | [UNESCO zum Abendmahl in Santa Maria delle Grazie](https://whc.unesco.org/en/list/0093) |
-| Warschau | [UNESCO zum Wiederaufbau der Altstadt](https://whc.unesco.org/en/list/30/) |
-| Budapest | [UNESCO zu Buda, Pest und Óbuda](https://whc.unesco.org/en/list/400/) |
-| Sofia | [Rat der EU zur kyrillischen Schrift](https://www.consilium.europa.eu/en/documents-publications/library/library-blog/posts/celebrating-the-cyrillic-alphabet/?filters=1512) |
-| Tallinn | [UNESCO zur mittelalterlichen Handelsstadt](https://whc.unesco.org/en/list/822) |
+**Projektion und Raster**
+- Projektion: ETRS89-LAEA Europe (EPSG 3035).
+- Das Raster ist ein regelmäßiges Sechseck mit Radius 23 aus 1.657 Feldern. Die Mittelpunkte zweier Felder liegen 110 km auseinander.
+
+**Land und Meer**
+- Ein Feld ist Land, wenn mindestens 4 von 7 Messpunkten auf Land liegen und nicht in einem großen See.
+
+**Gebirge und Hügel**
+- Gemessen wird die Streuung der Reliefschattierung je Feld.
+- Die rauesten 10 % der Landfelder werden Gebirge, die nächsten 18 % Hügelland.
+- Das ist eine Näherung der Geländeform, keine Höhenangabe.
+
+**Wald (Näherung)**
+- Ein kräftiges, dunkles Grün in der hypsometrischen Einfärbung wird als Wald gewertet.
+- Nördlich von 58,5° reicht ein schwächeres Grün (boreale Landschaft).
+- Natural Earth enthält keinen Waldlayer. Die Waldfelder zeigen deshalb eine ungefähre Landschaftsprägung, keine kartierte Waldfläche.
+
+**Küste**
+- Ebene und Wald mit Meeresnachbarn werden Küste.
+
+**Flüsse**
+- Donau, Rhein, Seine, Elbe, Weichsel, Themse, Po, Dnepr, Wolga, Loire, Oder, Rhône, Tajo, Ebro, Düna, Dnister, Memel und Don.
+- Ihre Linien wurden vereinfacht (Toleranz 0,12 Feldgrößen) und sind als Bänder gezeichnet.
+
+**Verbindungen**
+- Kandidaten sind die Kanten einer Delaunay-Triangulation der Hauptstädte.
+- Der Weg verläuft mit A* über das Raster. Die Kosten je Feld sind:
+
+  | Gelände | Kosten |
+  |---|---|
+  | Ebene, Küste | 1 |
+  | Wald | 1,3 |
+  | Hügelland | 1,7 |
+  | Gebirge | 3,2 |
+  | Meer (nur als Fähre) | 4 |
+
+- Eine Verbindung ist aufwendig, wenn ihr Weg durchs Gebirge führt oder eine Fähre ist.
+- Ergebnis: 58 Verbindungen, davon 10 aufwendig. 6 der aufwendigen Verbindungen sind Fähren.
+
+**Gebirgsbonus**
+- Eine Hauptstadt mit mindestens 2 Gebirgsnachbarn oder auf einem Gebirgsfeld erhält +1 Industrie.
+- Das gilt für Bern, Athen, Sofia und Ljubljana.
+
+## Vereinfachungen und Verschiebungen
+
+**Lage der Hauptstädte**
+- Jede Hauptstadt liegt auf dem Feld, das ihrer Koordinate am nächsten ist.
+- Zwei Hauptstädte müssen mindestens 2 Felder auseinanderliegen, und jede muss auf Land stehen. Wo das nicht ging, wurde die Stadt auf das nächste passende Landfeld verschoben, jeweils um ein Feld (etwa 110 km):
+
+  | Hauptstadt | Grund |
+  |---|---|
+  | Dublin | Küstenfeld als Meer erkannt |
+  | Amsterdam | Küstenfeld als Meer erkannt |
+  | Lissabon | Küstenfeld als Meer erkannt |
+  | Stockholm | Küstenfeld als Meer erkannt |
+  | Tallinn | Küstenfeld als Meer erkannt, außerdem direkt neben Helsinki |
+
+**Auswahl**
+- Die Auswahl umfasst 31 heutige Hauptstädte.
+- Bratislava ist nicht spielbar. Es liegt nur rund 55 km von Wien entfernt, also näher als ein Feldabstand. Mit dem Mindestabstand von 2 Feldern hätte Bratislava weit verschoben werden müssen.
+
+**Namen und Grenzen**
+- Es gelten heutige Namen und Hauptstädte.
+- Historische Grenzen und Staatenwechsel während der fünf Epochen bildet die Karte nicht ab.
+
+**Verbindungen**
+- Die Verbindungen sind Spielwege. Sie sind keine historischen oder heutigen Verkehrswege.

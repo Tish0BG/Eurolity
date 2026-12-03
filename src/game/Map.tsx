@@ -151,10 +151,45 @@ function Board2D({ s, view, onPick }: MapProps) {
     const l = links.find((x) => x.id === id)!
     return l.path.map(([q, r]) => hexCenter(q, r).map((v) => v.toFixed(2)).join(',')).join(' ')
   }
-  const w = 42 * 1.75
+  // Ausschnitt: Umriss aller Landfelder plus Rand; Zoom um die Mitte, Verschieben per Ziehen.
+  const box = useMemo(() => {
+    const pts = tiles.filter((t) => t.terrain !== 'sea').map((t) => hexCenter(t.q, t.r))
+    const xs = pts.map((p) => p[0]),
+      ys = pts.map((p) => p[1])
+    const m = 2.5
+    return { x0: Math.min(...xs) - m, y0: Math.min(...ys) - m, x1: Math.max(...xs) + m, y1: Math.max(...ys) + m }
+  }, [])
+  const [pan, setPan] = useState<[number, number]>([0, 0])
+  const drag = useRef<{ x: number; y: number; px: number; py: number; moved: boolean } | null>(null)
+  const bw = (box.x1 - box.x0) / zoom,
+    bh = (box.y1 - box.y0) / zoom
+  const cx = (box.x0 + box.x1) / 2 + pan[0],
+    cy = (box.y0 + box.y1) / 2 + pan[1]
+  const svgRef = useRef<SVGSVGElement>(null)
   return (
     <div className="board2d" data-testid="board2d">
-      <svg viewBox={`${-w / zoom} ${-w / zoom / 1.3} ${(2 * w) / zoom} ${(2 * w) / zoom / 1.3}`} role="img" aria-label="Karte Europas">
+      <svg
+        ref={svgRef}
+        viewBox={`${cx - bw / 2} ${cy - bh / 2} ${bw} ${bh}`}
+        role="img"
+        aria-label="Karte Europas"
+        onPointerDown={(e) => {
+          if (zoom > 1) drag.current = { x: e.clientX, y: e.clientY, px: pan[0], py: pan[1], moved: false }
+        }}
+        onPointerMove={(e) => {
+          const d = drag.current
+          const el = svgRef.current
+          if (!d || !el) return
+          const k = Math.max(bw / el.clientWidth, bh / el.clientHeight)
+          const dx = e.clientX - d.x,
+            dy = e.clientY - d.y
+          if (Math.abs(dx) + Math.abs(dy) > 4) d.moved = true
+          const lim = (v: number, half: number) => Math.max(-half, Math.min(half, v))
+          if (d.moved) setPan([lim(d.px - dx * k, (box.x1 - box.x0 - bw) / 2), lim(d.py - dy * k, (box.y1 - box.y0 - bh) / 2)])
+        }}
+        onPointerUp={() => (drag.current = null)}
+        onPointerLeave={() => (drag.current = null)}
+      >
         <g>{land}</g>
         <g>{river}</g>
         {links.map((l) => {
@@ -204,7 +239,11 @@ function Board2D({ s, view, onPick }: MapProps) {
         <button aria-label="Hineinzoomen" title="Hineinzoomen" onClick={() => setZoom((z) => Math.min(3, z * 1.3))}>
           <Plus size={18} />
         </button>
-        <button aria-label="Herauszoomen" title="Herauszoomen" onClick={() => setZoom((z) => Math.max(1, z / 1.3))}>
+        <button aria-label="Herauszoomen" title="Herauszoomen" onClick={() => {
+            setZoom((z) => Math.max(1, z / 1.3))
+            if (zoom / 1.3 <= 1) setPan([0, 0])
+          }}
+        >
           <Minus size={18} />
         </button>
       </div>

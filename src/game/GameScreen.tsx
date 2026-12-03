@@ -7,6 +7,7 @@ import { capitals, links } from '../core/map'
 import { colorHex, type GameAction, type GameState, type LogEntry } from '../core/model'
 import { incomeOf, sabotageTargets, settlementsOf, validateAction, winnerText } from '../core/rules'
 import { epochs, isTestContent } from '../content'
+import { landmarkById } from '../data/landmarks'
 import { Avatar, ColorMark, Logo, ResAmount, ResIcon } from '../ui/brand'
 import { play, type Prefs } from '../ui/settings'
 import { exportSession, type Session } from '../ui/saves'
@@ -428,9 +429,9 @@ function EndScreen({ g, onExit, onNewGame }: { g: Game; onExit: () => void; onNe
               <span className="pl-name">
                 <b>{p.id === me ? 'Du' : p.name}</b>
                 <small>
-                  {settlementsOf(s, p.id).length} Städte · {p.stats.roads} Straßen · {p.stats.correct} richtige Antworten
+                  {settlementsOf(s, p.id).length} {settlementsOf(s, p.id).length === 1 ? 'Stadt' : 'Städte'} · {p.stats.roads} {p.stats.roads === 1 ? 'Straße' : 'Straßen'} · {p.stats.correct} richtige Antworten
                 </small>
-                <small>{p.landmarks.length ? 'Sehenswürdigkeiten: ' + p.landmarks.map((l) => l.replace(/-/g, ' ')).join(', ') : 'keine Sehenswürdigkeit'}</small>
+                <small>{p.landmarks.length ? 'Sehenswürdigkeiten: ' + p.landmarks.map((l) => landmarkById(l)?.name ?? l).join(', ') : 'keine Sehenswürdigkeit'}</small>
               </span>
               <span className="pl-ep big">
                 <ResIcon r="EP" size={22} />
@@ -452,7 +453,7 @@ function EndScreen({ g, onExit, onNewGame }: { g: Game; onExit: () => void; onNe
                 />
               ))}
               {Array.from({ length: BALANCE.rounds + 1 }, (_, i) => (
-                <text key={i} x={(i / BALANCE.rounds) * (W - 10) + 5} y={H + 13} fontSize="9" textAnchor="middle" fill="#26333C">
+                <text key={i} x={(i / BALANCE.rounds) * (W - 10) + 5} y={H + 13} fontSize="9" textAnchor={i === 0 ? 'start' : i === BALANCE.rounds ? 'end' : 'middle'} fill="#26333C">
                   {i === 0 ? 'Start' : 'R' + i}
                 </text>
               ))}

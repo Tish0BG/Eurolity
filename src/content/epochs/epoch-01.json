@@ -71,7 +71,8 @@
       "explanation": "Im Mai 1945 endete der Krieg in Europa. Der Wiederaufbau begann unter sehr schwierigen Bedingungen.",
       "archiveEntryId": "epoch-01-archiv-01",
       "source": "https://european-union.europa.eu/principles-countries-history/history-eu/1945-59_de",
-      "difficulty": "Leicht"
+      "difficulty": "Leicht",
+      "year": 1945
     },
     {
       "id": "epoch-01-question-02",
@@ -88,7 +89,8 @@
       "explanation": "Diese beiden Industrien waren wichtig für die Wirtschaft und die Rüstung. Die gemeinsame Kontrolle sollte Frieden sichern.",
       "archiveEntryId": "epoch-01-archiv-01",
       "source": "https://european-union.europa.eu/principles-countries-history/history-eu/1945-59_de",
-      "difficulty": "Mittel"
+      "difficulty": "Mittel",
+      "year": 1950
     },
     {
       "id": "epoch-01-question-03",
@@ -105,7 +107,8 @@
       "explanation": "Belgien, die Bundesrepublik Deutschland, Frankreich, Italien, Luxemburg und die Niederlande schlossen den Vertrag.",
       "archiveEntryId": "epoch-01-archiv-01",
       "source": "https://european-union.europa.eu/principles-countries-history/history-eu/1945-59_de",
-      "difficulty": "Mittel"
+      "difficulty": "Mittel",
+      "year": 1951
     },
     {
       "id": "epoch-01-question-04",
@@ -122,75 +125,44 @@
       "explanation": "Am 9. Mai 1950 legte Robert Schuman seinen Plan für eine engere Zusammenarbeit vor.",
       "archiveEntryId": "epoch-01-archiv-01",
       "source": "https://european-union.europa.eu/principles-countries-history/history-eu/1945-59_de",
-      "difficulty": "Schwer"
+      "difficulty": "Schwer",
+      "year": 1950
     },
     {
       "id": "epoch-01-question-05",
       "epochId": "epoch-01",
       "status": "test",
-      "question": "In welcher Stadt wurden 1957 die Verträge über EWG und Euratom unterzeichnet?",
+      "question": "In welcher Stadt befindet sich der offizielle Sitz des Europäischen Parlaments?",
       "answers": [
-        "Maastricht",
-        "Rom",
+        "Straßburg",
         "Brüssel",
-        "Wien"
+        "Luxemburg",
+        "Frankfurt"
       ],
-      "correctAnswerIndex": 1,
-      "explanation": "Die Römischen Verträge legten die Grundlage für beide Gemeinschaften.",
-      "archiveEntryId": "epoch-01-archiv-01",
-      "source": "https://european-union.europa.eu/principles-countries-history/history-eu/1945-59_de",
-      "difficulty": "Leicht"
+      "correctAnswerIndex": 0,
+      "explanation": "Das Parlament arbeitet an mehreren Orten. Straßburg ist sein offizieller Sitz.",
+      "archiveEntryId": "epoch-01-archiv-04",
+      "source": "https://visiting.europarl.europa.eu/de/visitor-offer/strasbourg/hemicycle",
+      "difficulty": "Mittel",
+      "year": 1952
     },
     {
       "id": "epoch-01-question-06",
       "epochId": "epoch-01",
       "status": "test",
-      "question": "Wofür steht die Abkürzung EWG?",
+      "question": "Welche Organisation ist von der EU unabhängig?",
       "answers": [
-        "Europäische Währungsgarantie",
-        "Einheitliche Warengebühr",
-        "Europäische Wirtschaftsgemeinschaft",
-        "Europäische Wissensgesellschaft"
+        "Europäische Kommission",
+        "Europarat",
+        "Europäischer Rat",
+        "Rat der EU"
       ],
-      "correctAnswerIndex": 2,
-      "explanation": "In der Europäischen Wirtschaftsgemeinschaft arbeiteten die Mitgliedstaaten in vielen Wirtschaftsbereichen zusammen.",
-      "archiveEntryId": "epoch-01-archiv-01",
-      "source": "https://european-union.europa.eu/principles-countries-history/history-eu/1945-59_de",
-      "difficulty": "Mittel"
-    },
-    {
-      "id": "epoch-01-question-07",
-      "epochId": "epoch-01",
-      "status": "test",
-      "question": "Wann begann der Bau der Berliner Mauer?",
-      "answers": [
-        "1945",
-        "1957",
-        "1973",
-        "1961"
-      ],
-      "correctAnswerIndex": 3,
-      "explanation": "Im August 1961 riegelte die DDR die Grenze nach West-Berlin ab.",
-      "archiveEntryId": "epoch-01-archiv-01",
-      "source": "https://european-union.europa.eu/principles-countries-history/history-eu/1960-69_de",
-      "difficulty": "Mittel"
-    },
-    {
-      "id": "epoch-01-question-08",
-      "epochId": "epoch-01",
-      "status": "test",
-      "question": "Was änderte sich 1968 durch die Zollunion?",
-      "answers": [
-        "Zölle im Warenhandel zwischen den EWG-Ländern entfielen.",
-        "Alle Reisepässe wurden abgeschafft.",
-        "Alle Länder erhielten dieselbe Währung.",
-        "Die ersten Europawahlen fanden statt."
-      ],
-      "correctAnswerIndex": 0,
-      "explanation": "Die Gemeinschaft schaffte ihre Binnenzölle ab und führte einen gemeinsamen Außenzoll ein.",
-      "archiveEntryId": "epoch-01-archiv-01",
-      "source": "https://european-union.europa.eu/principles-countries-history/history-eu/1960-69_de",
-      "difficulty": "Mittel"
+      "correctAnswerIndex": 1,
+      "explanation": "Der Europarat setzt sich als eigene Organisation für Menschenrechte, Rechtsstaatlichkeit und Demokratie ein.",
+      "archiveEntryId": "epoch-01-archiv-03",
+      "source": "https://www.coe.int/de/web/about-us/do-not-get-confused",
+      "difficulty": "Mittel",
+      "year": 1949
     }
   ],
   "mapChanges": []

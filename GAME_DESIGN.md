@@ -1,106 +1,184 @@
-# EUROPA 4.0 – Spielregeln
+# EUROLITY – Spielregeln und Gestaltung
 
-Neue Partien verwenden Regelversion 4. Gespeicherte Partien der Versionen 1 bis 3 laufen mit ihren ursprünglichen Regeln weiter. Die Abschnitte ab „Regelversion 4“ beschreiben die Änderungen; die übrigen Abschnitte gelten unverändert für beide Versionen.
+Alle Zahlen stehen in `src/core/balance.ts`. Regelheft, Vorschauen, Bots und Simulation lesen sie von dort, damit sie überall gleich sind.
 
+## Überblick
 
-Die Delegationen entwickeln europäische Städte zwischen 1945 und 2020. Europapunkte entscheiden den Sieg. Endet eine Runde mit null Stabilität, scheitern alle gemeinsam.
+- **Spieler:** 4 bis 6 Delegationen: ein Mensch und 3 bis 5 Computer-Delegationen. Es gibt nur einen Spielmodus.
+- **Ablauf:** 5 Runden. Jede Runde ist eine Epoche (Testeinteilung 1945–1956, 1957–1972, 1973–1988, 1989–2004, 2005–2020). In jeder Runde ist jede Delegation genau einmal am Zug. Der Startspieler rückt jede Runde um einen Platz weiter.
+- **Dauer:** höchstens 20 Minuten Spielzeit.
+- **Ziel:** die meisten Europapunkte (EP). Europapunkte gibt es nur für geförderte Sehenswürdigkeiten.
+- **Gleichstand:** Zuerst entscheidet die Zahl der Sehenswürdigkeiten. Sind auch diese gleich, gewinnen die Delegationen gemeinsam.
 
-| | Klassisches EUROPA | Strategiemodus |
+## Karte
+
+Die Karte ist ein Hexraster aus 1.657 Feldern (Herkunft und Vereinfachungen: [MAP_SOURCES.md](MAP_SOURCES.md)):
+
+| Gelände | Felder |
+|---|---|
+| Meer | 771 |
+| Wald | 253 |
+| Ebene | 209 |
+| Küste | 176 |
+| Hügelland | 159 |
+| Gebirge | 89 |
+
+Dazu kommen 18 Flüsse.
+
+**Hauptstädte**
+- 31 Hauptstädte sind spielbar. Andere Orte gibt es nicht.
+- Jede Hauptstadt gehört höchstens einer Delegation.
+- Bern, Athen, Sofia und Ljubljana haben mindestens zwei Gebirgsnachbarn (oder liegen selbst im Gebirge). Sie erhalten den **Gebirgsbonus** von +1 Industrie.
+
+**Verbindungen**
+- 58 vorgezeichnete Verbindungen zwischen Hauptstädten.
+- 10 davon sind aufwendig, weil sie durchs Gebirge führen oder Fähren sind.
+- 6 der aufwendigen Verbindungen sind Fähren.
+- Mehrere Delegationen dürfen dieselbe Verbindung ausbauen. Dadurch kann niemand eingeschlossen werden.
+
+## Spielvorbereitung
+
+- Jede Delegation erhält 4 Kapital, 3 Industrie und 1 Wissen.
+- In umgekehrter Zugreihenfolge wählt jede Delegation eine freie Starthauptstadt. Die Startsiedlung ist kostenlos.
+- Zwei Startstädte dürfen nicht direkt verbunden sein.
+
+## Ablauf eines Zuges
+
+1. **Einnahmen**, nur zu Beginn des eigenen Zuges. Neue Gebäude liefern erst im nächsten eigenen Zug.
+2. **Geschichtsfrage für alle**
+   - Alle Delegationen beantworten gleichzeitig dieselbe Frage mit vier Antworten.
+   - Jede richtige Antwort bringt +1 Diplomatie.
+   - Die Frage endet, sobald alle geantwortet haben, spätestens nach 30 s. Liegt die Partie hinter dem Zeitplan, dauert sie kürzer, mindestens 15 s.
+   - Antworten bleiben bis zur Auflösung verdeckt.
+   - Computer-Delegationen wissen je nach Schwierigkeit 45, 65 oder 80 % der Antworten. Das wird aus dem Spielzufall bestimmt.
+3. **Europakompass:** einmal drehen und den Effekt ausführen.
+4. **Freie Aktionen:** beliebig viele, begrenzt durch Ressourcen und Zeit.
+5. **Zug beenden.** Läuft die Zugzeit ab, endet der Zug automatisch.
+
+## Einnahmen je Siedlung
+
+| Quelle | Ertrag |
+|---|---|
+| Stufe | so viel Kapital wie die Stufe (1–3) |
+| Grundertrag | +1 Industrie |
+| Gebirgsbonus | +1 Industrie |
+| Industrieanlage | +1 Industrie |
+| Stufe 2 oder 3 | +1 Wissen |
+| Institut | +1 Wissen |
+
+Diplomatie gibt es nur über Fragen, den Kompass und Handel.
+
+## Kosten
+
+| Aktion | Kosten | Bedingung |
 |---|---|---|
-| Dauer | 8 Runden mit insgesamt zwölf historischen Ereignissen | 12 Runden mit je einem historischen Ereignis |
-| Persönlicher Zug | 2 Aktionen | 2 Aktionen |
-| Persönliche Ziele | Zwei einfache Ziele, automatische Belohnung | Zwei Ziele aus dem erweiterten Kartensatz, Einlösen kostet eine Aktion |
-| Zusammenarbeit | Projekte, Handel, ein planmäßiger Fonds und Rettung bei akuter Krise | Zusätzlich Programme, Technologien, Stadtfähigkeiten und fiktive Ereignisse |
-| Zielspielzeit | 15–25 Minuten | 30–50 Minuten |
+| Straße (normal) | 1 Kapital, 2 Industrie | schließt an eigene Siedlung oder eigene Straße an |
+| Straße (aufwendig oder Fähre) | 2 Kapital, 3 Industrie | wie oben |
+| Siedlung | 3 Kapital, 2 Industrie | freie Hauptstadt am Ende einer eigenen Straße |
+| Stufe 2 (Stadt) | 3 Kapital, 1 Industrie, 1 Wissen | |
+| Stufe 3 (Metropole) | 4 Kapital, 2 Industrie, 2 Wissen, 2 Diplomatie | |
+| Industrieanlage | 2 Kapital, 1 Industrie | höchstens eine je Siedlung |
+| Institut | 1 Kapital, 1 Industrie, 2 Wissen | ab Stufe 2, höchstens eines je Siedlung |
+| Markt | 4 gleiche Ressourcen gegen 1 Kapital, Industrie oder Wissen | jederzeit in der Aktionsphase |
 
-## Einstieg und Zug
+## Sehenswürdigkeiten
 
-Alle Delegationen beginnen mit zwei kostenlosen Vertretungen in unterschiedlichen Regionen und mit unterschiedlichen Ertragsarten. Das Anfangslager enthält 3 Kapital, 2 Industrie, 1 Wissen und 1 Diplomatie. In jeder Runde folgen Geschichte, gemeinsame Einnahmen, die Züge der Delegationen und die Bilanz. Die Startdelegation wechselt. Im Strategiemodus gibt es am Epochenende eine freiwillige Wissensfrage.
+Jede der 31 Hauptstädte hat 1 bis 3 Sehenswürdigkeiten, zusammen 65. Jahreszahlen und Quellen stehen in [HISTORICAL_SOURCES.md](HISTORICAL_SOURCES.md).
 
-Wähle Bauen, Verbinden, Handeln oder Investieren. Karte und Auswahlliste führen zur gleichen Vorschau. Die Bestätigung verbraucht eine Aktion. Ein direktes Angebot oder ein Markttausch ist einmal je Zug zusätzlich möglich. Eine direkte Verhandlung erlaubt einen Gegenvorschlag. Jede Delegation kann pro Runde zwei eingehende Geschäfte abschließen. Für einen Aktionsmarker kannst du einmal im Zug eine fehlende Ressource beschaffen. Zug beenden lässt übrige Aktionen verfallen.
+**Regeln**
+- Nur Sehenswürdigkeiten in eigenen Städten können gefördert werden, jede nur einmal.
+- Eine Sehenswürdigkeit wird verfügbar, sobald die laufende Epoche ihr Fertigstellungsjahr erreicht.
+- Eine Förderung ist symbolisch. Sie behauptet nicht, dass das Bauwerk in dieser Epoche entstand.
+- Geht eine Stadt verloren, behält die Delegation die Punkte.
+
+| Größe | Kosten | EP | Mindeststufe |
+|---|---|---|---|
+| Klein | 3 Kapital, 1 Industrie, 1 Wissen, 2 Diplomatie | 2 | 1 |
+| Bedeutend | 4 Kapital, 2 Industrie, 2 Wissen, 4 Diplomatie | 4 | 2 |
+| Europäisches Wahrzeichen | 5 Kapital, 3 Industrie, 3 Wissen, 6 Diplomatie | 6 | 3 |
 
 ## Europakompass
 
-Zu Beginn jedes persönlichen Zuges dreht die aktive Delegation den Kompass. Kapital, Wissen oder Diplomatie können sofort ins Lager kommen. Andere Felder ändern den Preis der ersten Verbindung, des ersten Projektbeitrags, des ersten Gebäudes oder den Marktkurs. Nach einer Herausforderung ist die nächste Drehung derselben Delegation garantiert günstig. Jede Epoche gewichtet eines der günstigen Felder etwas stärker. Im Spiel erklärt der farbige Hinweis die geltende Wirkung.
+Die Felder sind so groß, wie sie wahrscheinlich sind. Das Ergebnis zieht die Engine, bevor die Animation startet.
 
-## Gebäude, Netz und Einkommen
-
-| Vorhaben | Grundpreis | Wirkung |
+| Feld | Gewicht | Wirkung |
 |---|---|---|
-| Handelsvertretung | 3 Kapital, 2 Industrie | 1 Europapunkt und 1 Gut der Stadt je Runde |
-| Ausbau zum Handelszentrum | 3 Kapital, 2 Industrie | 1 weiterer Europapunkt und ein zweites Gut derselben Art |
-| Forschungszentrum | 2 Kapital, 3 Wissen | 2 Europapunkte und 1 Wissen je Runde |
-| Kulturzentrum | 2 Kapital, 1 Industrie, 2 Diplomatie | 2 Europapunkte und 1 Diplomatie je Runde |
-| Landverbindung | 1 Kapital, 2 Industrie | 1 Europapunkt und Zugang zu weiteren Standorten |
+| Kapitalbonus | 17 | +2 Kapital |
+| Industriebonus | 17 | +2 Industrie |
+| Wissensbonus | 16 | +2 Wissen |
+| Diplomatiebonus | 10 | +1 Diplomatie |
+| Freie Wahl | 17 | 2 Kapital, Industrie oder Wissen nach Wahl |
+| Ressourcenraub | 10 | Nimm einer Delegation bis zu 3 vorhandene Ressourcen deiner Wahl |
+| Sabotage | 8 | Eine gegnerische Siedlung wird beschädigt |
+| Aussetzen | 5 | Die Aktionsphase entfällt |
 
-Eine Seeverbindung kostet 2 Kapital und 3 Industrie. Jede Delegation hat sieben Vertretungen, vier Handelszentren, je drei Forschungs- und Kulturzentren sowie zehn Verbindungen. Beim Aufwerten wird die kleine Vertretung wieder frei.
+**Sabotage im Einzelnen**
+- Der Besitzer zahlt sofort 3 Ressourcen zur Reparatur, bevorzugt 2 Kapital und 1 Industrie, sonst andere.
+- Kann er nicht zahlen, verliert er die Siedlung samt Industrieanlage und Institut. Straßen und geförderte Sehenswürdigkeiten bleiben ihm.
+- Die letzte Siedlung einer Delegation ist geschützt.
+- Gibt es kein gültiges Ziel, entfällt der Effekt.
 
-Eine eigene neue Verbindung schließt am eigenen Netz an. Eine neue Vertretung braucht eine eigene Verbindung zur Stadt. Anfangsvertretungen geben keine Punkte. In jeder Stadt und auf jeder Verbindung haben zwei verschiedene Delegationen Platz. Pro Standort gibt es einen Erweiterungsplatz für Forschung oder Kultur. Handelszentren werden 1957 freigeschaltet. Ost-West-Strecken kosten vor 1989 eine zusätzliche Industrie.
+## Handel
 
-Die Grundproduktion bringt ein Kapital pro Runde. Drei durch eigene Routen verbundene Standorte bringen ein weiteres Kapital. Ein Lager fasst je Ressource acht Einheiten. Die Produktionstafel schlüsselt Grundversorgung, Standorte, Stabilität und weitere Effekte auf. Der Markt tauscht zunächst vier gleiche Güter gegen eines, ab 1968 drei gegen eines. Beim direkten Handel bestimmen beide Seiten Menge und Warenart.
+- In der eigenen Aktionsphase kann eine Delegation anderen Delegationen Angebote machen, aufgeteilt in „Du gibst“ und „Du bekommst“.
+- Die Empfänger nehmen an, lehnen ab oder machen einen einfachen Gegenvorschlag. Ketten von Gegenvorschlägen gibt es nicht.
+- Computer-Delegationen bewerten Angebote nach ihrem eigenen Bedarf.
 
-## Projekte, Programme und Forschung
+## Zeitmodell (`src/core/clock.ts`)
 
-Ein vollendetes Gemeinschaftsprojekt bringt jeder beteiligten Delegation zwei Europapunkte je eigenem Marker sowie Europa einen Stabilitätspunkt. Es braucht so viele Marker wie Mitspielende und bei vier Delegationen mindestens zwei verschiedene Beteiligte. Bei fünf oder sechs Delegationen müssen mindestens drei mitwirken. Pro Zug ist ein Beitrag zum selben Projekt erlaubt. Eine Delegation darf höchstens die Hälfte aller Marker stellen, bei ungerader Zahl abgerundet.
+**Grundsatz**
+- Das Gesamtbudget beträgt 20 Minuten.
+- Zu Beginn jedes Zuges wird die Restzeit neu verteilt.
+- Fest eingeplant sind:
+  - 6 s je Epochenwechsel und 12 s für das Finale
+  - 4 s für jede menschliche Kompassdrehung
+  - 6 s für jeden Bot-Zug (2 s Kompass, 4 s Aktionen)
+- Jede kommende Frage zählt vorsichtig mit ihrer vollen Zeit. Endet eine Frage früher, wächst die Zeit für spätere Züge.
 
-In Strategie werden neun Technologien in drei Forschungsbereichen nach Epoche verfügbar. Forschung kostet eine Aktion und den angegebenen Preis. Jede Technologie bringt einen Europapunkt und einen dauerhaften Vorteil. Ein Rabatt auf das erste Vorhaben einer Runde erscheint erst bei einem anwendbaren Preisbestandteil. Frankfurt verbessert Handelszentren, Wien vergünstigt Forschung und eine Niederlassung in Brüssel kann den ersten Projektbeitrag verbilligen.
+**Wenn die Zeit knapp wird**
+- Zuerst werden die Fragen kürzer, von 30 s bis auf mindestens 15 s.
+- Danach wird die menschliche Aktionsphase kürzer, von höchstens 75 s bis auf mindestens 20 s.
+- Ist das Gesamtbudget aufgebraucht, endet der laufende Zug und die Partie wird gewertet.
 
-Ab Runde 3 zieht die Strategiepartie mit 67 Prozent Wahrscheinlichkeit eine noch unverbrauchte fiktive Ereigniskarte. Die Karte verändert die laufende Runde. Die historischen Ereignisse behalten ihren festen Platz.
+**Zielkonflikt bei 6 Delegationen**
+- Die Spezifikation verlangt 30 s pro Frage, und auch während Bot-Zügen gibt es eine Frage für alle.
+- Bei 6 Delegationen sind das 30 Fragen. Mit vollen 30 s ergeben sie allein 15 Minuten.
+- Antwortet der Mensch langsam, kürzt das Zeitmodell die Fragezeit deshalb auf bis zu 15 s.
+- Messwerte stehen in [docs/TESTBERICHT-EUROLITY.md](docs/TESTBERICHT-EUROLITY.md).
 
-## Stabilität und Endwertung
+**Zeit festhalten**
+- Jede Aktion trägt die seit dem letzten Ereignis verbrauchte Zeit (`ms`).
+- Alle 5 s wird zusätzlich ein `tick` gespeichert.
+- Neuladen setzt die Uhr deshalb nicht zurück.
+- Im Pausenmenü steht die Zeit still.
 
-Europa beginnt bei 7 von 10. Bei mindestens 8 erhalten alle ein Kapital mehr, bei höchstens 4 eines weniger. In Strategie belasten die Runden 5, 9 und 11 die Stabilität zusätzlich um je zwei Punkte. Bei höchstens 2 Stabilität findet nach den Spielerzügen ein Rettungsfonds statt. Mindestens die aufgerundete Hälfte der Delegationen muss beitragen, damit Europa zwei Stabilität zurückgewinnt. Ein Beitrag kostet zwei Kapital oder zwei Diplomatie. Ein Fonds findet auch planmäßig in der fünften klassischen beziehungsweise elften strategischen Runde statt.
+## Computer-Delegationen (`src/core/bots.ts`)
 
-In stabileren Strategiepartien stehen in Runde 4 das Schienennetz und in Runde 8 das Forschungsprogramm zur Wahl. Eine absolute Mehrheit aktiviert das Programm für die nächste Runde. Nur bei Erfolg zahlen die Zustimmenden je ein Kapital.
+**Fairness**
+- Bots nutzen dieselben Regeln und Prüfungen wie der Mensch.
+- Sie haben keine versteckten Ressourcen und sehen keine Antworten.
 
-Bei positiver Stabilität zählen Gebäude, Routen, Projekte, Ziele und erforschte Technologien. Die größte zusammenhängende Routengruppe, die meisten Forschungszentren und die meisten Beiträge zu vollendeten Projekten sind eigene Preiskategorien. Ab mindestens zwei Errungenschaften erhält der Führende drei Zusatzpunkte, bei Gleichstand alle Führenden je zwei. Danach entscheiden Gesamtpunkte, erfüllte Ziele, vollendete Beiträge und Lagerbestand. Ein vollständig geteilter erster Platz bleibt ein gemeinsamer Sieg.
+**Vorgehen**
+- Sie bewerten alle gültigen Aktionen nach Ertrag bis zum Spielende.
+- Ein Europapunkt entspricht dabei etwa 3,4 Ressourcen.
 
-## Lernen, Unterricht und frühere Partien
+**Persönlichkeiten** (Alexander, Clara, Emil, Sofia, Helena)
+- Sie ändern nur Gewichte: Bauen, Wissen, Handel und Aggression. Die Investitionsbereitschaft ist bei allen gleich.
+- Die Gewichte liegen zwischen 0,85 und 1,15.
 
-Die geführte Lernpartie nutzt die ersten zwei Runden einer regulären klassischen Partie. Sie ist jederzeit überspringbar. Der gekennzeichnete Präsentationsspielstand erreicht 1989 über dieselben Regeln und ist weiterspielbar. Importierte Standard-, Schnell- und Tutorialpartien der ersten Ausgabe verwenden ihre ursprünglichen Aktionsbudgets, Einkommen und Preise. Während einer solchen Partie zeigt das Regelbuch die Originalregeln.
+**Schwierigkeit**
+- **Einfach:**
+  - Die Startstadt wird zufälliger gewählt.
+  - Bots handeln seltener.
+  - Sabotageziele werden zufällig gewählt.
+- **Normal und schwer:** Ab Runde 3 halten Bots Ressourcen für die beste in Kürze erreichbare Sehenswürdigkeit zurück.
+- **Schwer:**
+  - Die Bots schauen weiter voraus.
+  - Sie richten Sabotage stärker gegen Führende.
+- Dazu kommt auf jeder Stufe die Wissensquote bei Fragen.
 
+## Bewusste Vereinfachungen
 
-## Regelversion 4 (EUROPA 4.0)
-
-Alle Zahlen stehen zentral in `src/engine/balance.ts` (`BALANCE_V4`). Die Werte der dritten Ausgabe sind dort als `BALANCE_V3` eingefroren.
-
-### Geänderte Grundregeln
-
-| Regel | 3.0 | 4.0 | Grund |
-|---|---|---|---|
-| Handelszentrum | 1 Europapunkt | 2 Europapunkte | Der Ausbau konkurriert mit einer neuen Vertretung, statt nur Güter zu stapeln. |
-| Bürokratische Verzögerung | Markttausch +1 | Höchstens ein Gebäude in diesem Zug | Das Feld wirkte kaum, weil der Markt selten genutzt wurde. |
-| Beschaffung | Immer möglich | Nur ohne bezahlbares Gebäude, Verbindung oder Projekt | 9.027 Beschaffungen in 600 Partien ersetzten echte Entscheidungen. |
-| Spannung | – | Ab Runde 3: −1 Stabilität in jeder Runde ohne vollendetes Projekt | In 3.0 gab es keine einzige gemeinsame Niederlage. |
-| Projektstabilität | +1 je Projekt | Höchstens +1 je Runde | Mehrere Projekte in einer Runde entwerteten jede Krise. |
-| Gescheiterter Fonds | ohne Folgen | −1 Stabilität | Der Fonds wird zu einer echten Abwägung. |
-| Druckrunden Strategie | 5, 9, 11 | 5, 9 | Runde 11 fiel mit der Schuldenkrise zusammen und kostete 4 Stabilität. |
-| Rabatte | unbegrenzt | höchstens 1 (Klassik) bzw. 2 (Strategie) je Vorhaben | Rolle, Kompass und Technik dürfen ein Vorhaben nicht kostenlos machen. Historische Ereignisse zählen nicht mit. |
-| Startaufstellung | zwei zufällige Städte | zwei Städte mit verschiedenen Gütern | Gleiche Startgüter erzwangen frühen Handel. |
-| Persönliche Ziele | Einlösen kostet im Strategiemodus eine Aktion | werden in allen Modi automatisch gutgeschrieben | Weniger Verwaltung; vier überarbeitete Ziele verleiten nicht mehr zum Horten. |
-
-### Öffentliche Aufträge
-
-17 Auftragskarten, drei liegen offen. Wer eine Karte zuerst erfüllt, erhält 2 oder 3 Europapunkte; danach wird nachgezogen. Karten mit „seit“ zählen nur Erfolge nach dem Aufdecken (Hauptbuch der Engine). Besitzkarten, die beim Aufdecken schon jemand erfüllt, werden ersetzt. Erfüllen mehrere gleichzeitig, gewinnt die aktive Delegation, sonst die Sitzreihenfolge. Wird eine „seit“-Karte in den letzten zwei Runden aufgedeckt, verlangt sie 1 weniger.
-
-### Besondere Bauwerke
-
-Fünf reale Bauwerke (Atomium, Berliner Fernsehturm, Eurotunnel, Öresundbrücke, Gotthard-Basistunnel). Höchstens zwei freie Bauwerke werden gleichzeitig angeboten. Voraussetzung ist ein eigener Standort in einer der genannten Städte. Jedes Bauwerk entsteht einmal und bringt 3 bis 5 Europapunkte, die meisten zusätzlich 1 Gut je Runde.
-
-### Spezialisierungen
-
-Sieben Rollen mit genau einem Vorteil: Ausgewogen (Startbonus), Unternehmer (Handelszentrum −1 Kapital), Ingenieur (erste Verbindung im Zug −1 Kapital), Wissenschaftler (Forschungszentrum −1 Kapital), Diplomat (erster Projektbeitrag im Zug −1 Kapital), Händler (Marktkurs um 1 besser, mindestens 2:1), Architekt (Bauwerke −2 Kapital). Der Mensch wählt, die Bots erhalten eine zufällige andere Rolle.
-
-### Historische Entscheidungen
-
-Nach den Ereignissen 1957, 1989, 2002 und 2010 wählt jede Delegation eine von zwei oder drei Reaktionen. Wählen genug Delegationen eine gemeinsame Option, gewinnt Europa 1 Stabilität.
-
-### Optionale Module (nur Strategiemodus, standardmäßig aus)
-
-- **Dynamischer Markt:** Ein Markterwerb verteuert das gekaufte Gut um eine Stufe (höchstens +1). Zu Rundenbeginn sinkt der Aufschlag wieder. Reihenfolge der Modifikatoren: Grundkurs der Epoche → Markt → Rolle → Kompass, mindestens 2:1.
-- **Regionale Entwicklung:** drei verbundene eigene Gebäude in einer Region bringen einmalig 2 Europapunkte.
-- **Aufholhilfe:** Wer zu Beginn einer Epoche 6 oder mehr Punkte zurückliegt, zahlt für das nächste Gebäude 1 Kapital weniger.
-
-### Bewusst nicht umgesetzt
-
-Verträge zwischen Delegationen und eine Bank mit begrenztem Vorrat sind nicht implementiert. Sie bleiben als Konzept in der [Weiterentwicklung](ROADMAP.md).
+- Keine Aufträge, Missionen, Rollen, Stabilität, Abstimmungen oder Aktionspunkte.
+- Online-Mehrspieler ist nicht umgesetzt und erscheint im Hauptmenü als „In Entwicklung“.
+- **Bekannte Schwäche: Startstädte.** Zentrale Startstädte mit vielen Nachbarn sind etwas schwächer, weil dort mehr Konkurrenz um freie Städte herrscht (Zahlen im Testbericht).

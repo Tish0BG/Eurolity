@@ -1,0 +1,216 @@
+import { expect, test, type Page } from '@playwright/test'
+
+/** Schnelle Einstellungen: reduzierte Bewegung, wahlweise 2D-Karte. */
+async function prepare(page: Page, graphics: '2d' | 'low' = 'low', extra: Record<string, string> = {}) {
+  await page.addInitScript(
+    ([g, e]) => {
+      if (!sessionStorage.getItem('prepared')) {
+        localStorage.clear()
+        localStorage.setItem('eurolity-prefs', JSON.stringify({ music: 0, effects: 0, graphics: g, botSpeed: 'fast', reduceMotion: true }))
+        for (const [k, v] of Object.entries(e)) localStorage.setItem(k, v)
+        sessionStorage.setItem('prepared', '1')
+      }
+    },
+    [graphics, extra] as const
+  )
+}
+async function startGame(page: Page, players = 4) {
+  await page.goto('/?schnell')
+  await page.getByRole('button', { name: 'Spielen' }).click()
+  await page.getByLabel('Rot').click()
+  await page.locator('fieldset', { hasText: 'Delegationen' }).getByRole('button').nth(players - 4).click()
+  await page.getByRole('button', { name: 'Partie starten' }).click()
+}
+async function pickStart(page: Page) {
+  const target = page.locator('.world-label.target, .b2-city.target').first()
+  await expect(target).toBeVisible({ timeout: 15000 })
+  await target.click({ force: true })
+}
+/** Spielt automatisch bis zum Ende: beantwortet Fragen, dreht den Kompass, baut, beendet Züge. */
+async function playToEnd(page: Page, limitMs = 480000) {
+  const t0 = Date.now()
+  let built = 0
+  while (Date.now() - t0 < limitMs) {
+    if (await page.getByRole('button', { name: 'Neue Partie' }).isVisible()) return Date.now() - t0
+    const click = async (name: string) => {
+      const b = page.getByRole('button', { name, exact: true })
+      if ((await b.count()) && (await b.first().isVisible()) && (await b.first().isEnabled())) {
+        await b.first().click({ timeout: 2000 }).catch(() => undefined)
+        return true
+      }
+      return false
+    }
+    if (await page.locator('.question .answer:not([disabled])').first().isVisible().catch(() => false)) {
+      await page.keyboard.press(String(1 + (built % 4)))
+      continue
+    }
+    if (await click('Epoche beginnen')) continue
+    if (await click('Weiter')) continue
+    if (await click('Kompass drehen')) continue
+    if (await click('Effekt ausführen')) continue
+    if (await page.getByRole('dialog', { name: 'Freie Wahl' }).isVisible().catch(() => false)) {
+      await page.getByRole('dialog').getByRole('button').first().click()
+      continue
+    }
+    if (await click('Verzichten')) continue
+    if (await click('Ablehnen')) continue
+    const dialogOpen = await page.locator('.dialog-layer').isVisible().catch(() => false)
+    if (!dialogOpen && (await page.getByRole('button', { name: 'Zug beenden' }).isEnabled().catch(() => false))) {
+      // Eine Straße bauen, wenn möglich (über die Stadtkarte einer hervorgehobenen Stadt)
+      if (built < 3) {
+        await page.getByRole('button', { name: 'Bauen' }).click()
+        const t = page.locator('.world-label.target, .b2-city.target').first()
+        if (await t.count()) {
+          await t.click({ force: true })
+          const opt = page.locator('.panel .option:not(.blocked) button.primary').first()
+          if (await opt.count()) {
+            await opt.click()
+            built++
+          }
+        }
+      }
+      await click('Zug beenden')
+      continue
+    }
+    await page.waitForTimeout(150)
+  }
+  throw new Error('Partie wurde nicht rechtzeitig beendet')
+}
+
+test('Hauptmenü zeigt alle Einträge und kein Spielstand', async ({ page }) => {
+  await prepare(page)
+  await page.goto('/')
+  for (const name of ['Spielen', 'Tutorial', 'Spielregeln', 'Geschichte entdecken', 'Einstellungen', 'Mitwirkende & Quellen']) await expect(page.getByRole('button', { name })).toBeVisible()
+  await expect(page.getByText('In Entwicklung')).toBeVisible()
+  await expect(page.getByRole('button', { name: /Spiel fortsetzen|Kein Spielstand/ })).toBeDisabled()
+})
+
+test('Regelheft: Schnellstart und 20 Kapitel', async ({ page }) => {
+  await prepare(page)
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Spielregeln' }).click()
+  await expect(page.locator('.toc button')).toHaveCount(21)
+  await page.locator('.toc button', { hasText: 'Der Europakompass' }).click()
+  await expect(page.locator('.page h2')).toHaveText('Der Europakompass')
+})
+
+test('Alte EUROPA-Spielstände werden erkannt und angeboten', async ({ page }) => {
+  await prepare(page, 'low', { 'europa-v1-slot-1': '{"format":"EUROPA"}' })
+  await page.goto('/')
+  await expect(page.getByText(/früheren Spiels EUROPA/)).toBeVisible()
+  const download = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Alte Spielstände exportieren' }).click()
+  expect((await download).suggestedFilename()).toBe('europa-alte-spielstaende.json')
+})
+
+test('Vollständige Partie mit 4 Delegationen (3D)', async ({ page }) => {
+  await prepare(page, 'low')
+  await startGame(page, 4)
+  await pickStart(page)
+  const ms = await playToEnd(page)
+  await expect(page.getByText(/Sieg|gewonnen/).first()).toBeVisible()
+  console.log('Partie 4 Delegationen (Browser, schnelle Bots):', Math.round(ms / 1000), 's')
+})
+
+test('Vollständige Partie mit 6 Delegationen (2D-Karte)', async ({ page }) => {
+  await prepare(page, '2d')
+  await startGame(page, 6)
+  await pickStart(page)
+  await playToEnd(page)
+  await expect(page.locator('.podium li')).toHaveCount(6)
+})
+
+test('Speichern und Fortsetzen ohne doppelte Effekte', async ({ page }) => {
+  await prepare(page, '2d')
+  await startGame(page, 5)
+  await pickStart(page)
+  await page.getByRole('button', { name: 'Epoche beginnen' }).click()
+  await expect(page.locator('.question')).toBeVisible()
+  const before = await page.evaluate(() => JSON.parse(localStorage.getItem('eurolity-autosave')!).state)
+  await page.reload()
+  await page.getByRole('button', { name: /Spiel fortsetzen/ }).click()
+  const after = await page.evaluate(() => JSON.parse(localStorage.getItem('eurolity-autosave')!).state)
+  expect(after.players.map((p: { stock: unknown }) => p.stock)).toEqual(before.players.map((p: { stock: unknown }) => p.stock))
+  expect(after.clock.used).toBeGreaterThanOrEqual(before.clock.used)
+  await expect(page.locator('.question')).toBeVisible()
+})
+
+test('Wartezeiten laufen trotz Uhrsicherung ab (Epocheneinleitung, Kompass)', async ({ page }) => {
+  test.setTimeout(90000)
+  await prepare(page, '2d', { 'eurolity-prefs': JSON.stringify({ music: 0, effects: 0, graphics: '2d', botSpeed: 'normal', reduceMotion: true }) })
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Spielen' }).click()
+  await page.getByRole('button', { name: 'Partie starten' }).click()
+  await pickStart(page)
+  // Ohne Klick: Die Einleitung (6 s) schließt sich, obwohl alle 5 s die Uhr gesichert wird.
+  await expect(page.getByRole('button', { name: 'Epoche beginnen' })).toBeVisible({ timeout: 15000 })
+  await expect(page.locator('.question')).toBeVisible({ timeout: 12000 })
+})
+
+test('Tutorial startet mit Anleitung', async ({ page }) => {
+  await prepare(page, '2d')
+  await page.goto('/?schnell')
+  await page.getByRole('button', { name: 'Tutorial' }).click()
+  await expect(page.getByTestId('tutorial')).toContainText('Schritt 1 von 10')
+  await page.getByRole('button', { name: 'Weiter' }).click()
+  await expect(page.getByTestId('tutorial')).toContainText('Starthauptstadt')
+  await pickStart(page)
+  await expect(page.getByTestId('tutorial')).toContainText('Geschichtsfrage')
+})
+
+/**
+ * Gemessene Spieldauer in Echtzeit (normale Bot-Geschwindigkeit).
+ * Der „Mensch“ antwortet nach 10 s und nutzt seine Aktionsphase 20 s lang.
+ * Start: DAUER=4 npx playwright test -c playwright.local.config.ts -g "Gemessene"
+ */
+test('Gemessene Spieldauer', async ({ page }) => {
+  test.skip(!process.env.DAUER, 'nur auf Anforderung (dauert bis zu 20 Minuten)')
+  test.setTimeout(25 * 60 * 1000)
+  const players = Number(process.env.DAUER)
+  await page.addInitScript(() => {
+    if (!sessionStorage.getItem('prepared')) {
+      localStorage.clear()
+      localStorage.setItem('eurolity-prefs', JSON.stringify({ music: 0, effects: 0, graphics: '2d', botSpeed: 'normal', reduceMotion: false }))
+      sessionStorage.setItem('prepared', '1')
+    }
+  })
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Spielen' }).click()
+  await page.locator('fieldset', { hasText: 'Delegationen' }).getByRole('button').nth(players - 4).click()
+  await page.getByRole('button', { name: 'Partie starten' }).click()
+  const t0 = Date.now()
+  await pickStart(page)
+  let n = 0
+  while (!(await page.getByRole('button', { name: 'Neue Partie' }).isVisible())) {
+    if (await page.locator('.question .answer:not([disabled])').first().isVisible().catch(() => false)) {
+      await page.waitForTimeout(10000)
+      await page.keyboard.press(String(1 + (n++ % 4)))
+      continue
+    }
+    const b = async (name: string) => {
+      const x = page.getByRole('button', { name, exact: true })
+      if ((await x.count()) && (await x.first().isVisible()) && (await x.first().isEnabled())) {
+        await x.first().click({ timeout: 2000 }).catch(() => undefined)
+        return true
+      }
+      return false
+    }
+    if ((await b('Kompass drehen')) || (await b('Effekt ausführen')) || (await b('Verzichten')) || (await b('Ablehnen'))) continue
+    if (await page.getByRole('dialog', { name: 'Freie Wahl' }).isVisible().catch(() => false)) {
+      await page.getByRole('dialog').getByRole('button').first().click()
+      continue
+    }
+    if (await b('Weiter')) continue
+    const dialogOpen = await page.locator('.dialog-layer').isVisible().catch(() => false)
+    if (!dialogOpen && (await page.getByRole('button', { name: 'Zug beenden' }).isEnabled().catch(() => false))) {
+      await page.waitForTimeout(20000)
+      await b('Zug beenden')
+      continue
+    }
+    await page.waitForTimeout(250)
+  }
+  const wall = (Date.now() - t0) / 1000
+  const used = await page.evaluate(() => JSON.parse(localStorage.getItem('eurolity-autosave')!).state.clock.used)
+  console.log(`DAUER ${players} Delegationen: Echtzeit ${(wall / 60).toFixed(1)} min, Spieluhr ${(used / 60).toFixed(1)} min`)
+  expect(used).toBeLessThanOrEqual(20 * 60 + 5)
+})

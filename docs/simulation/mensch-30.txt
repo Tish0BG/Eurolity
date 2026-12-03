@@ -1,0 +1,14 @@
+300 Partien, 7500 Delegationszüge, Schwierigkeit normal
+je Delegation: Siedlungen 2.58 · Straßen 2.41 · Ausbau 1.41 · Fabriken 0.26 · Institute 0.15
+je Delegation: Diplomatie 13.35 · Handel 2.45 · Sehenswürdigkeiten 1.81 · Europapunkte 5.38 · Restvorrat 11.90
+ohne Punkte: 7.7 % · Züge ohne Aktion: 1.6 %
+Sabotage 471 (repariert 404, verloren 67, davon gegen Führende 137) · Raub 770 (2309 Ressourcen) · Aussetzen 391
+Sieger Ø 8.0 EP, Abstand Ø 1.2
+Siegquote Persönlichkeit Alexander 19.1 %, Clara 19.8 %, Emil 21.0 %, Sofia 19.4 %, Helena 20.7 %
+Startstädte: Siegquote Ø 20.7 %, Streuung 6.7 Prozentpunkte, Spanne 12–35 % (Städte mit ≥ 30 Starts)
+Startstädte (beste) Stockholm 35 % (92, Ø 7.5 EP, 2.0 Städte), Rom 33 % (6, Ø 7.7 EP, 2.5 Städte), Sofia 30 % (165, Ø 6.1 EP, 2.9 Städte), Budapest 30 % (5, Ø 6.8 EP, 1.6 Städte), Chișinău 29 % (11, Ø 6.5 EP, 2.1 Städte), Bukarest 27 % (11, Ø 6.7 EP, 2.5 Städte), Athen 26 % (112, Ø 5.6 EP, 3.0 Städte), Ljubljana 21 % (165, Ø 4.7 EP, 2.6 Städte)
+Startstädte (schwächste) Wien 14 % (135, Ø 5.0 EP, 2.5 Städte), Moskau 14 % (24, Ø 5.8 EP, 2.9 Städte), Paris 12 % (263, Ø 4.9 EP, 2.5 Städte), Belgrad 10 % (18, Ø 5.9 EP, 2.3 Städte), Berlin 0 % (9, Ø 3.1 EP, 2.8 Städte), Amsterdam 0 % (1, Ø 6.0 EP, 1.0 Städte), Bern 0 % (1, Ø 2.0 EP, 4.0 Städte), Riga 0 % (2, Ø 7.0 EP, 2.5 Städte)
+Dauer Ø je Spielerzahl 4: 14.4 min, 5: 17.5 min, 6: 19.6 min · max 19.9 min · Zeitende 0
+kleinste geplante Fragezeit 15 s, kleinste Aktionszeit 35 s
+Bot-Rechenzeit 0.017 ms je Entscheidung
+→ docs/simulation/mensch-30.json

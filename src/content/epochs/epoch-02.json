@@ -78,137 +78,109 @@
       "id": "epoch-02-question-01",
       "epochId": "epoch-02",
       "status": "test",
-      "question": "Welche drei Länder traten 1973 bei?",
+      "question": "In welcher Stadt wurden 1957 die Verträge über EWG und Euratom unterzeichnet?",
       "answers": [
-        "Belgien, Frankreich, Italien",
-        "Dänemark, Irland, Vereinigtes Königreich",
-        "Finnland, Schweden, Österreich",
-        "Spanien, Portugal, Griechenland"
+        "Maastricht",
+        "Rom",
+        "Brüssel",
+        "Wien"
       ],
       "correctAnswerIndex": 1,
-      "explanation": "Mit diesen drei Staaten wuchsen die Europäischen Gemeinschaften von sechs auf neun Mitglieder.",
+      "explanation": "Die Römischen Verträge legten die Grundlage für beide Gemeinschaften.",
       "archiveEntryId": "epoch-02-archiv-01",
-      "source": "https://european-union.europa.eu/principles-countries-history/history-eu/1970-79_de",
-      "difficulty": "Mittel"
+      "source": "https://european-union.europa.eu/principles-countries-history/history-eu/1945-59_de",
+      "difficulty": "Leicht",
+      "year": 1957
     },
     {
       "id": "epoch-02-question-02",
       "epochId": "epoch-02",
       "status": "test",
-      "question": "Was geschah bei der Europawahl 1979 zum ersten Mal?",
+      "question": "Wofür steht die Abkürzung EWG?",
       "answers": [
-        "Frauen durften wählen.",
-        "Der Euro wurde gewählt.",
-        "Die Wahl fand in allen europäischen Staaten statt.",
-        "Die Bevölkerung wählte die Abgeordneten direkt."
+        "Europäische Währungsgarantie",
+        "Einheitliche Warengebühr",
+        "Europäische Wirtschaftsgemeinschaft",
+        "Europäische Wissensgesellschaft"
       ],
-      "correctAnswerIndex": 3,
-      "explanation": "Die Abgeordneten des Europäischen Parlaments erhielten 1979 erstmals ein direktes Mandat der Wählerinnen und Wähler.",
+      "correctAnswerIndex": 2,
+      "explanation": "In der Europäischen Wirtschaftsgemeinschaft arbeiteten die Mitgliedstaaten in vielen Wirtschaftsbereichen zusammen.",
       "archiveEntryId": "epoch-02-archiv-01",
-      "source": "https://european-union.europa.eu/principles-countries-history/history-eu/1970-79_de",
-      "difficulty": "Mittel"
+      "source": "https://european-union.europa.eu/principles-countries-history/history-eu/1945-59_de",
+      "difficulty": "Mittel",
+      "year": 1957
     },
     {
       "id": "epoch-02-question-03",
       "epochId": "epoch-02",
       "status": "test",
-      "question": "Welches Land wurde 1981 das zehnte Mitglied der Europäischen Gemeinschaften?",
+      "question": "Wann begann der Bau der Berliner Mauer?",
       "answers": [
-        "Griechenland",
-        "Spanien",
-        "Bulgarien",
-        "Österreich"
+        "1945",
+        "1957",
+        "1973",
+        "1961"
       ],
-      "correctAnswerIndex": 0,
-      "explanation": "Griechenland trat am 1. Januar 1981 bei.",
-      "archiveEntryId": "epoch-02-archiv-01",
-      "source": "https://european-union.europa.eu/principles-countries-history/history-eu/1980-89_de",
-      "difficulty": "Mittel"
+      "correctAnswerIndex": 3,
+      "explanation": "Im August 1961 riegelte die DDR die Grenze nach West-Berlin ab.",
+      "archiveEntryId": "epoch-02-archiv-05",
+      "source": "https://european-union.europa.eu/principles-countries-history/history-eu/1960-69_de",
+      "difficulty": "Mittel",
+      "year": 1961
     },
     {
       "id": "epoch-02-question-04",
       "epochId": "epoch-02",
       "status": "test",
-      "question": "Welche beiden Staaten traten 1986 gemeinsam bei?",
+      "question": "Was änderte sich 1968 durch die Zollunion?",
       "answers": [
-        "Irland und Dänemark",
-        "Malta und Zypern",
-        "Spanien und Portugal",
-        "Bulgarien und Rumänien"
+        "Zölle im Warenhandel zwischen den EWG-Ländern entfielen.",
+        "Alle Reisepässe wurden abgeschafft.",
+        "Alle Länder erhielten dieselbe Währung.",
+        "Die ersten Europawahlen fanden statt."
       ],
-      "correctAnswerIndex": 2,
-      "explanation": "Die Erweiterung um die beiden Staaten der Iberischen Halbinsel erhöhte die Mitgliederzahl auf zwölf.",
-      "archiveEntryId": "epoch-02-archiv-01",
-      "source": "https://european-union.europa.eu/principles-countries-history/history-eu/1980-89_de",
-      "difficulty": "Mittel"
+      "correctAnswerIndex": 0,
+      "explanation": "Die Gemeinschaft schaffte ihre Binnenzölle ab und führte einen gemeinsamen Außenzoll ein.",
+      "archiveEntryId": "epoch-02-archiv-05",
+      "source": "https://european-union.europa.eu/principles-countries-history/history-eu/1960-69_de",
+      "difficulty": "Mittel",
+      "year": 1968
     },
     {
       "id": "epoch-02-question-05",
       "epochId": "epoch-02",
       "status": "test",
-      "question": "Welchen Austausch fördert Erasmus seit 1987?",
+      "question": "Welche Institution schlägt in der Regel neue EU-Gesetze vor?",
       "answers": [
-        "Banknoten",
-        "Studierende an Hochschulen",
-        "Zollsätze",
-        "Stromreserven"
+        "Europäischer Rat",
+        "Europäische Zentralbank",
+        "Europarat",
+        "Europäische Kommission"
       ],
-      "correctAnswerIndex": 1,
-      "explanation": "Erasmus fördert Studienaufenthalte an Hochschulen in anderen europäischen Ländern.",
-      "archiveEntryId": "epoch-02-archiv-01",
-      "source": "https://european-union.europa.eu/principles-countries-history/history-eu/1980-89_de",
-      "difficulty": "Leicht"
+      "correctAnswerIndex": 3,
+      "explanation": "Die Kommission legt Entwürfe vor. Das Parlament und der Rat der EU beraten darüber.",
+      "archiveEntryId": "epoch-02-archiv-03",
+      "source": "https://european-union.europa.eu/institutions-law-budget/institutions-and-bodies/search-all-eu-institutions-and-bodies/european-commission_de",
+      "difficulty": "Mittel",
+      "year": 1958
     },
     {
       "id": "epoch-02-question-06",
       "epochId": "epoch-02",
       "status": "test",
-      "question": "In welchem Land liegt der Ort Schengen?",
+      "question": "Wer vertritt die Mitgliedstaaten im Rat der Europäischen Union?",
       "answers": [
-        "Luxemburg",
-        "Belgien",
-        "Frankreich",
-        "Schweiz"
+        "Direkt gewählte Europaabgeordnete",
+        "Fachministerinnen und Fachminister",
+        "Richterinnen und Richter",
+        "Leitungen der Zentralbanken"
       ],
-      "correctAnswerIndex": 0,
-      "explanation": "Fünf Länder unterschrieben dort 1985 das Abkommen über den schrittweisen Abbau von Grenzkontrollen.",
-      "archiveEntryId": "epoch-02-archiv-01",
-      "source": "https://www.consilium.europa.eu/de/history/?taxonomyId=6b7901c5-1094-4713-add8-3364400eee98",
-      "difficulty": "Schwer"
-    },
-    {
-      "id": "epoch-02-question-07",
-      "epochId": "epoch-02",
-      "status": "test",
-      "question": "Wann öffneten sich die Übergänge der Berliner Mauer?",
-      "answers": [
-        "3. Oktober 1990",
-        "1. Januar 1993",
-        "9. November 1989",
-        "9. Mai 1985"
-      ],
-      "correctAnswerIndex": 2,
-      "explanation": "Am Abend des 9. November 1989 konnten Menschen von Ost-Berlin nach West-Berlin gelangen.",
-      "archiveEntryId": "epoch-02-archiv-01",
-      "source": "https://www.bundesregierung.de/breg-de/schwerpunkte/deutsche-einheit/die-mauer-ist-offen--403858",
-      "difficulty": "Leicht"
-    },
-    {
-      "id": "epoch-02-question-08",
-      "epochId": "epoch-02",
-      "status": "test",
-      "question": "Woran erinnert der 3. Oktober 1990?",
-      "answers": [
-        "Gründung des Europarates",
-        "Vertrag von Lissabon",
-        "Beginn des Binnenmarkts",
-        "Deutsche Wiedervereinigung"
-      ],
-      "correctAnswerIndex": 3,
-      "explanation": "An diesem Tag trat die DDR der Bundesrepublik bei.",
-      "archiveEntryId": "epoch-02-archiv-01",
-      "source": "https://www.bundesregierung.de/breg-de/schwerpunkte/deutsche-einheit/die-einheit-ist-wirklichkeit-432814",
-      "difficulty": "Mittel"
+      "correctAnswerIndex": 1,
+      "explanation": "Die Besetzung des Rates richtet sich nach dem Thema. Über Landwirtschaft beraten beispielsweise die zuständigen Ministerinnen und Minister.",
+      "archiveEntryId": "epoch-02-archiv-04",
+      "source": "https://www.consilium.europa.eu/de/council-eu/european-council-and-council-of-the-eu-what-s-the-difference/",
+      "difficulty": "Mittel",
+      "year": 1958
     }
   ],
   "mapChanges": []

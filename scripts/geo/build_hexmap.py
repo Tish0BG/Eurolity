@@ -36,8 +36,8 @@ RADIUS = 23                 # Brettradius in Feldern (regelmäßiges Sechseck)
 CENTER_LAEA = (4335000, 2985000)  # Mitte zwischen Lissabon/Moskau und Athen/Helsinki
 S = NEIGHBOUR_KM * 1000 / math.sqrt(3)   # Mittelpunkt bis Ecke in Metern
 
-# Spielbare Hauptstädte (heutige Hauptstädte, Koordinaten aus src/data/board.ts / atlas3.ts,
-# dort aus Natural Earth Populated Places übernommen).
+# Spielbare Hauptstädte (heutige Hauptstädte, Koordinaten aus src/data/board.ts / atlas3.ts im
+# Git-Tag v4.0.0-beta.1, dort aus Natural Earth Populated Places übernommen).
 CAPITALS = [
     'London', 'Dublin', 'Paris', 'Brüssel', 'Amsterdam', 'Berlin', 'Bern', 'Wien', 'Prag',
     'Warschau', 'Budapest', 'Rom', 'Madrid', 'Lissabon', 'Athen', 'Sofia', 'Bukarest', 'Belgrad',
@@ -155,8 +155,12 @@ T_MOUNT, T_HILL = np.percentile(rs, 90), np.percentile(rs, 72)
 
 # ---------------------------------------------------------------- Hauptstädte
 cities = {}
+import subprocess
 for f in ('src/data/board.ts', 'src/data/atlas3.ts'):
-    text = (ROOT / f).read_text()
+    # Die Dateien stammen aus EUROPA 4.0 und liegen seit EUROLITY nur noch im Git-Tag v4.0.0-beta.1.
+    path = ROOT / f
+    text = path.read_text() if path.exists() else subprocess.run(
+        ['git', 'show', f'v4.0.0-beta.1:{f}'], cwd=ROOT, capture_output=True, text=True, check=True).stdout
     for m in re.finditer(r"id: '([^']+)',\s*name: '([^']+)',\s*country: '([^']+)',[\s\S]*?lon: ([-\d.]+),\s*lat: ([-\d.]+)", text):
         cities.setdefault(m.group(1), dict(id=m.group(1), name=m.group(2), country=m.group(3),
                                            lon=float(m.group(4)), lat=float(m.group(5))))
