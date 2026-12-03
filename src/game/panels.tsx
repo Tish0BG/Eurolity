@@ -56,6 +56,18 @@ export function Preview({ cost, gain, have }: { cost: Stock; gain: ReactNode; ha
         <h5>Das bekommst du</h5>
         <div className="gain">{gain}</div>
       </div>
+      {RES.some((r) => cost[r]) && (
+        <div>
+          <h5>Danach hast du</h5>
+          <div className="after">
+            {RES.map((r) => (
+              <span key={r} className={have[r] < cost[r] ? 'short' : cost[r] ? 'changed' : ''}>
+                <ResAmount r={r} n={Math.max(0, have[r] - cost[r])} size={15} />
+              </span>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   )
 }

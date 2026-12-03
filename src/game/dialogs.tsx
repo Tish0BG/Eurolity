@@ -3,8 +3,10 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { BALANCE, RES, resName, sectorName, sectorText, stock, type Res, type SectorId, type Stock } from '../core/balance'
 import { epochs, isTestContent, type QuizQuestion } from '../content'
 import { colorHex, type GameState } from '../core/model'
-import { robTargets, sabotageTargets, repairPayment, total } from '../core/rules'
+import { robTargets, sabotageTargets, repairPayment, total, unlockEpoch } from '../core/rules'
+import { landmarks } from '../data/landmarks'
 import { Avatar, ColorMark, ResAmount, ResIcon } from '../ui/brand'
+import { Emblem } from '../ui/emblems'
 import { CompassDial, CompassLegend } from './Compass'
 import { amount, cityName } from './text'
 import type { Game } from './useGame'
@@ -49,18 +51,41 @@ export function useTicker(ms = 250) {
 // ------------------------------------------------------------------ Epoche
 export function EpochIntro({ g }: { g: Game }) {
   const e = epochs[g.s.round - 1]
+  const fresh = landmarks.filter((l) => unlockEpoch(l) === g.s.round)
   return (
     <Dialog wide label={'Epoche ' + g.s.round}>
       <div className="epoch-intro">
         <img src={e.illustration} alt="" className="epoch-art" />
         <div>
           <p className="kicker">
-            Runde {g.s.round} von {BALANCE.rounds} · {e.period.label}
+            Epoche {g.s.round} von {BALANCE.rounds}
             {isTestContent(e) && <span className="badge test">Testinhalt</span>}
           </p>
+          <p className="epoch-years" aria-label={`${e.period.from} bis ${e.period.to}`}>
+            {e.period.from}
+            <span>–</span>
+            {e.period.to}
+          </p>
           <h2>{e.title}</h2>
+          <ol className="epoch-timeline" aria-label="Zeitleiste der Epochen">
+            {epochs.map((x, i) => (
+              <li key={x.id} className={i + 1 === g.s.round ? 'now' : i + 1 < g.s.round ? 'past' : ''} title={x.title}>
+                <span className="dot" />
+                <small>{x.period.from}</small>
+              </li>
+            ))}
+          </ol>
           <p>{e.intro}</p>
-          <p className="muted">Neue Sehenswürdigkeiten werden freigeschaltet, wenn ihr Fertigstellungsjahr in dieser Epoche erreicht ist.</p>
+          {g.s.round === 1 ? (
+            <p className="epoch-new muted small">Zu Beginn sind {fresh.length} Sehenswürdigkeiten förderbar. Später kommen Bauwerke hinzu, sobald ihr Fertigstellungsjahr erreicht ist.</p>
+          ) : (
+            fresh.length > 0 && (
+              <div className="epoch-new">
+                <h5>Neu förderbar ({fresh.length})</h5>
+                <p className="muted small">{fresh.map((l) => `${l.name} (${cityName(l.city)})`).join(' · ')}</p>
+              </div>
+            )
+          )}
           <button className="btn primary" autoFocus onClick={() => g.act({ type: 'ack' })}>
             Epoche beginnen
           </button>
@@ -388,7 +413,7 @@ export function OfferDialog({ g }: { g: Game }) {
     <Dialog title={fromMe ? `${partner.name} macht einen Gegenvorschlag` : `${partner.name} bietet dir einen Handel an`} wide>
       {!counter ? (
         <>
-          <TradeColumns give={iGive} get={iGet} />
+          <TradeTable me={s.players[me]} partner={partner} give={iGive} get={iGet} before={fromMe && o.counter ? originalOffer(s, me, partner.id) : null} />
           {problem && <p className="error">{problem}</p>}
           <div className="row end">
             <button className="btn" onClick={() => g.act({ type: 'reply', accept: false })}>
@@ -428,21 +453,60 @@ export function OfferDialog({ g }: { g: Game }) {
     </Dialog>
   )
 }
-export function TradeColumns({ give, get }: { give: Stock; get: Stock }) {
+/** Ursprüngliches eigenes Angebot (vor einem Gegenvorschlag) aus der Chronik, aus meiner Sicht. */
+function originalOffer(s: GameState, me: number, partner: number): { give: Stock; get: Stock } | null {
+  for (let i = s.log.length - 1; i >= 0; i--) {
+    const e = s.log[i]
+    if (e.kind === 'offer' && !e.counter && e.from === me && e.to === partner) return { give: e.give, get: e.get }
+  }
+  return null
+}
+
+/** Handelstisch: links du, rechts die andere Delegation; geänderte Mengen eines Gegenvorschlags sind markiert. */
+export function TradeTable({
+  me,
+  partner,
+  give,
+  get,
+  before,
+}: {
+  me: GameState['players'][number]
+  partner: GameState['players'][number]
+  give: Stock
+  get: Stock
+  before: { give: Stock; get: Stock } | null
+}) {
+  const side = (p: GameState['players'][number], label: string, x: Stock, old: Stock | undefined) => (
+    <div className="trade-side" style={{ ['--c' as string]: colorHex[p.color] }}>
+      <div className="trade-who">
+        <span className="face">
+          <Avatar i={p.avatar} color={colorHex[p.color]} size={44} />
+          <Emblem id={p.emblem ?? p.id} color={colorHex[p.color]} size={18} />
+        </span>
+        <b>{label}</b>
+      </div>
+      <div className="trade-pile">
+        {RES.filter((r) => x[r] || (old && old[r])).map((r) => {
+          const changed = old !== undefined && old[r] !== x[r]
+          return (
+            <span key={r} className={'trade-stone' + (changed ? ' changed' : '')} title={changed ? `geändert: vorher ${old![r]}` : undefined}>
+              <ResAmount r={r} n={x[r]} size={22} />
+              {changed && <small>vorher {old![r]}</small>}
+            </span>
+          )
+        })}
+        {!RES.some((r) => x[r]) && <span className="muted small">nichts</span>}
+      </div>
+    </div>
+  )
   return (
-    <div className="trade-grid">
-      <div className="trade-col give">
-        <h4>Du gibst</h4>
-        {RES.filter((r) => give[r]).map((r) => (
-          <ResAmount key={r} r={r} n={give[r]} size={22} />
-        ))}
+    <div className="trade-table">
+      {side(me, 'Du gibst', give, before?.give)}
+      <div className="trade-arrows" aria-hidden="true">
+        ⇄
       </div>
-      <div className="trade-col get">
-        <h4>Du bekommst</h4>
-        {RES.filter((r) => get[r]).map((r) => (
-          <ResAmount key={r} r={r} n={get[r]} size={22} />
-        ))}
-      </div>
+      {side(partner, `${partner.name} gibt`, get, before?.get)}
+      {before && <p className="trade-note muted small">Markiert: Änderungen gegenüber deinem ursprünglichen Angebot.</p>}
     </div>
   )
 }

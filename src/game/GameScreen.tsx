@@ -266,13 +266,21 @@ export function GameScreen({ session, prefs, setPrefs, onExit, onNewGame, onRule
             {RES.map((r) => (
               <span key={r} className="res-slot" title={`${my.stock[r]} ${{ K: 'Kapital', I: 'Industrie', W: 'Wissen', D: 'Diplomatie' }[r]}${r !== 'D' && income[r] ? ` · nächste Einnahme +${income[r]}` : ''}`}>
                 <ResIcon r={r} size={26} />
-                <b data-testid={'res-' + r}>{my.stock[r]}</b>
-                {r !== 'D' && income[r] > 0 && <small>+{income[r]}</small>}
+                <span className="res-text">
+                  <span className="res-line">
+                    <b data-testid={'res-' + r}>{my.stock[r]}</b>
+                    {r !== 'D' && income[r] > 0 && <small>+{income[r]}</small>}
+                  </span>
+                  <em>{{ K: 'Kapital', I: 'Industrie', W: 'Wissen', D: 'Diplomatie' }[r]}</em>
+                </span>
               </span>
             ))}
             <span className="res-slot ep" title="Europapunkte">
               <ResIcon r="EP" size={26} />
-              <b data-testid="res-EP">{my.points}</b>
+              <span className="res-text">
+                <b data-testid="res-EP">{my.points}</b>
+                <em>Europapunkte</em>
+              </span>
             </span>
           </div>
         </div>
