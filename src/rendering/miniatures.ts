@@ -4,15 +4,15 @@ import * as THREE from 'three'
  * Geometry and material belong to this library; scene instances only own their groups.
  * The small facets, carved openings and painted roof tiles remain legible at board scale.
  */
-const stone = '#e5cda0',
+export const stone = '#e5cda0',
   pale = '#f5e4bd',
   ochre = '#b98d5d',
   gold = '#e4b85c'
-const slate = '#405b64',
+export const slate = '#405b64',
   verdigris = '#4f8677',
   tile = '#a64b37',
   brick = '#b66b4c'
-const glass = '#354e52',
+export const glass = '#354e52',
   iron = '#57483e',
   blue = '#52788b'
 const lacquer = new THREE.MeshStandardMaterial({
@@ -22,9 +22,9 @@ const lacquer = new THREE.MeshStandardMaterial({
 })
 const moulds = new Map<string, THREE.BufferGeometry>()
 type Point = [number, number, number]
-type Paint = string
+export type Paint = string
 
-class Workshop {
+export class Workshop {
   private positions: number[] = []
   private normals: number[] = []
   private colors: number[] = []
@@ -276,7 +276,7 @@ class Workshop {
   }
 }
 
-function toy(key: string, construct: (p: Workshop) => void) {
+export function toy(key: string, construct: (p: Workshop) => void) {
   let geometry = moulds.get(key)
   if (!geometry) {
     const p = new Workshop()
@@ -293,7 +293,7 @@ function toy(key: string, construct: (p: Workshop) => void) {
   return assembled
 }
 
-function spire(
+export function spire(
   p: Workshop,
   x: number,
   z: number,
@@ -307,7 +307,7 @@ function spire(
   p.drum(x, bottom + h * 0.53, z, r * 0.95, r * 0.86, h * 0.09, pale, 8)
   p.drum(x, bottom + h * 0.62, z, r * 0.9, 0.008, h * 0.38, tip, 8)
 }
-function column(
+export function column(
   p: Workshop,
   x: number,
   z: number,
@@ -319,7 +319,7 @@ function column(
   p.drum(x, bottom + 0.043, z, r, r * 0.83, h - 0.085, stone, 10)
   p.block(x, bottom + h - 0.042, z, r * 2.7, 0.042, r * 2.7, pale)
 }
-function towerClock(
+export function towerClock(
   p: Workshop,
   x: number,
   y: number,
@@ -776,7 +776,7 @@ function helsinki(p: Workshop) {
     column(p, (i - 2) * 0.071, 0.306, 0.097, 0.019, 0.19)
   p.gable(0, 0.287, 0.277, 0.409, 0.093, 0.125, pale)
 }
-const sculptors: Partial<Record<string, (p: Workshop) => void>> = {
+export const sculptors: Partial<Record<string, (p: Workshop) => void>> = {
   Paris: eiffel,
   Berlin: berlin,
   London: westminster,
