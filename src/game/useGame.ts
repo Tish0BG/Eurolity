@@ -4,11 +4,12 @@
  * - Jede Aktion trägt die seit der letzten Aktion vergangene Zeit (ms). Die Engine
  *   summiert daraus die Spielzeit; ein Neuladen setzt deshalb keine Uhr zurück.
  * - Alle 5 Sekunden wird ein „tick“ gespeichert, damit auch Wartezeit erhalten bleibt.
- * - Zeitüberschreitungen werden als eigene Aktionen gemeldet (Antwort −1, Zugende).
+ * - Es gibt kein Gesamtzeitlimit und keinen automatischen Zugabschluss. Nur die Wissensfrage
+ *   läuft ab: 30 s ab dem Aufdecken der Karte (Aktion `showQuestion`), danach Antwort −1.
+ * - Die Uhr steht still, solange das Menü offen oder der Tab verborgen ist.
  * - Bots entscheiden über dieselbe Engine wie im Simulator.
  */
-import { useCallback, useEffect, useReducer, useRef } from 'react'
-import { BALANCE } from '../core/balance'
+import { useCallback, useEffect, useReducer, useRef, useState } from 'react'
 import { decide } from '../core/bots'
 import { actorOf, applyAction, validateAction } from '../core/rules'
 import type { GameAction, GameState, LogEntry } from '../core/model'
@@ -18,8 +19,12 @@ export interface GameOptions {
   /** Grundverzögerung der Bots in Millisekunden */
   botDelay: number
   paused: boolean
-  /** Darstellung von Ergebnissen, bevor es weitergeht (ms) */
-  resultDelay: number
+  /** Automatische Bestätigung von Epoche und Auswertung (ms); null = nur per Klick („Weiter“) */
+  autoAck: number | null
+  /** Dauer der Zieh- und Dreh-Animation der Fragekarte (ms); erst danach läuft die Antwortzeit */
+  revealDelay: number
+  /** Hält Bots und das Aufdecken der Frage an, solange eine wichtige Meldung offen ist */
+  hold?: boolean
   onLog: (entries: LogEntry[], s: GameState) => void
 }
 
@@ -34,8 +39,15 @@ export function useGame(initial: Session, opts: GameOptions) {
   const last = useRef(performance.now())
   const pausedAt = useRef<number | null>(null)
   const step = useRef({ key: "", at: performance.now() })
-  const optsRef = useRef(opts)
-  optsRef.current = opts
+  const [hidden, setHidden] = useState(() => typeof document !== 'undefined' && document.visibilityState === 'hidden')
+  useEffect(() => {
+    const on = () => setHidden(document.visibilityState === 'hidden')
+    document.addEventListener('visibilitychange', on)
+    return () => document.removeEventListener('visibilitychange', on)
+  }, [])
+  const paused = opts.paused || hidden
+  const optsRef = useRef({ ...opts, paused })
+  optsRef.current = { ...opts, paused }
 
   const elapsed = useCallback(() => {
     const now = pausedAt.current ?? performance.now()
@@ -63,16 +75,16 @@ export function useGame(initial: Session, opts: GameOptions) {
     [elapsed]
   )
 
-  // Pause (Menü geöffnet): Zeit läuft nicht weiter
+  // Pause (Menü geöffnet oder Tab verborgen): Zeit läuft nicht weiter
   useEffect(() => {
-    if (opts.paused && pausedAt.current === null) pausedAt.current = performance.now()
-    if (!opts.paused && pausedAt.current !== null) {
+    if (paused && pausedAt.current === null) pausedAt.current = performance.now()
+    if (!paused && pausedAt.current !== null) {
       last.current += performance.now() - pausedAt.current
       step.current.at += performance.now() - pausedAt.current
       pausedAt.current = null
       rerender()
     }
-  }, [opts.paused])
+  }, [paused])
 
   // Zwischenstände der Uhr sichern
   useEffect(() => {
@@ -86,14 +98,14 @@ export function useGame(initial: Session, opts: GameOptions) {
   const s = session.current.state
   const me = humanOf(s)
 
-  // Automatische Schritte: Bots, Zeitüberschreitungen.
+  // Automatische Schritte: Bots, Aufdecken der Frage, Ablauf der Fragezeit.
   // Wartezeiten zählen ab Beginn des Spielschritts. Das Sichern der Uhr (tick) erzeugt zwar einen
   // neuen Zustand, beginnt aber keinen neuen Schritt – sonst liefen Wartezeiten über 5 s nie ab.
-  const stepKey = [s.phase, s.round, s.slot, s.log.length, s.offer ? 1 : 0, s.question?.answers.join(',') ?? ''].join('|')
+  const stepKey = [s.phase, s.round, s.slot, s.log.length, s.offer ? 1 : 0, s.question?.shown ? 1 : 0, s.question?.answers.join(',') ?? '', opts.hold ? 1 : 0].join('|')
   if (step.current.key !== stepKey) step.current = { key: stepKey, at: performance.now() }
   const after = (ms: number) => Math.max(0, ms - (performance.now() - step.current.at))
   useEffect(() => {
-    if (opts.paused || s.phase === 'end') return
+    if (paused || s.phase === 'end' || opts.hold) return
     const timed = s.config.timed !== false && !s.config.tutorial
     const bot = (p: number | null, factor = 1) => {
       if (p === null || !s.players[p].bot) return null
@@ -110,30 +122,30 @@ export function useGame(initial: Session, opts: GameOptions) {
       }, after(opts.botDelay * factor))
     }
     let timer: ReturnType<typeof setTimeout> | null = null
-    const remaining = (limitS: number, usedS: number) => Math.max(0, (limitS - usedS) * 1000 - elapsed())
     switch (s.phase) {
       case 'setup':
         timer = bot(s.setupOrder[s.slot], 1.2)
         break
       case 'epoch':
-        timer = setTimeout(() => apply({ type: 'ack' }), after(s.config.tutorial ? 600000 : BALANCE.time.epochIntro * 1000))
-        break
       case 'questionResult':
-        timer = setTimeout(() => apply({ type: 'ack' }), after(opts.resultDelay))
+        if (opts.autoAck !== null && !s.config.tutorial) timer = setTimeout(() => apply({ type: 'ack' }), after(opts.autoAck))
         break
       case 'question':
-        if (timed && s.question) {
+        if (!s.question) break
+        if (!s.question.shown) timer = setTimeout(() => apply({ type: 'showQuestion' }), after(opts.revealDelay))
+        else if (timed) {
+          const left = Math.max(0, (s.question.limit - s.clock.question) * 1000 - elapsed())
           timer = setTimeout(() => {
             const cur = session.current.state
             if (cur.phase !== 'question' || !cur.question) return
             cur.question.answers.forEach((a, p) => {
               if (a === null && !cur.players[p].bot) apply({ type: 'answer', player: p, option: -1 })
             })
-          }, remaining(s.clock.questionLimit, s.clock.question) + 200)
+          }, left + 200)
         }
         break
       case 'compass':
-        timer = s.players[s.active].bot ? bot(s.active, 1.4) : timed ? setTimeout(() => apply({ type: 'spin' }), after(20000)) : null
+        timer = bot(s.active, 1.4)
         break
       case 'effect':
         timer = bot(s.active, 3.2)
@@ -141,13 +153,12 @@ export function useGame(initial: Session, opts: GameOptions) {
       case 'actions':
         if (s.offer) timer = bot(actorOf(s), 2.2)
         else if (s.players[s.active].bot) timer = bot(s.active, s.log[s.log.length - 1]?.kind === 'bonus' || s.log[s.log.length - 1]?.kind === 'spin' ? 3 : 1)
-        else if (timed) timer = setTimeout(() => apply({ type: 'end', timeout: true }), remaining(s.clock.actionLimit, s.clock.actions) + 300)
         break
     }
     return () => {
       if (timer) clearTimeout(timer)
     }
-  }, [s, opts.paused, opts.botDelay, apply, elapsed])
+  }, [s, paused, opts.hold, opts.botDelay, opts.autoAck, opts.revealDelay, apply, elapsed])
 
   return {
     s,
@@ -157,7 +168,7 @@ export function useGame(initial: Session, opts: GameOptions) {
     act: (a: GameAction) => apply(a),
     check: (a: GameAction) => validateAction(s, { ...a, ms: 0 } as GameAction),
     elapsed,
-    budget: BALANCE.time,
+    paused,
   }
 }
 export type Game = ReturnType<typeof useGame>

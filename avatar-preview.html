@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>EUROLITY – Porträts und Wappen (Vorschau)</title>
+    <style>
+      :root { --blau: #182C42; --elfenbein: #F4F0E5; --anthrazit: #26333C; --messing: #C6A15B; }
+      * { box-sizing: border-box; }
+      body { margin: 0; background: var(--elfenbein); color: var(--anthrazit); font-family: Inter, system-ui, sans-serif; }
+      header { background: var(--blau); color: var(--elfenbein); padding: 20px 32px; border-bottom: 3px solid var(--messing); }
+      h1 { font-family: 'Cormorant Garamond', Georgia, serif; font-weight: 600; margin: 0; font-size: 30px; letter-spacing: 0.04em; }
+      header p { margin: 4px 0 0; opacity: 0.75; font-size: 14px; }
+      main { padding: 24px 32px 48px; }
+      h2 { font-family: 'Cormorant Garamond', Georgia, serif; font-size: 24px; margin: 8px 0 16px; color: var(--blau); }
+      .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 18px; }
+      .card { background: #fffdf7; border: 1px solid #e2d9c4; border-radius: 10px; padding: 12px 10px 10px; text-align: center; box-shadow: 0 2px 6px rgba(24, 44, 66, 0.08); }
+      .card b { display: block; margin-top: 6px; font-size: 14px; color: var(--blau); }
+      .card small { display: block; font-size: 11px; line-height: 1.35; opacity: 0.75; margin-top: 3px; }
+      .row { display: flex; gap: 14px; align-items: end; margin: 8px 0 24px; flex-wrap: wrap; }
+      .em { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 16px; }
+      .em .card { padding-top: 14px; }
+      .dark { background: var(--blau); padding: 18px; border-radius: 12px; margin-top: 24px; }
+      .dark .card { background: #1f3550; border-color: #2c4560; }
+      .dark .card b { color: var(--elfenbein); }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>EUROLITY · Porträts und Wappen</h1>
+      <p>Entwicklungsvorschau – nur kosmetisch, nicht Teil des Spiels.</p>
+    </header>
+    <main id="root"></main>
+    <script type="module">
+      import '@fontsource/cormorant-garamond/600.css'
+      import '@fontsource/inter/400.css'
+      import { createElement as h } from 'react'
+      import { createRoot } from 'react-dom/client'
+      import { AVATAR_COUNT, Portrait, avatarInfo } from '/src/ui/avatars.tsx'
+      import { EMBLEMS, Emblem } from '/src/ui/emblems.tsx'
+
+      const colors = ['#2f6fb5', '#c8433a', '#3f8f4e', '#e0a91f', '#7b55b0', '#1f9a9a']
+      const portraits = Array.from({ length: AVATAR_COUNT }, (_, i) => {
+        const info = avatarInfo(i)
+        return h('div', { className: 'card', key: i }, h(Portrait, { i, size: 132 }), h('b', null, info.role), h('small', null, info.description))
+      })
+      const sizes = [24, 32, 48, 64, 96].map((s) => h(Portrait, { i: 4, size: s, key: s }))
+      const emblems = EMBLEMS.map((e, n) =>
+        h('div', { className: 'card', key: e.id }, h(Emblem, { id: e.id, color: colors[n % colors.length], size: 84 }), h('b', null, e.name)),
+      )
+      const emblemsDark = colors.map((c, n) => h('div', { className: 'card', key: c }, h(Emblem, { id: n * 2 + 1, color: c, size: 84 }), h('b', null, EMBLEMS[n * 2 + 1].name)))
+      const big = new URLSearchParams(location.search).get('gross')
+      createRoot(document.getElementById('root')).render(
+        big != null ? h('div', { style: { display: 'flex', flexWrap: 'wrap', gap: 12 } },
+          (big ? big.split(',').map(Number) : Array.from({ length: AVATAR_COUNT }, (_, i) => i)).map((i) => h(Portrait, { i, size: 300, key: i })),
+        ) :
+        h('div', null,
+          h('h2', null, 'Porträts (' + AVATAR_COUNT + ')'),
+          h('div', { className: 'grid' }, portraits),
+          h('h2', { style: { marginTop: 32 } }, 'Kleine Größen'),
+          h('div', { className: 'row' }, sizes),
+          h('h2', null, 'Wappen'),
+          h('div', { className: 'em' }, emblems),
+          h('div', { className: 'dark' }, h('div', { className: 'em' }, emblemsDark)),
+        ),
+      )
+    </script>
+  </body>
+</html>

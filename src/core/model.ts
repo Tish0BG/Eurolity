@@ -42,9 +42,9 @@ export interface PlayerConfig {
 export interface GameConfig {
   players: PlayerConfig[]
   difficulty: Difficulty
-  /** Lernpartie: fester Ablauf, kein Zeitdruck. */
+  /** Lernpartie: fester Ablauf, keine Fragezeit. */
   tutorial?: boolean
-  /** Zeitlimits durchsetzen (Standard: ja). */
+  /** Fragezeit von 30 Sekunden durchsetzen (Standard: ja). Es gibt kein Gesamtzeitlimit. */
   timed?: boolean
 }
 
@@ -103,7 +103,10 @@ export interface QuestionState {
   answers: (number | null)[]
   /** Anzeigezeit der Bot-Antworten in Millisekunden (nur Darstellung). */
   botDelay: number[]
+  /** Antwortzeit in Sekunden (fest 30). */
   limit: number
+  /** Die Frage ist vollständig sichtbar; erst ab jetzt läuft die Antwortzeit. */
+  shown: boolean
   correct: number
   closed: boolean
 }
@@ -147,26 +150,20 @@ export type LogEntry =
   | { kind: 'trade'; from: number; to: number; give: Stock; get: Stock }
   | { kind: 'decline'; by: number }
   | { kind: 'market'; p: number; give: Res; get: Res; amount: number }
-  | { kind: 'end'; p: number; timeout: boolean }
-  | { kind: 'timeUp' }
+  | { kind: 'end'; p: number }
   | { kind: 'gameEnd'; winners: number[] }
 
 export interface Clock {
-  /** Verbrauchte Spielzeit der Partie in Sekunden (aus den Zeitangaben der Aktionen). */
-  used: number
-  /** Verbrauchte Zeit der laufenden Frage. */
+  /** Gespielte Zeit der Partie in Sekunden (Stoppuhr, nur Information, ohne Grenze). */
+  played: number
+  /** Verbrauchte Antwortzeit der laufenden Frage (zählt erst, wenn die Frage sichtbar ist). */
   question: number
-  /** Verbrauchte Zeit der laufenden Aktionsphase. */
-  actions: number
-  /** Geplante Fragezeit dieses Zuges. */
-  questionLimit: number
-  /** Geplante Aktionszeit dieses Zuges (nur Menschen). */
-  actionLimit: number
 }
 
 export interface GameState {
   format: 'EUROLITY'
-  rules: 1
+  /** Regelversion 2: exklusive Straßen, kein Gesamtzeitlimit. */
+  rules: 2
   config: GameConfig
   seed: number
   rng: number
@@ -182,8 +179,8 @@ export interface GameState {
   setupOrder: number[]
   players: PlayerState[]
   settlements: Record<string, Settlement>
-  /** Besitzer je Verbindung. Mehrere Delegationen können dieselbe Verbindung ausbauen. */
-  roads: Record<string, number[]>
+  /** Besitzer je Verbindung. Jede Verbindung gehört höchstens einer Delegation. */
+  roads: Record<string, number>
   /** Errichtete Sehenswürdigkeiten: Besitzer bei Fertigstellung. Bleibt für immer. */
   landmarks: Record<string, number>
   question: QuestionState | null
@@ -222,8 +219,10 @@ export type GameAction = Timed &
     | { type: 'reply'; accept: boolean }
     | { type: 'counter'; give: Stock; get: Stock }
     | { type: 'market'; give: Res; get: Res }
-    | { type: 'end'; timeout?: boolean }
+    | { type: 'end' }
     | { type: 'tick' }
+    /** Die Oberfläche meldet: Die Frage ist vollständig sichtbar und bedienbar. */
+    | { type: 'showQuestion' }
   )
 
 /** Deterministischer Zufall (LCG) – Zustand liegt im Spielstand. */

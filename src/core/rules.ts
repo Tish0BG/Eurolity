@@ -1,10 +1,9 @@
 /**
- * EUROLITY – Spielregeln (Regelversion 1).
+ * EUROLITY – Spielregeln (Regelversion 2: exklusive Straßen, kein Gesamtzeitlimit).
  * Die Engine ist rein und deterministisch: Gleicher Seed + gleiche Aktionen = gleiche Partie.
  * Die Oberfläche fragt hier nach, was erlaubt ist, und implementiert keine eigenen Regeln.
  */
 import { BALANCE, RES, resName, stock, type Res, type SectorId, type Stock } from './balance'
-import { planTurn } from './clock'
 import { capitalById, capitals, linkById, links, linksOf, otherEnd, type Link } from './map'
 import { epochs } from '../content'
 import { landmarkById, landmarks, type Landmark } from '../data/landmarks'
@@ -71,7 +70,7 @@ export function createGame(config: GameConfig, seed: number): GameState {
   if (n < 4 || n > 6) throw new Error('EUROLITY wird mit vier bis sechs Delegationen gespielt.')
   const s: GameState = {
     format: 'EUROLITY',
-    rules: 1,
+    rules: 2,
     config,
     seed,
     rng: seed >>> 0 || 1,
@@ -103,7 +102,7 @@ export function createGame(config: GameConfig, seed: number): GameState {
     sector: null,
     spun: false,
     offer: null,
-    clock: { used: 0, question: 0, actions: 0, questionLimit: 30, actionLimit: 60 },
+    clock: { played: 0, question: 0 },
     log: [],
     winners: [],
     series: [],
@@ -123,23 +122,43 @@ export const settlementsOf = (s: GameState, p: number) =>
     .map(([city]) => city)
 export const roadsOf = (s: GameState, p: number) =>
   Object.entries(s.roads)
-    .filter(([, owners]) => owners.includes(p))
+    .filter(([, owner]) => owner === p)
     .map(([id]) => id)
-/** Endpunkte eigener Straßen: dort darf eine Siedlung entstehen. */
-export function roadEnds(s: GameState, p: number) {
-  const out = new Set<string>()
-  for (const id of roadsOf(s, p)) {
-    const l = linkById.get(id)!
-    out.add(l.a)
-    out.add(l.b)
+/** Besitzer einer Verbindung oder null, wenn sie noch frei ist. */
+export const roadOwner = (s: GameState, link: string): number | null => s.roads[link] ?? null
+
+/**
+ * Erreichbares Netz einer Delegation (Regelversion 2).
+ * Ausgangspunkt sind die eigenen Siedlungen. Weiter geht es nur über eigene Straßen.
+ * Freie Hauptstädte am Ende eigener Straßen gehören zum Netz; von dort darf weitergebaut werden.
+ * Fremd besetzte Hauptstädte sind kein Durchgang: Das Netz endet dort.
+ * Eigene Straßen ohne Verbindung zu einer eigenen Siedlung bleiben Eigentum, erweitern das Netz aber nicht.
+ */
+export function network(s: GameState, p: number) {
+  const own = new Set(settlementsOf(s, p))
+  const out = new Set(own)
+  const queue = [...own]
+  const mine = roadsOf(s, p).map((id) => linkById.get(id)!)
+  while (queue.length) {
+    const city = queue.shift()!
+    for (const l of mine) {
+      if (l.a !== city && l.b !== city) continue
+      const next = otherEnd(l, city)
+      if (out.has(next)) continue
+      const x = s.settlements[next]
+      if (x && x.owner !== p) continue // fremde Hauptstadt: kein Durchgang
+      out.add(next)
+      queue.push(next)
+    }
   }
   return out
 }
-/** Netz einer Delegation: eigene Siedlungen und alle Endpunkte eigener Straßen. */
-export function network(s: GameState, p: number) {
-  const out = roadEnds(s, p)
-  for (const c of settlementsOf(s, p)) out.add(c)
-  return out
+/** Freie Hauptstädte, die die Delegation über ihr eigenes Netz erreicht (dort darf sie siedeln). */
+export const reachableFree = (s: GameState, p: number) => [...network(s, p)].filter((c) => !s.settlements[c])
+/** Straßen, die die Delegation jetzt bauen dürfte (ohne Kostenprüfung). */
+export function buildableRoads(s: GameState, p: number) {
+  const net = network(s, p)
+  return links.filter((l) => s.roads[l.id] === undefined && (net.has(l.a) || net.has(l.b)))
 }
 export const roadCost = (l: Link) => (l.kind === 'hard' ? BALANCE.cost.roadHard : BALANCE.cost.road)
 export const upgradeCost = (level: number) => (level === 1 ? BALANCE.cost.level2 : BALANCE.cost.level3)
@@ -228,7 +247,7 @@ function startAllowed(s: GameState, city: string) {
 /** Wer muss als Nächstes handeln? */
 export function actorOf(s: GameState, a?: GameAction): number | null {
   if (a?.type === 'answer') return a.player
-  if (a?.type === 'ack' || a?.type === 'tick') return null
+  if (a?.type === 'ack' || a?.type === 'tick' || a?.type === 'showQuestion') return null
   if (s.phase === 'setup') return s.setupOrder[s.slot]
   if (s.offer) return s.offer.counter ? s.offer.from : s.offer.to
   if (s.phase === 'end') return null
@@ -263,10 +282,12 @@ export function validateAction(s: GameState, a: GameAction): string | null {
       if (!s.players[a.player] || s.players[a.player].bot) return 'Diese Delegation kann hier nicht antworten.'
       if (s.question.answers[a.player] !== null) return 'Du hast bereits geantwortet.'
       if (!Number.isInteger(a.option) || a.option < -1 || a.option > 3) return 'Ungültige Antwort.'
-      if (timed && a.option >= 0 && s.clock.question + secs > s.clock.questionLimit + BALANCE.time.grace)
+      if (timed && a.option >= 0 && s.question.shown && s.clock.question + secs > s.question.limit + BALANCE.time.grace)
         return 'Die Zeit für diese Frage ist abgelaufen.'
       return ok
     }
+    case 'showQuestion':
+      return s.phase === 'question' && s.question && !s.question.shown ? ok : 'Gerade wird keine neue Frage aufgedeckt.'
   }
 
   if (s.phase === 'setup' || s.phase === 'epoch' || s.phase === 'question' || s.phase === 'questionResult')
@@ -322,8 +343,6 @@ export function validateAction(s: GameState, a: GameAction): string | null {
     }
   }
   if (s.phase !== 'actions') return 'Diese Aktion ist gerade nicht möglich.'
-  if (a.type !== 'end' && timed && !me.bot && s.clock.actions + secs > s.clock.actionLimit + BALANCE.time.grace)
-    return 'Deine Zugzeit ist abgelaufen.'
 
   switch (a.type) {
     case 'end':
@@ -331,9 +350,16 @@ export function validateAction(s: GameState, a: GameAction): string | null {
     case 'road': {
       const l = linkById.get(a.link)
       if (!l) return 'Diese Verbindung gibt es nicht.'
-      if (s.roads[l.id]?.includes(me.id)) return 'Diese Straße gehört dir bereits.'
+      const owner = s.roads[l.id]
+      if (owner === me.id) return 'Diese Straße gehört dir bereits.'
+      if (owner !== undefined) return `Diese Straße gehört ${s.players[owner].name}.`
       const net = network(s, me.id)
-      if (!net.has(l.a) && !net.has(l.b)) return 'Die Straße muss an dein Straßennetz oder eine eigene Siedlung anschließen.'
+      if (!net.has(l.a) && !net.has(l.b)) {
+        const foreignEnd = [l.a, l.b].find((c) => s.settlements[c] && s.settlements[c].owner !== me.id)
+        return foreignEnd && roadsOf(s, me.id).some((id) => [linkById.get(id)!.a, linkById.get(id)!.b].includes(foreignEnd))
+          ? `${capitalById.get(foreignEnd)!.name} gehört ${s.players[s.settlements[foreignEnd].owner].name}. Fremde Hauptstädte sind kein Durchgang für dein Netz.`
+          : 'Die Straße muss an dein Netz anschließen: an eine eigene Siedlung oder eine eigene Straße, die mit einer eigenen Siedlung verbunden ist.'
+      }
       const cost = roadCost(l)
       return canPay(me.stock, cost) ? ok : missingText(me.stock, cost)
     }
@@ -344,7 +370,10 @@ export function validateAction(s: GameState, a: GameAction): string | null {
         const o = s.settlements[a.city].owner
         return o === me.id ? `${c.name} gehört dir bereits.` : `${c.name} gehört bereits ${s.players[o].name}.`
       }
-      if (!roadEnds(s, me.id).has(a.city)) return `Baue zuerst eine Straße nach ${c.name}.`
+      if (!network(s, me.id).has(a.city))
+        return roadsOf(s, me.id).some((id) => [linkById.get(id)!.a, linkById.get(id)!.b].includes(a.city))
+          ? `Deine Straße nach ${c.name} ist nicht mit einer deiner Siedlungen verbunden.`
+          : `Du benötigst eine eigene freie Verbindung zu ${c.name}.`
       return canPay(me.stock, BALANCE.cost.settle) ? ok : missingText(me.stock, BALANCE.cost.settle)
     }
     case 'upgrade': {
@@ -401,21 +430,13 @@ export function validateAction(s: GameState, a: GameAction): string | null {
 
 // ------------------------------------------------------------------ Ablauf
 function startTurn(s: GameState) {
-  if (s.clock.used >= BALANCE.time.limit) {
-    s.log.push({ kind: 'timeUp' })
-    return endGame(s)
-  }
   s.turn++
   const p = s.order[s.slot]
   s.active = p
   s.spun = false
   s.sector = null
   s.offer = null
-  const plan = planTurn(s)
   s.clock.question = 0
-  s.clock.actions = 0
-  s.clock.questionLimit = plan.questionLimit
-  s.clock.actionLimit = plan.actionLimit
   s.log.push({ kind: 'turn', p, round: s.round })
   // Einnahmen nur zu Beginn des eigenen Zuges
   const rows = incomeRows(s, p)
@@ -450,7 +471,8 @@ function openQuestion(s: GameState) {
     epoch: s.round - 1,
     answers,
     botDelay,
-    limit: s.clock.questionLimit,
+    limit: BALANCE.question.seconds,
+    shown: false,
     correct: q.correctAnswerIndex,
     closed: false,
   }
@@ -530,13 +552,13 @@ function spin(s: GameState) {
     case 'aussetzen':
       me.stats.skipped++
       s.log.push({ kind: 'skipTurn', p })
-      finishTurn(s, false)
+      finishTurn(s)
       return
   }
 }
 
-function finishTurn(s: GameState, timeout: boolean) {
-  s.log.push({ kind: 'end', p: s.active, timeout })
+function finishTurn(s: GameState) {
+  s.log.push({ kind: 'end', p: s.active })
   s.offer = null
   s.sector = null
   s.slot++
@@ -569,14 +591,17 @@ export function applyAction(state: GameState, a: GameAction): GameState {
   if (problem) throw new Error(problem)
   const s: GameState = structuredClone(state)
   const secs = (a.ms ?? 0) / 1000
-  s.clock.used += secs
-  if (s.phase === 'question') s.clock.question += secs
-  if (s.phase === 'actions') s.clock.actions += secs
+  s.clock.played += secs
+  if (s.phase === 'question' && s.question?.shown) s.clock.question += secs
   const p = actorOf(s, a)
   const me = p === null ? null : s.players[p]
 
   switch (a.type) {
     case 'tick':
+      break
+    case 'showQuestion':
+      s.question!.shown = true
+      s.clock.question = 0
       break
     case 'pick': {
       const pl = s.players[s.setupOrder[s.slot]]
@@ -644,7 +669,7 @@ export function applyAction(state: GameState, a: GameAction): GameState {
     case 'road': {
       const l = linkById.get(a.link)!
       pay(me!, roadCost(l))
-      s.roads[l.id] = [...(s.roads[l.id] ?? []), me!.id]
+      s.roads[l.id] = me!.id
       me!.stats.roads++
       s.log.push({ kind: 'road', p: me!.id, link: l.id })
       break
@@ -718,7 +743,7 @@ export function applyAction(state: GameState, a: GameAction): GameState {
       break
     }
     case 'end':
-      finishTurn(s, !!a.timeout)
+      finishTurn(s)
       break
   }
   return s
@@ -740,6 +765,7 @@ export function getLegalActions(s: GameState): GameAction[] {
     case 'questionResult':
       return [{ type: 'ack' }]
     case 'question':
+      if (!s.question!.shown) return [{ type: 'showQuestion' }]
       s.players.forEach((pl, i) => {
         if (!pl.bot && s.question!.answers[i] === null) for (let o = -1; o < 4; o++) add({ type: 'answer', player: i, option: o })
       })
@@ -776,14 +802,14 @@ export function getLegalActions(s: GameState): GameAction[] {
 // ------------------------------------------------------------------ Speichern und Laden
 export interface SaveFile {
   format: 'EUROLITY'
-  rules: 1
+  rules: 2
   config: GameConfig
   seed: number
   actions: GameAction[]
   state: GameState
 }
 export function serializeGame(state: GameState, actions: GameAction[]) {
-  const save: SaveFile = { format: 'EUROLITY', rules: 1, config: state.config, seed: state.seed, actions, state }
+  const save: SaveFile = { format: 'EUROLITY', rules: 2, config: state.config, seed: state.seed, actions, state }
   return JSON.stringify(save)
 }
 /** Lädt einen Spielstand und prüft ihn durch Wiederholung aller Aktionen. */
@@ -795,15 +821,20 @@ export function deserializeGame(json: string): { state: GameState; actions: Game
     throw new Error('Die Datei ist kein gültiger Spielstand.')
   }
   if (data.format === 'EUROPA') throw new LegacySaveError()
-  if (data.format !== 'EUROLITY' || data.rules !== 1) throw new Error('Diese Regelversion kennt EUROLITY nicht.')
+  if (data.format === 'EUROLITY' && (data.rules as number) === 1) throw new LegacySaveError('rules1')
+  if (data.format !== 'EUROLITY' || data.rules !== 2) throw new Error('Diese Regelversion kennt EUROLITY nicht.')
   let s = createGame(data.config, data.seed)
   for (const a of data.actions) s = applyAction(s, a)
   if (JSON.stringify(s) !== JSON.stringify(data.state)) throw new Error('Der Spielstand wurde verändert und kann nicht geladen werden.')
   return { state: s, actions: data.actions }
 }
 export class LegacySaveError extends Error {
-  constructor() {
-    super('Dies ist ein Spielstand des früheren Spiels EUROPA. Er kann exportiert, aber nicht in EUROLITY gespielt werden.')
+  constructor(readonly kind: 'europa' | 'rules1' = 'europa') {
+    super(
+      kind === 'europa'
+        ? 'Dies ist ein Spielstand des früheren Spiels EUROPA. Er kann exportiert, aber nicht in EUROLITY gespielt werden.'
+        : 'Dieser Spielstand stammt aus EUROLITY 1.0 mit gemeinsamen Straßen und Zeitlimit. Er kann exportiert, aber nach den neuen Regeln nicht fortgesetzt werden.'
+    )
   }
 }
 

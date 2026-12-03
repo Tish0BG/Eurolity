@@ -1,5 +1,5 @@
 /**
- * Zentrale Spielwerte von EUROLITY (Regelversion 1).
+ * Zentrale Spielwerte von EUROLITY (Regelversion 2).
  * Alle Zahlen im Regelheft, in Vorschauen und in der Simulation stammen von hier.
  * Änderungen nur nach einer Simulation (npm run simulate), siehe docs/TESTBERICHT-EUROLITY.md.
  */
@@ -43,7 +43,8 @@ export const BALANCE = {
     bedeutend: { cost: stock({ K: 4, I: 2, W: 2, D: 4 }), points: 4, minLevel: 2 },
     wahrzeichen: { cost: stock({ K: 5, I: 3, W: 3, D: 6 }), points: 6, minLevel: 3 },
   },
-  question: { reward: 1, maxSeconds: 30, minSeconds: 15 },
+  /** Jede Wissensfrage hat genau 30 Sekunden Antwortzeit. */
+  question: { reward: 1, seconds: 30 },
   knowledge: { einfach: 0.45, normal: 0.65, schwer: 0.8 },
   compass: {
     sectors: [
@@ -62,17 +63,8 @@ export const BALANCE = {
     repair: stock({ K: 2, I: 1 }),
   },
   market: { rate: 4 },
-  /** Zeitplan in Sekunden, siehe clock.ts */
+  /** Nur noch eine kleine Nachfrist für Antworten; es gibt kein Gesamtzeitlimit. */
   time: {
-    limit: 20 * 60,
-    epochIntro: 6,
-    finale: 12,
-    compassHuman: 4,
-    compassBot: 2,
-    botActions: 4,
-    humanActionsMax: 75,
-    humanActionsMin: 20,
-    /** Kleine Nachfrist, bevor die Engine Aktionen als zu spät ablehnt. */
     grace: 1.5,
   },
 }

@@ -10,9 +10,11 @@
  * Bots handeln ohne Wartezeit, ein simulierter Mensch braucht feste Antwort- und Aktionszeiten.
  */
 import { writeFileSync } from 'node:fs'
+import { questionRemaining } from '../src/core/clock'
 import { BALANCE, RES, type SectorId } from '../src/core/balance'
 import { decide, systemAction } from '../src/core/bots'
-import { actorOf, applyAction, createGame, getLegalActions, total } from '../src/core/rules'
+import { actorOf, applyAction, buildableRoads, createGame, getLegalActions, network, total } from '../src/core/rules'
+import { links } from '../src/core/map'
 import { personalities, colorIds, random, type Difficulty, type GameAction, type GameState } from '../src/core/model'
 
 const args = process.argv.slice(2)
@@ -78,10 +80,10 @@ const stats = {
   sabotagedLeader: 0,
   durationByPlayers: freq(),
   maxDuration: 0,
-  timeUps: 0,
-  minActionLimit: 999,
-  minQuestionLimit: 999,
-  questionLimits: freq(),
+  blockedPlayers: 0,
+  blockedTurns: 0,
+  actionTurns: 0,
+  foreignRoadBlocks: 0,
   cpuMs: 0,
   decisions: 0,
 }
@@ -92,7 +94,7 @@ function humanChoice(s: GameState, p: number): GameAction | null {
     const r = { rng: s.seed ^ (s.turn * 7919) }
     const right = random(r) < 0.6
     // Wie in der Oberfläche: Wer länger braucht als die Fragezeit, gilt als „keine Antwort“.
-    const left = s.clock.questionLimit - s.clock.question
+    const left = questionRemaining(s)
     if (humanAnswer! >= left) return { type: 'answer', player: p, option: -1, ms: left * 1000 }
     return { type: 'answer', player: p, option: right ? s.question.correct : (s.question.correct + 1) % 4, ms: humanAnswer! * 1000 }
   }
@@ -118,7 +120,7 @@ for (let g = 0; g < games; g++) {
   while (s.phase !== 'end' && guard++ < 20000) {
     let a: GameAction | null = humanAnswer !== null ? humanChoice(s, 0) : null
     if (!a) a = systemAction(s)
-    if (a) a = { ...a, ms: a.ms ?? (s.phase === 'epoch' ? BALANCE.time.epochIntro * 1000 : 2500) }
+    if (a) a = { ...a, ms: a.ms ?? (a.type === 'showQuestion' ? 2500 : s.phase === 'epoch' ? 6000 : 4000) }
     if (!a) {
       const p = actorOf(s)
       if (p === null) throw new Error('Kein Akteur in Phase ' + s.phase)
@@ -137,7 +139,7 @@ for (let g = 0; g < games; g++) {
       const human = !s.players[p].bot
       const ms =
         a.type === 'spin'
-          ? (human ? BALANCE.time.compassHuman : BALANCE.time.compassBot) * 1000
+          ? 3000
           : s.phase === 'actions'
             ? human
               ? 6000
@@ -149,27 +151,28 @@ for (let g = 0; g < games; g++) {
       if (turnActions === 0) stats.idleTurns++
       turnActions = 0
     } else if (s.phase === 'actions' && a.type !== 'tick') turnActions++
-    if (a.type === 'spin') {
-      stats.minActionLimit = Math.min(stats.minActionLimit, s.clock.actionLimit)
-      stats.minQuestionLimit = Math.min(stats.minQuestionLimit, s.clock.questionLimit)
-      inc(stats.questionLimits, s.clock.questionLimit)
+    // Blockade: Delegation im Aktionsteil ab Runde 2 ohne erreichbare freie Hauptstadt und ohne baubare Straße
+    if (a.type === 'spin' && s.round >= 2) {
+      const me = s.active
+      stats.actionTurns++
+      const free = [...network(s, me)].some((c) => !s.settlements[c])
+      const roads = buildableRoads(s, me).length
+      if (!free && roads === 0) stats.blockedTurns++
+      if (links.some((l) => (l.a === s.players[me].start || l.b === s.players[me].start) && s.roads[l.id] !== undefined && s.roads[l.id] !== me))
+        stats.foreignRoadBlocks++
     }
     if (a.type === 'sabotage') {
       const owner = s.settlements[a.city].owner
       const best = Math.max(...s.players.map((x) => x.points))
       if (s.players[owner].points === best && best > 0) stats.sabotagedLeader++
     }
-    // Simulierter Mensch: Aktionszeit begrenzen
-    if (humanAnswer !== null && s.phase === 'actions' && s.active === 0 && !s.offer && a.type !== 'end') {
-      if (s.clock.actions + (a.ms ?? 0) / 1000 > s.clock.actionLimit) a = { type: 'end', timeout: true, ms: 0 }
-    }
-    s = applyAction(s, a)
+    s = applyAction(s, a!)
   }
   if (s.phase !== 'end') throw new Error('Partie ' + g + ' endet nicht')
   stats.turns += s.turn
-  if (s.log.some((e) => e.kind === 'timeUp')) stats.timeUps++
-  inc(stats.durationByPlayers, n, s.clock.used)
-  stats.maxDuration = Math.max(stats.maxDuration, s.clock.used)
+  inc(stats.durationByPlayers, n, s.clock.played)
+  stats.maxDuration = Math.max(stats.maxDuration, s.clock.played)
+  for (const p of s.players) if (![...network(s, p.id)].some((c) => !s.settlements[c]) && buildableRoads(s, p.id).length === 0) stats.blockedPlayers++
   const best = Math.max(...s.players.map((p) => p.points))
   const sorted = s.players.map((p) => p.points).sort((a, b) => b - a)
   stats.winnerPoints += best
@@ -232,8 +235,8 @@ const starts = Object.keys(stats.gamesByStart)
 }
 console.log('Startstädte (beste)', starts.slice(0, 8).map((x) => `${x.k} ${(100 * x.rate).toFixed(0)} % (${x.n}, Ø ${(stats.pointsByStart[x.k] / x.n).toFixed(1)} EP, ${(stats.citiesByStart[x.k] / x.n).toFixed(1)} Städte)`).join(', '))
 console.log('Startstädte (schwächste)', starts.slice(-8).map((x) => `${x.k} ${(100 * x.rate).toFixed(0)} % (${x.n}, Ø ${(stats.pointsByStart[x.k] / x.n).toFixed(1)} EP, ${(stats.citiesByStart[x.k] / x.n).toFixed(1)} Städte)`).join(', '))
-console.log('Dauer Ø je Spielerzahl', Object.keys(stats.durationByPlayers).map((n) => `${n}: ${((stats.durationByPlayers[n] / (stats.games / 3)) / 60).toFixed(1)} min`).join(', '), `· max ${(stats.maxDuration / 60).toFixed(1)} min · Zeitende ${stats.timeUps}`)
-console.log(`kleinste geplante Fragezeit ${stats.minQuestionLimit} s, kleinste Aktionszeit ${stats.minActionLimit} s`)
+console.log('Dauer Ø je Spielerzahl', Object.keys(stats.durationByPlayers).map((n) => `${n}: ${((stats.durationByPlayers[n] / (stats.games / 3)) / 60).toFixed(1)} min`).join(', '), `· max ${(stats.maxDuration / 60).toFixed(1)} min`)
+console.log(`Blockaden: ${pct(stats.blockedTurns, stats.actionTurns)} der Züge ab Runde 2 ohne erreichbare freie Stadt und ohne baubare Straße · am Ende eingeschlossen ${pct(stats.blockedPlayers, playerGames)} der Delegationen · fremde Straße an der Startstadt in ${pct(stats.foreignRoadBlocks, stats.actionTurns)} der Züge`)
 console.log(`Bot-Rechenzeit ${(stats.cpuMs / stats.decisions).toFixed(3)} ms je Entscheidung`)
 if (out) {
   writeFileSync(out, JSON.stringify({ args, seed: seed0, balance: BALANCE, res: RES, ...stats }, null, 1))

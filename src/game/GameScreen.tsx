@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { BookOpen, Hammer, Handshake, Landmark as LandmarkIcon, Menu as MenuIcon, ScrollText, SkipForward } from 'lucide-react'
 import { BALANCE, RES, sectorName } from '../core/balance'
-import { formatTime, timeLeft } from '../core/clock'
+import { formatTime } from '../core/clock'
 import { capitals, links } from '../core/map'
 import { colorHex, type GameAction, type GameState, type LogEntry } from '../core/model'
 import { incomeOf, sabotageTargets, settlementsOf, validateAction, winnerText } from '../core/rules'
@@ -79,7 +79,8 @@ export function GameScreen({ session, prefs, setPrefs, onExit, onNewGame, onRule
   const g = useGame(session, {
     botDelay: fast ? 30 : prefs.botSpeed === 'fast' ? 260 : 650,
     paused: menu,
-    resultDelay: fast ? 100 : 4500,
+    autoAck: fast ? 100 : null,
+    revealDelay: fast ? 50 : prefs.reduceMotion ? 300 : 1100,
     onLog,
   })
   const { s, me } = g
@@ -320,8 +321,8 @@ function TopBar({ g, onMenu }: { g: Game; onMenu: () => void }) {
   useTicker(500)
   const { s } = g
   const e = epochs[Math.max(0, s.round - 1)]
-  const running = s.phase !== 'end' && !s.config.tutorial
-  const left = running ? Math.max(0, timeLeft(s) - g.elapsed() / 1000) : timeLeft(s)
+  const running = s.phase !== 'end' && !g.paused
+  const played = s.clock.played + (running ? g.elapsed() / 1000 : 0)
   const active = s.phase === 'setup' ? s.players[s.setupOrder[s.slot]] : s.players[s.active]
   return (
     <header className="topbar">
@@ -338,9 +339,9 @@ function TopBar({ g, onMenu }: { g: Game; onMenu: () => void }) {
           {s.round} von {BALANCE.rounds}
         </b>
       </div>
-      <div className={'tb-time' + (left < 120 ? ' low' : '')}>
+      <div className={'tb-time' + (g.paused ? ' paused' : '')} title={g.paused ? 'Die Stoppuhr ist angehalten.' : 'Gespielte Zeit dieser Partie'}>
         <small>Spielzeit</small>
-        <b data-testid="time">{s.config.tutorial ? 'Lernpartie' : formatTime(left)}</b>
+        <b data-testid="time">{formatTime(played)}</b>
       </div>
       <div className="tb-active">
         <small>Am Zug</small>
@@ -356,20 +357,6 @@ function TopBar({ g, onMenu }: { g: Game; onMenu: () => void }) {
         <MenuIcon size={22} />
       </button>
     </header>
-  )
-}
-
-function ActionTimer({ g }: { g: Game }) {
-  useTicker(250)
-  const { s } = g
-  if (s.config.tutorial || s.config.timed === false) return null
-  const left = Math.max(0, s.clock.actionLimit - s.clock.actions - g.elapsed() / 1000)
-  const p = left / Math.max(1, s.clock.actionLimit)
-  return (
-    <div className={'action-timer' + (left < 10 ? ' low' : '')} title="Verbleibende Zugzeit" style={{ ['--p' as string]: p }}>
-      <b>{Math.ceil(left)}</b>
-      <small>s Zugzeit</small>
-    </div>
   )
 }
 
@@ -415,11 +402,10 @@ function EndScreen({ g, onExit, onNewGame }: { g: Game; onExit: () => void; onNe
   const maxP = Math.max(1, ...s.series.flat())
   const W = 320,
     H = 120
-  const timeUp = s.log.some((e) => e.kind === 'timeUp')
   return (
     <Dialog wide label="Spielende" tone="ceremony">
       <div className="ceremony">
-        <p className="kicker">{timeUp ? 'Die Zeit ist abgelaufen' : 'Fünf Epochen sind geschrieben'}</p>
+        <p className="kicker">Fünf Epochen sind geschrieben</p>
         <h2>{iWon ? (s.winners.length > 1 ? 'Gemeinsamer Sieg!' : 'Du hast gewonnen!') : `Sieg: ${winnerText(s)}`}</h2>
         <ol className="podium">
           {ranking.map((p, i) => (
@@ -462,7 +448,7 @@ function EndScreen({ g, onExit, onNewGame }: { g: Game; onExit: () => void; onNe
           </figure>
         )}
         <p className="muted small">
-          Spielzeit {formatTime(s.clock.used)} · Gleichstand: zuerst mehr Sehenswürdigkeiten, sonst gemeinsamer Sieg. Restvorrat: {amount(s.players[me].stock)}.
+          Spielzeit {formatTime(s.clock.played)} · Gleichstand: zuerst mehr Sehenswürdigkeiten, sonst gemeinsamer Sieg. Restvorrat: {amount(s.players[me].stock)}.
         </p>
         <div className="row center">
           <button className="btn primary" onClick={onNewGame}>

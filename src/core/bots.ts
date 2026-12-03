@@ -105,23 +105,25 @@ function options(s: GameState, p: number): Option[] {
       if (!x.institute && x.level >= BALANCE.instituteMinLevel)
         out.push({ action: { type: 'institute', city }, value: ((1.15 * r) / KAPPA) * st.knowledge, cost: BALANCE.cost.institute })
     }
-    // Neue Siedlungen an eigenen Straßenenden
+    // Neue Siedlungen: nur freie Hauptstädte im eigenen erreichbaren Netz
     const net = network(s, p)
     for (const c of capitals) {
-      if (s.settlements[c.id]) continue
-      const reachable = links.some((l) => (l.a === c.id || l.b === c.id) && s.roads[l.id]?.includes(p))
-      if (reachable) out.push({ action: { type: 'settle', city: c.id }, value: settleValue(s, c.id, p) * st.build, cost: BALANCE.cost.settle })
+      if (s.settlements[c.id] || !net.has(c.id)) continue
+      out.push({ action: { type: 'settle', city: c.id }, value: settleValue(s, c.id, p) * st.build, cost: BALANCE.cost.settle })
     }
-    // Straßen zu freien Hauptstädten (der Wert hängt an der späteren Siedlung)
+    // Straßen: nur freie Verbindungen, die an das eigene Netz anschließen (Straßen gehören genau einer Delegation)
     if (r >= 1) {
+      const rivals = s.players.filter((x) => x.id !== p).map((x) => network(s, x.id))
       for (const l of links) {
-        if (s.roads[l.id]?.includes(p)) continue
+        if (s.roads[l.id] !== undefined) continue
         const from = net.has(l.a) ? l.a : net.has(l.b) ? l.b : null
         if (!from) continue
         const to = otherEnd(l, from)
         if (s.settlements[to] || net.has(to)) continue
+        // Umkämpft: Ein Gegner erreicht dieselbe freie Stadt bald selbst – eigene Expansion früh sichern.
+        const contested = rivals.some((n) => n.has(to) || linksOf(to).some((x) => s.roads[x.id] === undefined && n.has(otherEnd(x, to))))
         const v = settleValue(s, to, p) - units(BALANCE.cost.settle) / KAPPA
-        out.push({ action: { type: 'road', link: l.id }, value: Math.max(0, v) * 0.85 * st.build, cost: roadCost(l) })
+        out.push({ action: { type: 'road', link: l.id }, value: Math.max(0, v) * 0.85 * st.build * (contested ? 1.15 : 1), cost: roadCost(l) })
       }
     }
   }
@@ -159,11 +161,18 @@ function pickStart(s: GameState, p: number): GameAction {
     .filter((c) => !validateAction(s, { type: 'pick', city: c.id }))
     .map((c) => {
       const freeNeighbours = linksOf(c.id).filter((l) => !s.settlements[otherEnd(l, c.id)]).length
+      // Ausweichrouten: freie Städte zwei Verbindungen entfernt (bei exklusiven Straßen wichtig)
+      const ring2 = new Set(
+        linksOf(c.id).flatMap((l) => linksOf(otherEnd(l, c.id)).map((x) => otherEnd(x, otherEnd(l, c.id))))
+      )
+      ring2.delete(c.id)
+      const secondRing = [...ring2].filter((x) => !s.settlements[x]).length
       const lm = landmarksIn(c.id).reduce((a, l) => a + landmarkPoints(l), 0)
       return {
         city: c.id,
         score:
           freeNeighbours * 0.45 * st.build +
+          secondRing * 0.08 +
           (c.mountainBonus ? 1.1 : 0) +
           lm * 0.18 * st.invest +
           hash(s.seed, p, c.lon * 100) * (level(s) === 'einfach' ? 2.5 : 1.2),
@@ -355,5 +364,6 @@ export function decide(s: GameState, p: number): GameAction | null {
 /** Welche Systemaktion steht an (Bestätigungen ohne menschliche Entscheidung)? */
 export function systemAction(s: GameState): GameAction | null {
   if (s.phase === 'epoch' || s.phase === 'questionResult') return { type: 'ack' }
+  if (s.phase === 'question' && s.question && !s.question.shown) return { type: 'showQuestion' }
   return null
 }
