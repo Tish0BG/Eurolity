@@ -1,6 +1,6 @@
-# Testbericht EUROLITY 1.0.0-beta.1
+# Testbericht EUROLITY 2.0.0-beta.1
 
-Stand: 3. Dezember 2026.
+Stand: 3. Dezember 2026, Regelversion 2 (exklusive Straßen, kein Gesamtzeitlimit, 30 s je Frage).
 
 Alle Zahlen stammen aus automatischen Tests, Bot-Simulationen und Browser-Läufen dieses Standes. **Mit Menschen wurde nicht getestet.** Eine Vorlage für solche Tests liegt in [SPIELTEST-PROTOKOLL.md](SPIELTEST-PROTOKOLL.md).
 
@@ -9,22 +9,23 @@ Alle Zahlen stammen aus automatischen Tests, Bot-Simulationen und Browser-Läufe
 | Prüfung | Ergebnis |
 |---|---|
 | `npx tsc --noEmit` | ohne Fehler |
-| `npm test` (Vitest, `tests/eurolity.test.ts`) | 39 Tests bestanden |
+| `npm test` (Vitest, `tests/eurolity.test.ts`) | 44 Tests bestanden |
 | `npm run build` | erfolgreich; Offline-Cache mit 36 Dateien |
-| Playwright `e2e/eurolity.spec.ts` | 8 Tests bestanden (Details unten) |
-| Playwright `e2e/screenshots.spec.ts` (`BILDER=1`) | 6 Läufe bestanden, Bilder in [bilder-eurolity](bilder-eurolity/) |
+| Playwright `e2e/eurolity.spec.ts` | 8 Tests bestanden, die Echtzeitmessung nur auf Anforderung (Details unten) |
+| Playwright `e2e/screenshots.spec.ts` (`BILDER=1`) | für Regelversion 2 noch nicht neu ausgeführt; die Bilder in [bilder-eurolity](bilder-eurolity/) zeigen Version 1.0 |
 
 **Regeltests (Vitest)**
 - Kosten, Einnahmen und der Zeitpunkt der Einnahmen
-- Straßennetz, Siedlungsregeln und Exklusivität der Hauptstädte
+- Straßennetz und Siedlungsregeln; jede Hauptstadt und jede Straße hat höchstens einen Besitzer
+- fremde Straßen gesperrt („Diese Straße gehört …“), kein Weg über fremde Straßen, fremd besetzte Hauptstädte kein Durchgang, isolierte eigene Straßen ohne Ausbauwirkung
 - Ausbau, Industrieanlage und Institut
 - Sehenswürdigkeiten mit Freischaltung und Punkten
 - Kompassgewichte
 - Raub (höchstens 3), Sabotage mit Reparatur und Verlust, Schutz der letzten Siedlung, Aussetzen
 - Handel nur mit vorhandenen Ressourcen und Zustimmung, Markt 4:1
 - Gleichstand
-- Zeitmodell und Zeitende über `ms`-Aktionen
-- Speichern und Laden ohne doppelte Einnahmen, Antworten oder Kompassdrehungen
+- Fragezeit fest 30 s ab dem Aufdecken (`showQuestion`), kein Gesamtzeitlimit (Partie läuft auch nach 3 Stunden Spielzeit normal weiter), Stoppuhr-Format
+- Speichern und Laden ohne doppelte Einnahmen, Antworten oder Kompassdrehungen; Spielstände der Regelversion 1 werden erkannt
 - Inhaltsprüfung, auch ob die Jahre der Fragen zur Epoche passen
 - Hexgeometrie und Zusammenhang der Karte
 - Startwahl, Fragenablauf ohne Wiederholung, nur gültige Aktionen aus `getLegalActions`
@@ -32,11 +33,11 @@ Alle Zahlen stammen aus automatischen Tests, Bot-Simulationen und Browser-Läufe
 **Browser-Tests (Playwright, Google Chrome)**
 - Hauptmenü
 - Regelheft mit Schnellstart und 20 Kapiteln
-- Export alter EUROPA-Spielstände
+- Alte Spielstände (EUROPA und EUROLITY-Regelversion 1) werden erkannt und nur exportiert
 - Vollständige Partie mit 4 Delegationen auf der 3D-Karte: 12 s mit schnellen Bots (`?schnell`)
 - Vollständige Partie mit 6 Delegationen auf der 2D-Karte
 - Speichern und Fortsetzen ohne doppelte Effekte
-- Wartezeiten bei normaler Bot-Geschwindigkeit: Die Epocheneinleitung schließt sich ohne Klick
+- Nichts läuft von selbst weiter: Die Epochenkarte wartet auf „Epoche beginnen“, die Stoppuhr zählt hoch, die Fragezeit beginnt erst nach dem Aufdecken bei 30, der Kompass dreht sich nach 22 s nicht von allein, „Zug beenden“ ist nach 65 s noch aktiv
 - Tutorial
 
 Die Tests mit vollständigen Partien bedienen die Oberfläche wie ein Mensch: Startstadt, Fragen, Kompass, Effekte, Zug beenden.
@@ -59,36 +60,50 @@ Befehle und Rohdaten liegen in [simulation/](simulation/). Alle Läufe sind übe
 
 | Kennzahl | Wert |
 |---|---|
-| Siedlungen | 2,59 |
-| Straßen | 2,38 |
-| Ausbaustufen | 1,42 |
-| Industrieanlagen | 0,28 |
-| Institute | 0,14 |
+| Siedlungen | 2,54 |
+| Straßen | 2,37 |
+| Ausbaustufen | 1,35 |
+| Industrieanlagen | 0,26 |
+| Institute | 0,11 |
 | Diplomatie | 16,7 |
-| Handelsabschlüsse | 2,37 |
+| Handelsabschlüsse | 2,62 |
 | Sehenswürdigkeiten | 2,03 |
-| Europapunkte | 6,17 |
+| Europapunkte | 6,06 |
 | Restvorrat am Ende | 12,1 |
 
 **Spielverlauf**
-- Sieger mit durchschnittlich 8,3 EP. Der Abstand zum Zweiten beträgt durchschnittlich 1,2 EP.
-- 3,5 % der Delegationen enden ohne Punkte.
-- 1,0 % der Züge haben keine mögliche Aktion.
+- Sieger mit durchschnittlich 8,1 EP. Der Abstand zum Zweiten beträgt durchschnittlich 1,2 EP.
+- 3,4 % der Delegationen enden ohne Punkte.
+- 1,4 % der Züge haben keine mögliche Aktion.
 
 **Raub, Sabotage und Aussetzen**
-- 1.945 Sabotagen: 1.792 repariert, 153 Siedlungen verloren, 664 gegen Führende.
-- 3.037 Raubzüge mit 9.110 Ressourcen.
+- 2.068 Sabotagen: 1.900 repariert, 168 Siedlungen verloren, 648 gegen Führende.
+- 3.037 Raubzüge mit 9.108 Ressourcen.
 - 1.495-mal Aussetzen.
 
 **Siegquote nach Persönlichkeit**
 
 | Alexander | Clara | Emil | Sofia | Helena |
 |---|---|---|---|---|
-| 19,1 % | 22,7 % | 17,4 % | 19,6 % | 21,3 % |
+| 20,1 % | 21,2 % | 15,2 % | 21,2 % | 22,3 % |
 
 **Weitere Werte**
-- Bot-Rechenzeit: etwa 0,01 ms je Entscheidung.
-- Reine Bot-Partien dauern nach dem Zeitmodell 2,7 / 3,4 / 4,0 Minuten bei 4 / 5 / 6 Delegationen.
+- Bot-Rechenzeit: etwa 0,02 ms je Entscheidung.
+- Reine Bot-Partien dauern im Modell 3,6 / 4,4 / 5,3 Minuten bei 4 / 5 / 6 Delegationen (Bots ohne Bedenkzeit, Fragen werden nach 2,5 s aufgedeckt).
+
+### Exklusive Straßen und Blockaden
+
+Neu gemessen wird, ob Delegationen eingeschlossen werden. Gezählt werden Züge ab Runde 2, in denen eine Delegation weder eine freie Hauptstadt in ihrem Netz noch eine baubare Straße hat.
+
+| Lauf | Züge mit Blockade | am Ende eingeschlossen | fremde Straße an der Startstadt |
+|---|---|---|---|
+| Standard | 0,0 % | 0,0 % | 0,1 % der Züge |
+| Startstädte zufällig | 0,1 % | 0,2 % | 0,1 % der Züge |
+
+**Einordnung**
+- Die Bots bauen nur etwa 2,4 Straßen je Partie, das Netz hat 57 Verbindungen. Blockaden sind deshalb selten.
+- Die Bots blockieren nicht gezielt; sie bewerten umkämpfte Ziele nur etwas höher. Ein Mensch, der gezielt Wege abschneidet, wird nicht simuliert. Ob sich exklusive Straßen dann unfair anfühlen, müssen menschliche Spieltests zeigen.
+- Im Vergleich zu Version 1.0 (gemeinsame Straßen) haben sich die Wirtschaftswerte kaum verändert (6,17 → 6,06 EP je Delegation). Die Wirtschaft wurde deshalb nicht angepasst.
 
 ### Raub und Sabotage
 
@@ -96,22 +111,22 @@ Ohne Raub und Sabotage steigen die Werte nur leicht:
 
 | Kennzahl | mit | ohne |
 |---|---|---|
-| EP je Delegation | 6,17 | 6,64 |
-| EP des Siegers | 8,3 | 8,8 |
+| EP je Delegation | 6,06 | 6,61 |
+| EP des Siegers | 8,1 | 8,8 |
 
 Die beiden Felder bremsen also, entscheiden aber nicht das Spiel. Verloren gehen Siedlungen selten: Etwa 8 % der Sabotagen enden mit einem Verlust.
 
 ### Startstädte (bekannte Schwäche)
 
 **Zufällige Startstädte** (1.200 Partien)
-- Die Siegquote je Startstadt streut um 5,9 Prozentpunkte. Die Spanne reicht von 6 bis 32 %, gezählt über Städte mit mindestens 30 Starts. Der Erwartungswert liegt bei 19,7 %.
-- Am stärksten sind Bukarest (32 %), Stockholm (32 %) und Belgrad (29 %).
-- Am schwächsten sind Berlin (6 %, Ø 4,3 EP), Brüssel (12 %) und Budapest (13 %).
+- Die Siegquote je Startstadt streut um 5,6 Prozentpunkte. Die Spanne reicht von 5 bis 33 %, gezählt über Städte mit mindestens 30 Starts. Der Erwartungswert liegt bei 19,8 %.
+- Am stärksten sind Sofia (33 %), Bukarest (30 %) und Belgrad (29 %).
+- Am schwächsten sind Berlin (5 %, Ø 4,2 EP), Minsk (10 %) und Brüssel (12 %).
 
 **Warum zentrale Städte schwächer sind**
-- Zentrale Städte mit vielen Nachbarn sind schwächer, obwohl ihre Delegationen im Schnitt sogar mehr Städte gründen (Berlin 3,0).
+- Zentrale Städte mit vielen Nachbarn sind schwächer, obwohl ihre Delegationen im Schnitt nicht weniger Städte gründen (Berlin 2,8).
 - In der Mitte konkurrieren mehr Delegationen um dieselben freien Hauptstädte und Sehenswürdigkeiten. Außerdem werden diese Städte öfter Ziel von Raub und Sabotage.
-- Die Bots wählen ihre Startstadt gezielt. Im Standardlauf ist die Streuung deshalb ähnlich (5,8 Prozentpunkte), betrifft aber weniger Starts.
+- Die Bots wählen ihre Startstadt gezielt. Im Standardlauf ist die Streuung ähnlich (6,8 Prozentpunkte), betrifft aber weniger Starts.
 - Der Ausgleich steht in der [ROADMAP](../ROADMAP.md).
 
 ### Schwierigkeit
@@ -122,39 +137,27 @@ Die Schwierigkeit wirkt vor allem über die Wissensquote (45 / 65 / 80 %) und di
 
 ## Spieldauer
 
+Es gibt kein Zeitlimit mehr. Die Spieldauer hängt davon ab, wie lange ein Mensch für Fragen und Aktionen braucht.
+
 ### Zeitmodell mit simuliertem Menschen
 
-Sitz 0 spielt als „Mensch“ mit fester Antwortzeit. Danach handelt er 20 s lang. Bots handeln ohne Wartezeit.
+Sitz 0 spielt als „Mensch“ mit fester Antwortzeit (nach dem Aufdecken der Frage). Jede seiner Aktionen dauert 6 s, die Kompassdrehung 3 s, Epochenkarte und Auswertung je 4–6 s. Bots handeln ohne Wartezeit.
 
-| Antwortzeit | 4 Delegationen | 5 Delegationen | 6 Delegationen | längste Partie | Zeitende erreicht |
-|---|---|---|---|---|---|
-| 5 s | 6,2 min | 7,4 min | 8,5 min | 9,4 min | 0 |
-| 15 s | 9,5 min | 11,6 min | 13,5 min | 14,4 min | 0 |
-| 30 s (immer bis zum Ablauf) | 14,4 min | 17,5 min | 19,6 min | 19,9 min | 0 |
+| Antwortzeit | 4 Delegationen | 5 Delegationen | 6 Delegationen | längste Partie |
+|---|---|---|---|---|
+| 5 s | 7,0 min | 8,2 min | 9,8 min | 10,8 min |
+| 15 s | 10,3 min | 12,4 min | 14,8 min | 15,8 min |
+| 30 s (immer bis zum Ablauf) | 15,1 min | 18,3 min | 21,8 min | 22,8 min |
 
-Antwortet der Mensch immer erst nach Ablauf, kürzt das Zeitmodell die Fragezeit auf bis zu 15 s und die Aktionszeit auf bis zu 35 s. Die Grenze von 20 Minuten wird auch dann eingehalten.
+Wer jede Frage bis zum Ende ausreizt, spielt bei 6 Delegationen also gut 20 Minuten. Das ist gewollt: Die Fragen behalten ihre vollen 30 Sekunden.
 
 ### Echtzeitmessung im Browser
 
-Gemessen mit `DAUER=6 npx playwright test -g "Gemessene"` gegen den Produktionsbuild (`vite preview`):
-
-**Aufbau**
-- 6 Delegationen, Bots mit normaler Geschwindigkeit, 2D-Karte, Google Chrome headless.
-- Der „Mensch“ antwortet jeweils nach 10 s und beendet seinen Zug nach 20 s Aktionsphase.
-- Kompass und Effekte bestätigt er sofort.
-
-| Delegationen | Echtzeit bis zur Siegerehrung | Spieluhr am Ende |
-|---|---|---|
-| 6 | 13,4 min | 13,4 min |
-
-**Ergebnis**
-- Die Spieluhr stimmt mit der Echtzeit überein.
-- Das Zeitmodell sagt bei 15 s Antwortzeit 13,5 Minuten voraus, also fast denselben Wert.
-- Gemessen wurde eine einzige Partie mit 6 Delegationen. 4 und 5 Delegationen sind nur simuliert.
+Die letzte Echtzeitmessung (13,4 min bei 6 Delegationen) stammt aus Version 1.0 mit Zeitlimit und automatischem Weiterschalten. **Für Regelversion 2 wurde noch nicht neu gemessen.** Der Test `DAUER=6 npx playwright test -c playwright.local.config.ts -g "Gemessene"` prüft jetzt, dass Stoppuhr und Echtzeit übereinstimmen.
 
 ## Bildschirmfotos und Sichtprüfung
 
-Alle Bilder in [bilder-eurolity](bilder-eurolity/) wurden angesehen.
+Die Bilder in [bilder-eurolity](bilder-eurolity/) stammen aus Version 1.0 und wurden damals angesehen. Sie werden mit der neuen Darstellung ersetzt.
 
 **Geprüfte Ansichten**
 - Bildschirmgrößen 1920 × 1080, 1366 × 768, 1280 × 800, Tablet und Smartphone.
@@ -179,6 +182,6 @@ Alle Bilder in [bilder-eurolity](bilder-eurolity/) wurden angesehen.
 - **Keine menschlichen Spieltests.** Verständlichkeit, Spaß und gefühlte Fairness sind ungeprüft.
 - **Testinhalte:** 38 Fragen aus EUROPA 4.0 auf 6–10 je Epoche. Bei 6 Delegationen wird jede Frage einer Epoche fast vollständig verbraucht. Über mehrere Partien wiederholen sich die Fragen.
 - **Sehenswürdigkeiten:** 61 von 65 sind schon in Epoche 1 verfügbar. Die Freischaltung nach Baujahr staffelt kaum.
-- **Simulationsmodell:** Die Spieldauer in der Simulation stammt aus dem Zeitmodell, nicht aus gemessener Bedienzeit. Die Bots spielen mit- und gegeneinander. Wie gut ein menschlicher Spieler abschneidet, sagt die Simulation nicht.
+- **Simulationsmodell:** Die Spieldauer in der Simulation stammt aus angenommenen Bedienzeiten, nicht aus gemessener Bedienzeit. Die Bots spielen mit- und gegeneinander. Wie gut ein menschlicher Spieler abschneidet, sagt die Simulation nicht.
 - **3D-Leistung:** nur auf einem Mac mit Chrome geprüft, nicht auf schwachen Geräten oder anderen Browsern. Für solche Geräte gibt es die Grafikstufen „niedrig“ und „2D“.
 - **Barrierefreiheit:** Fragen und Dialoge lassen sich mit der Tastatur bedienen. Ziele auf der Karte nicht. Eine Prüfung mit Screenreadern fand nicht statt.

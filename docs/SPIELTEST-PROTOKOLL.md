@@ -8,7 +8,7 @@
 |---|---|
 | Datum | |
 | Testleitung | |
-| Version | 1.0.0-beta.1 (oder Git-Commit) |
+| Version | 2.0.0-beta.1 (oder Git-Commit) |
 | Gerät, Browser, Bildschirm | |
 | Grafikstufe | niedrig / mittel / hoch / 2D |
 | Delegationen | 4 / 5 / 6 |
@@ -32,7 +32,8 @@ Achte besonders auf:
 5. Versteht sie, warum ein Knopf deaktiviert ist (Grund unter dem Knopf)?
 6. Nutzt sie Handel oder Markt?
 7. Versteht sie, dass nur Sehenswürdigkeiten Europapunkte bringen? Ab welcher Runde investiert sie?
-8. Gerät sie unter Zeitdruck? Läuft ihr Zug einmal automatisch ab?
+8. Reichen ihr die 30 Sekunden je Frage? Wartet sie bei Epochenkarte und Auswertung, oder sucht sie den Knopf „Weiter“?
+10. Stört es sie, dass eine Straße einer anderen Delegation gehört? Findet sie einen anderen Weg?
 9. Wie reagiert sie auf Raub, Sabotage und Aussetzen? Empfindet sie das als unfair?
 
 ## Messwerte nach der Partie
@@ -43,14 +44,16 @@ Achte besonders auf:
 | Echtzeit vom Start bis zum Endbildschirm | |
 | Platz / Europapunkte | |
 | Richtige Antworten | |
-| Zahl der Zeitüberschreitungen (Frage / Zug) | |
+| Zahl der Fragen ohne Antwort in der Zeit | |
+| Mal, dass eine fremde Straße den eigenen Weg versperrte | |
 
 ## Fragen an die Testperson (1 = trifft nicht zu, 5 = trifft voll zu)
 
 | Aussage | 1–5 |
 |---|---|
 | Ich wusste meistens, was ich als Nächstes tun kann. | |
-| Die Zeit pro Zug war ausreichend. | |
+| Die 30 Sekunden je Frage waren ausreichend. | |
+| Die Partie hatte ein angenehmes Tempo. | |
 | Die Geschichtsfragen waren verständlich. | |
 | Ich habe etwas über die Geschichte Europas gelernt. | |
 | Die Karte war gut lesbar. | |

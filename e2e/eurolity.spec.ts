@@ -40,7 +40,7 @@ async function playToEnd(page: Page, limitMs = 480000) {
       }
       return false
     }
-    if (await page.locator('.question .answer:not([disabled])').first().isVisible().catch(() => false)) {
+    if (await page.locator('.question button.answer:not([disabled])').first().isVisible().catch(() => false)) {
       await page.keyboard.press(String(1 + (built % 4)))
       continue
     }
@@ -94,13 +94,14 @@ test('Regelheft: Schnellstart und 20 Kapitel', async ({ page }) => {
   await expect(page.locator('.page h2')).toHaveText('Der Europakompass')
 })
 
-test('Alte EUROPA-Spielstände werden erkannt und angeboten', async ({ page }) => {
-  await prepare(page, 'low', { 'europa-v1-slot-1': '{"format":"EUROPA"}' })
+test('Alte Spielstände (EUROPA, EUROLITY-Regelversion 1) werden erkannt und nur exportiert', async ({ page }) => {
+  await prepare(page, 'low', { 'europa-v1-slot-1': '{"format":"EUROPA"}', 'eurolity-autosave': '{"format":"EUROLITY","rules":1}' })
   await page.goto('/')
-  await expect(page.getByText(/früheren Spiels EUROPA/)).toBeVisible()
+  await expect(page.getByText(/liegen 2 alte Spielstände/)).toBeVisible()
+  await expect(page.getByRole('button', { name: /Spiel fortsetzen|Kein Spielstand/ })).toBeDisabled()
   const download = page.waitForEvent('download')
   await page.getByRole('button', { name: 'Alte Spielstände exportieren' }).click()
-  expect((await download).suggestedFilename()).toBe('europa-alte-spielstaende.json')
+  expect((await download).suggestedFilename()).toBe('eurolity-alte-spielstaende.json')
 })
 
 test('Vollständige Partie mit 4 Delegationen (3D)', async ({ page }) => {
@@ -124,27 +125,61 @@ test('Speichern und Fortsetzen ohne doppelte Effekte', async ({ page }) => {
   await prepare(page, '2d')
   await startGame(page, 5)
   await pickStart(page)
-  await page.getByRole('button', { name: 'Epoche beginnen' }).click()
-  await expect(page.locator('.question')).toBeVisible()
-  const before = await page.evaluate(() => JSON.parse(localStorage.getItem('eurolity-autosave')!).state)
+  // Im Testmodus ?schnell bestätigt sich die Epochenkarte selbst
+  await expect(page.locator('.question')).toBeVisible({ timeout: 15000 })
+  const before = await page.evaluate(() => JSON.parse(localStorage.getItem('eurolity-autosave-2')!).state)
   await page.reload()
   await page.getByRole('button', { name: /Spiel fortsetzen/ }).click()
-  const after = await page.evaluate(() => JSON.parse(localStorage.getItem('eurolity-autosave')!).state)
+  const after = await page.evaluate(() => JSON.parse(localStorage.getItem('eurolity-autosave-2')!).state)
   expect(after.players.map((p: { stock: unknown }) => p.stock)).toEqual(before.players.map((p: { stock: unknown }) => p.stock))
-  expect(after.clock.used).toBeGreaterThanOrEqual(before.clock.used)
+  expect(after.clock.played).toBeGreaterThanOrEqual(before.clock.played)
   await expect(page.locator('.question')).toBeVisible()
 })
 
-test('Wartezeiten laufen trotz Uhrsicherung ab (Epocheneinleitung, Kompass)', async ({ page }) => {
-  test.setTimeout(90000)
-  await prepare(page, '2d', { 'eurolity-prefs': JSON.stringify({ music: 0, effects: 0, graphics: '2d', botSpeed: 'normal', reduceMotion: true }) })
+test('Nichts läuft von selbst weiter: Epoche, Fragezeit ab Aufdecken, Kompass, Zug', async ({ page }) => {
+  test.setTimeout(150000)
+  await prepare(page, '2d', { 'eurolity-prefs': JSON.stringify({ music: 0, effects: 0, graphics: '2d', botSpeed: 'fast', reduceMotion: false }) })
   await page.goto('/')
   await page.getByRole('button', { name: 'Spielen' }).click()
   await page.getByRole('button', { name: 'Partie starten' }).click()
   await pickStart(page)
-  // Ohne Klick: Die Einleitung (6 s) schließt sich, obwohl alle 5 s die Uhr gesichert wird.
-  await expect(page.getByRole('button', { name: 'Epoche beginnen' })).toBeVisible({ timeout: 15000 })
-  await expect(page.locator('.question')).toBeVisible({ timeout: 12000 })
+  // Die Epochenkarte wartet auf „Epoche beginnen“, auch über mehrere Uhrsicherungen (alle 5 s) hinweg.
+  const begin = page.getByRole('button', { name: 'Epoche beginnen' })
+  await expect(begin).toBeVisible({ timeout: 15000 })
+  const t1 = await page.getByTestId('time').textContent()
+  await page.waitForTimeout(7000)
+  await expect(begin).toBeVisible()
+  expect(await page.getByTestId('time').textContent()).not.toBe(t1) // Stoppuhr zählt hoch
+  await begin.click()
+  // Fragekarte: zuerst gezogen und gedreht, die Antwortzeit beginnt danach bei 30
+  await expect(page.locator('.question')).toBeVisible()
+  await expect(page.locator('.question.revealed')).toBeVisible({ timeout: 5000 })
+  expect(Number(await page.locator('.countdown b').textContent())).toBeGreaterThanOrEqual(29)
+  // Bis zum eigenen Kompass spielen
+  const spin = page.getByRole('button', { name: 'Kompass drehen', exact: true })
+  for (let i = 0; i < 200 && !(await spin.isVisible()); i++) {
+    if (await page.locator('.question button.answer:not([disabled])').first().isVisible().catch(() => false)) await page.keyboard.press('1')
+    else if (await page.getByRole('button', { name: 'Weiter', exact: true }).isVisible()) await page.getByRole('button', { name: 'Weiter', exact: true }).click()
+    else await page.waitForTimeout(300)
+  }
+  await expect(spin).toBeVisible()
+  // keine automatische Drehung (früher nach 20 s)
+  await page.waitForTimeout(22000)
+  await expect(spin).toBeVisible()
+  await spin.click()
+  for (let i = 0; i < 40; i++) {
+    for (const name of ['Effekt ausführen', 'Verzichten']) {
+      const b = page.getByRole('button', { name, exact: true })
+      if (await b.isVisible().catch(() => false)) await b.click().catch(() => undefined)
+    }
+    if (await page.getByRole('dialog', { name: 'Freie Wahl' }).isVisible().catch(() => false)) await page.getByRole('dialog').getByRole('button').first().click()
+    if (await page.getByRole('button', { name: 'Zug beenden' }).isEnabled().catch(() => false)) break
+    await page.waitForTimeout(250)
+  }
+  // kein automatisches Zugende (früher nach etwa 35–60 s)
+  await expect(page.getByRole('button', { name: 'Zug beenden' })).toBeEnabled()
+  await page.waitForTimeout(65000)
+  await expect(page.getByRole('button', { name: 'Zug beenden' })).toBeEnabled()
 })
 
 test('Tutorial startet mit Anleitung', async ({ page }) => {
@@ -164,8 +199,8 @@ test('Tutorial startet mit Anleitung', async ({ page }) => {
  * Start: DAUER=4 npx playwright test -c playwright.local.config.ts -g "Gemessene"
  */
 test('Gemessene Spieldauer', async ({ page }) => {
-  test.skip(!process.env.DAUER, 'nur auf Anforderung (dauert bis zu 20 Minuten)')
-  test.setTimeout(25 * 60 * 1000)
+  test.skip(!process.env.DAUER, 'nur auf Anforderung (dauert etwa 15–25 Minuten)')
+  test.setTimeout(40 * 60 * 1000)
   const players = Number(process.env.DAUER)
   await page.addInitScript(() => {
     if (!sessionStorage.getItem('prepared')) {
@@ -182,7 +217,7 @@ test('Gemessene Spieldauer', async ({ page }) => {
   await pickStart(page)
   let n = 0
   while (!(await page.getByRole('button', { name: 'Neue Partie' }).isVisible())) {
-    if (await page.locator('.question .answer:not([disabled])').first().isVisible().catch(() => false)) {
+    if (await page.locator('.question button.answer:not([disabled])').first().isVisible().catch(() => false)) {
       await page.waitForTimeout(10000)
       await page.keyboard.press(String(1 + (n++ % 4)))
       continue
@@ -195,7 +230,7 @@ test('Gemessene Spieldauer', async ({ page }) => {
       }
       return false
     }
-    if ((await b('Kompass drehen')) || (await b('Effekt ausführen')) || (await b('Verzichten')) || (await b('Ablehnen'))) continue
+    if ((await b('Epoche beginnen')) || (await b('Kompass drehen')) || (await b('Effekt ausführen')) || (await b('Verzichten')) || (await b('Ablehnen'))) continue
     if (await page.getByRole('dialog', { name: 'Freie Wahl' }).isVisible().catch(() => false)) {
       await page.getByRole('dialog').getByRole('button').first().click()
       continue
@@ -210,7 +245,8 @@ test('Gemessene Spieldauer', async ({ page }) => {
     await page.waitForTimeout(250)
   }
   const wall = (Date.now() - t0) / 1000
-  const used = await page.evaluate(() => JSON.parse(localStorage.getItem('eurolity-autosave')!).state.clock.used)
-  console.log(`DAUER ${players} Delegationen: Echtzeit ${(wall / 60).toFixed(1)} min, Spieluhr ${(used / 60).toFixed(1)} min`)
-  expect(used).toBeLessThanOrEqual(20 * 60 + 5)
+  const played = await page.evaluate(() => JSON.parse(localStorage.getItem('eurolity-autosave-2')!).state.clock.played)
+  console.log(`DAUER ${players} Delegationen: Echtzeit ${(wall / 60).toFixed(1)} min, Stoppuhr ${(played / 60).toFixed(1)} min`)
+  // Kein Limit mehr: Stoppuhr und Echtzeit sollen übereinstimmen
+  expect(Math.abs(played - wall)).toBeLessThan(30)
 })

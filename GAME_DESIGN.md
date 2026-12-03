@@ -1,12 +1,14 @@
 # EUROLITY – Spielregeln und Gestaltung
 
+Regelversion 2 (ab EUROLITY 2.0.0-beta.1): exklusive Straßen, kein Gesamtzeitlimit, feste Fragezeit.
+
 Alle Zahlen stehen in `src/core/balance.ts`. Regelheft, Vorschauen, Bots und Simulation lesen sie von dort, damit sie überall gleich sind.
 
 ## Überblick
 
 - **Spieler:** 4 bis 6 Delegationen: ein Mensch und 3 bis 5 Computer-Delegationen. Es gibt nur einen Spielmodus.
 - **Ablauf:** 5 Runden. Jede Runde ist eine Epoche (Testeinteilung 1945–1956, 1957–1972, 1973–1988, 1989–2004, 2005–2020). In jeder Runde ist jede Delegation genau einmal am Zug. Der Startspieler rückt jede Runde um einen Platz weiter.
-- **Dauer:** höchstens 20 Minuten Spielzeit.
+- **Dauer:** kein Zeitlimit. Eine Stoppuhr zählt die gespielte Zeit ab 00:00 hoch.
 - **Ziel:** die meisten Europapunkte (EP). Europapunkte gibt es nur für geförderte Sehenswürdigkeiten.
 - **Gleichstand:** Zuerst entscheidet die Zahl der Sehenswürdigkeiten. Sind auch diese gleich, gewinnen die Delegationen gemeinsam.
 
@@ -31,10 +33,15 @@ Dazu kommen 18 Flüsse.
 - Bern, Athen, Sofia und Ljubljana haben mindestens zwei Gebirgsnachbarn (oder liegen selbst im Gebirge). Sie erhalten den **Gebirgsbonus** von +1 Industrie.
 
 **Verbindungen**
-- 58 vorgezeichnete Verbindungen zwischen Hauptstädten.
-- 10 davon sind aufwendig, weil sie durchs Gebirge führen oder Fähren sind.
-- 6 der aufwendigen Verbindungen sind Fähren.
-- Mehrere Delegationen dürfen dieselbe Verbindung ausbauen. Dadurch kann niemand eingeschlossen werden.
+- Vorgezeichnete Verbindungen zwischen Hauptstädten; Anzahl, aufwendige Verbindungen und Fähren stehen in [MAP_SOURCES.md](MAP_SOURCES.md) (Netzprüfung).
+
+**Straßenbesitz (Regelversion 2)**
+- Jede Verbindung gehört höchstens einer Delegation (`roads: Record<Verbindung, Delegation>`). Eine fremde Straße kann weder gebaut noch benutzt werden: „Diese Straße gehört Clara.“
+- Das eigene Netz (`network` in `src/core/rules.ts`) ist eine Breitensuche ab den eigenen Siedlungen, nur über eigene Straßen.
+- Fremd besetzte Hauptstädte sind kein Durchgang. Man kann eine Straße bis vor sie bauen, kommt aber nicht über sie hinaus.
+- Eine neue Straße muss an das Netz anschließen. Eine Siedlung darf nur in einer freien Hauptstadt im eigenen Netz entstehen: „Du benötigst eine eigene freie Verbindung zu …“.
+- Geht eine Siedlung verloren, bleiben die Straßen Eigentum. Hängen sie danach an keiner eigenen Siedlung mehr, erweitern sie das Netz nicht.
+- Delegationen können dadurch eingeschlossen werden. Wie oft das passiert, misst die Simulation (siehe Testbericht).
 
 ## Spielvorbereitung
 
@@ -48,12 +55,12 @@ Dazu kommen 18 Flüsse.
 2. **Geschichtsfrage für alle**
    - Alle Delegationen beantworten gleichzeitig dieselbe Frage mit vier Antworten.
    - Jede richtige Antwort bringt +1 Diplomatie.
-   - Die Frage endet, sobald alle geantwortet haben, spätestens nach 30 s. Liegt die Partie hinter dem Zeitplan, dauert sie kürzer, mindestens 15 s.
+   - Die Frage endet, sobald alle geantwortet haben, spätestens nach genau 30 s. Die Zeit läuft erst, wenn die Fragekarte aufgedeckt ist (Aktion `showQuestion`).
    - Antworten bleiben bis zur Auflösung verdeckt.
    - Computer-Delegationen wissen je nach Schwierigkeit 45, 65 oder 80 % der Antworten. Das wird aus dem Spielzufall bestimmt.
 3. **Europakompass:** einmal drehen und den Effekt ausführen.
-4. **Freie Aktionen:** beliebig viele, begrenzt durch Ressourcen und Zeit.
-5. **Zug beenden.** Läuft die Zugzeit ab, endet der Zug automatisch.
+4. **Freie Aktionen:** beliebig viele, begrenzt nur durch Ressourcen.
+5. **Zug beenden:** nur per Klick. Es gibt keine Zugzeit und kein automatisches Zugende.
 
 ## Einnahmen je Siedlung
 
@@ -124,33 +131,13 @@ Die Felder sind so groß, wie sie wahrscheinlich sind. Das Ergebnis zieht die En
 - Die Empfänger nehmen an, lehnen ab oder machen einen einfachen Gegenvorschlag. Ketten von Gegenvorschlägen gibt es nicht.
 - Computer-Delegationen bewerten Angebote nach ihrem eigenen Bedarf.
 
-## Zeitmodell (`src/core/clock.ts`)
+## Zeit (`src/core/clock.ts`)
 
-**Grundsatz**
-- Das Gesamtbudget beträgt 20 Minuten.
-- Zu Beginn jedes Zuges wird die Restzeit neu verteilt.
-- Fest eingeplant sind:
-  - 6 s je Epochenwechsel und 12 s für das Finale
-  - 4 s für jede menschliche Kompassdrehung
-  - 6 s für jeden Bot-Zug (2 s Kompass, 4 s Aktionen)
-- Jede kommende Frage zählt vorsichtig mit ihrer vollen Zeit. Endet eine Frage früher, wächst die Zeit für spätere Züge.
-
-**Wenn die Zeit knapp wird**
-- Zuerst werden die Fragen kürzer, von 30 s bis auf mindestens 15 s.
-- Danach wird die menschliche Aktionsphase kürzer, von höchstens 75 s bis auf mindestens 20 s.
-- Ist das Gesamtbudget aufgebraucht, endet der laufende Zug und die Partie wird gewertet.
-
-**Zielkonflikt bei 6 Delegationen**
-- Die Spezifikation verlangt 30 s pro Frage, und auch während Bot-Zügen gibt es eine Frage für alle.
-- Bei 6 Delegationen sind das 30 Fragen. Mit vollen 30 s ergeben sie allein 15 Minuten.
-- Antwortet der Mensch langsam, kürzt das Zeitmodell die Fragezeit deshalb auf bis zu 15 s.
-- Messwerte stehen in [docs/TESTBERICHT-EUROLITY.md](docs/TESTBERICHT-EUROLITY.md).
-
-**Zeit festhalten**
-- Jede Aktion trägt die seit dem letzten Ereignis verbrauchte Zeit (`ms`).
-- Alle 5 s wird zusätzlich ein `tick` gespeichert.
-- Neuladen setzt die Uhr deshalb nicht zurück.
-- Im Pausenmenü steht die Zeit still.
+- **Kein Gesamtzeitlimit, keine Zugzeit.** `clock.played` ist eine reine Stoppuhr (Anzeige `08:42`, ab einer Stunde `1:05:09`).
+- **Fragezeit:** fest 30 s je Frage, gezählt in `clock.question` ab `showQuestion`. Danach meldet die Oberfläche fehlende Antworten als Option −1. Eine Antwort darf höchstens 1,5 s Übertragungsspielraum überschreiten.
+- **Bewusste Bestätigung:** Epochenkarte („Epoche beginnen“) und Auswertung („Weiter“) schließen sich nicht selbst. Der Kompass dreht sich nicht von allein. Nur der Testmodus `?schnell` bestätigt automatisch.
+- **Zeit festhalten:** Jede Aktion trägt die seit dem letzten Ereignis vergangene Zeit (`ms`). Alle 5 s wird ein `tick` gespeichert; Neuladen setzt die Uhr nicht zurück.
+- **Pause:** Im Pausenmenü und in einem verborgenen Browser-Tab steht die Stoppuhr still.
 
 ## Computer-Delegationen (`src/core/bots.ts`)
 

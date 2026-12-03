@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { BALANCE, stock } from '../src/core/balance'
 import { decide, systemAction } from '../src/core/bots'
-import { planTurn } from '../src/core/clock'
+import { formatTime, questionRemaining } from '../src/core/clock'
 import { capitals, linkById, links, linksOf, mapRadius, otherEnd, tiles, HEX_DIRS, tileMap, tileId } from '../src/core/map'
 import { colorIds, personalities, type GameAction, type GameState } from '../src/core/model'
 import {
@@ -12,6 +12,8 @@ import {
   getLegalActions,
   incomeOf,
   LegacySaveError,
+  network,
+  buildableRoads,
   repairPayment,
   sabotageTargets,
   serializeGame,
@@ -154,7 +156,7 @@ describe('Spielzug', () => {
     expect(s.players[0].stock.D - before[0]).toBe(1)
   })
   it('falsche Antwort und Zeitüberschreitung bringen nichts; doppelt antworten geht nicht', () => {
-    let s = applyAction(afterSetup(4, 12), { type: 'ack' })
+    let s = applyAction(applyAction(afterSetup(4, 12), { type: 'ack' }), { type: 'showQuestion' })
     const wrong = (s.question!.correct + 1) % 4
     const d = s.players[0].stock.D
     expect(validateAction(s, { type: 'answer', player: 0, option: wrong, ms: 31000 + 2000 })).toMatch(/abgelaufen/)
@@ -208,26 +210,94 @@ describe('Bauen, Produktion und Investitionen', () => {
     const start = s.players[p].start!
     const far = links.find((l) => l.a !== start && l.b !== start && !linksOf(start).some((x) => x.id === l.id))!
     s.players[p].stock = stock({ K: 20, I: 20 })
-    expect(validateAction(s, { type: 'road', link: far.id })).toMatch(/Straßennetz/)
+    expect(validateAction(s, { type: 'road', link: far.id })).toMatch(/an dein Netz/)
     const road = linksOf(start).find((l) => !s.settlements[otherEnd(l, start)])!
     const target = otherEnd(road, start)
-    expect(validateAction(s, { type: 'settle', city: target })).toMatch(/Straße/)
+    expect(validateAction(s, { type: 'settle', city: target })).toMatch(/eigene freie Verbindung/)
     s = applyAction(s, { type: 'road', link: road.id })
     s = applyAction(s, { type: 'settle', city: target })
     expect(s.settlements[target].owner).toBe(p)
   })
-  it('eine Hauptstadt gehört genau einer Delegation; Straßen sind nicht exklusiv', () => {
+  it('eine Hauptstadt gehört genau einer Delegation', () => {
     const s = ready()
     const p = s.active
-    const other = s.players.find((x) => x.id !== p)!
-    const link = linksOf(other.start!)[0]
-    s.roads[link.id] = [other.id]
     s.players[p].stock = stock({ K: 20, I: 20 })
-    // fremde Stadt
-    s.roads[linksOf(s.players[p].start!)[0].id] = [p]
     const occupied = Object.keys(s.settlements).find((c) => s.settlements[c].owner !== p)!
-    s.roads[linksOf(occupied)[0].id] = [...(s.roads[linksOf(occupied)[0].id] ?? []), p]
     expect(validateAction(s, { type: 'settle', city: occupied })).toMatch(/gehört bereits/)
+  })
+
+  // Hilfen für die Besitztests: zwei Delegationen, freie Nachbarstädte
+  function duo() {
+    const s = ready()
+    const p = s.active
+    const q = s.players.find((x) => x.id !== p)!.id
+    s.players[p].stock = stock({ K: 30, I: 30, W: 10 })
+    s.players[q].stock = stock({ K: 30, I: 30, W: 10 })
+    return { s, p, q }
+  }
+  const linkTo = (s: GameState, from: string) => linksOf(from).find((l) => s.roads[l.id] === undefined && !s.settlements[otherEnd(l, from)])!
+
+  it('eine Straße hat höchstens einen Besitzer; fremde Straßen sind gesperrt', () => {
+    const { s, p, q } = duo()
+    const l = linkTo(s, s.players[p].start!)
+    s.roads[l.id] = q
+    expect(validateAction(s, { type: 'road', link: l.id })).toBe(`Diese Straße gehört ${s.players[q].name}.`)
+    s.roads[l.id] = p
+    expect(validateAction(s, { type: 'road', link: l.id })).toMatch(/gehört dir bereits/)
+  })
+  it('über eine fremde Straße kann man keine Stadt erreichen', () => {
+    const { s, p, q } = duo()
+    const l = linkTo(s, s.players[p].start!)
+    const target = otherEnd(l, s.players[p].start!)
+    s.roads[l.id] = q
+    expect(network(s, p).has(target)).toBe(false)
+    expect(validateAction(s, { type: 'settle', city: target })).toMatch(/eigene freie Verbindung/)
+  })
+  it('fremd besetzte Hauptstädte sind kein Durchgang', () => {
+    const { s, p, q } = duo()
+    const start = s.players[p].start!
+    const l1 = linkTo(s, start)
+    const mid = otherEnd(l1, start)
+    s.roads[l1.id] = p
+    s.settlements[mid] = { owner: q, level: 1, factory: false, institute: false }
+    const beyond = linksOf(mid).find((l) => l.id !== l1.id && !s.settlements[otherEnd(l, mid)] && s.roads[l.id] === undefined)!
+    const far = otherEnd(beyond, mid)
+    // Straße hinter der fremden Stadt lässt sich nicht anschließen …
+    if (!network(s, p).has(far)) expect(validateAction(s, { type: 'road', link: beyond.id })).toMatch(/kein Durchgang|an dein Netz/)
+    // … und selbst eine eigene Straße dahinter macht die Stadt nicht erreichbar
+    s.roads[beyond.id] = p
+    const otherWay = linksOf(far).some((l) => l.id !== beyond.id && s.roads[l.id] === p)
+    if (!otherWay && !s.settlements[far]) {
+      expect(network(s, p).has(far)).toBe(false)
+      expect(validateAction(s, { type: 'settle', city: far })).toMatch(/nicht mit einer deiner Siedlungen verbunden/)
+    }
+    expect(network(s, p).has(mid)).toBe(false) // fremde Stadt gehört nicht zum eigenen Netz
+    expect(validateAction(s, { type: 'settle', city: mid })).toMatch(/gehört bereits/)
+  })
+  it('isolierte eigene Straßen erweitern das Netz nicht (z. B. nach Verlust einer Siedlung)', () => {
+    const { s, p } = duo()
+    const start = s.players[p].start!
+    const l1 = linkTo(s, start)
+    const a = otherEnd(l1, start)
+    s.roads[l1.id] = p
+    s.settlements[a] = { owner: p, level: 1, factory: false, institute: false }
+    const l2 = linksOf(a).find((l) => l.id !== l1.id && !s.settlements[otherEnd(l, a)] && s.roads[l.id] === undefined)!
+    const b = otherEnd(l2, a)
+    s.roads[l2.id] = p
+    expect(network(s, p).has(b)).toBe(true)
+    // Siedlung a geht verloren und die Verbindung zur Startstadt fehlt: Die Straße nach b hängt in der Luft
+    delete s.settlements[a]
+    delete s.roads[l1.id]
+    expect(s.roads[l2.id]).toBe(p) // Eigentum bleibt
+    expect(network(s, p).has(b)).toBe(false)
+    expect(buildableRoads(s, p).some((l) => l.id === l2.id)).toBe(false)
+    expect(validateAction(s, { type: 'settle', city: b })).toMatch(/nicht mit einer deiner Siedlungen verbunden/)
+  })
+  it('gebaute Straße trägt genau einen Besitzer', () => {
+    const { s, p } = duo()
+    const l = linkTo(s, s.players[p].start!)
+    const after = applyAction(s, { type: 'road', link: l.id })
+    expect(after.roads[l.id]).toBe(p)
   })
   it('Einkommen: Kapital je Stufe, Industrie +1 Gebirge/Fabrik, Wissen ab Stufe 2 und Institut', () => {
     const s = ready()
@@ -333,7 +403,7 @@ describe('Europakompass', () => {
     const t = base.players.find((x) => x.id !== p)!.id
     const extra = capitals.find((c) => !base.settlements[c.id])!.id
     base.settlements[extra] = { owner: t, level: 2, factory: true, institute: true }
-    base.roads[linksOf(extra)[0].id] = [t]
+    base.roads[linksOf(extra)[0].id] = t
     base.landmarks['x'] = t
     // genug Ressourcen: Reparatur
     let s = structuredClone(base)
@@ -348,7 +418,7 @@ describe('Europakompass', () => {
     s.players[t].stock = stock({ K: 1, D: 1 })
     s = applyAction(s, { type: 'sabotage', city: extra })
     expect(s.settlements[extra]).toBeUndefined()
-    expect(s.roads[linksOf(extra)[0].id]).toContain(t)
+    expect(s.roads[linksOf(extra)[0].id]).toBe(t)
     expect(s.landmarks['x']).toBe(t)
   })
   it('die letzte Siedlung ist geschützt', () => {
@@ -399,33 +469,32 @@ describe('Ablauf, Zeit und Spielende', () => {
     expect(s.phase).toBe('end')
     expect(s.winners).toEqual([1])
   })
-  it('Zeitplan: Fragen höchstens 30 s, Aktionszeit wird bei Verzug kürzer', () => {
-    let s = applyAction(afterSetup(6, 61, 1), { type: 'ack' })
-    const plan = planTurn(s)
-    expect(plan.questionLimit).toBeLessThanOrEqual(30)
-    expect(plan.actionLimit).toBeGreaterThanOrEqual(BALANCE.time.humanActionsMin)
-    s = structuredClone(s)
-    s.clock.used = 900
-    const late = planTurn(s)
-    expect(late.questionLimit).toBeLessThan(plan.questionLimit + 1)
-    expect(late.actionLimit).toBeLessThanOrEqual(plan.actionLimit)
+  it('Fragezeit: immer 30 s, gezählt erst ab dem Aufdecken', () => {
+    let s = until(applyAction(afterSetup(4, 71, 1), { type: 'ack' }), (x) => x.phase === 'question')
+    expect(s.question!.limit).toBe(30)
+    expect(s.question!.shown).toBe(false)
+    expect(getLegalActions(s)).toEqual([{ type: 'showQuestion' }])
+    // Zeit vor dem Aufdecken zählt nicht
+    s = applyAction(s, { type: 'tick', ms: 60000 })
+    expect(questionRemaining(s)).toBe(30)
+    s = applyAction(s, { type: 'showQuestion' })
+    expect(validateAction(s, { type: 'answer', player: 0, option: 0, ms: 29000 })).toBeNull()
+    expect(validateAction(s, { type: 'answer', player: 0, option: 0, ms: 35000 })).toMatch(/abgelaufen/)
+    expect(validateAction(s, { type: 'answer', player: 0, option: -1, ms: 35000 })).toBeNull()
   })
-  it('abgelaufene Zugzeit erlaubt nur noch das Zugende', () => {
-    let s = until(applyAction(afterSetup(4, 71, 4), { type: 'ack' }), (x) => x.phase === 'compass', (x, p) =>
-      x.phase === 'question' ? { type: 'answer', player: p, option: 0 } : null
-    )
-    s = { ...structuredClone(s), phase: 'actions', spun: true, sector: 'kapital' }
-    const late = (s.clock.actionLimit + 5) * 1000
-    expect(validateAction(s, { type: 'factory', city: s.players[s.active].start!, ms: late })).toMatch(/Zugzeit/)
-    expect(validateAction(s, { type: 'end', timeout: true, ms: late })).toBeNull()
-  })
-  it('erreicht die Partie das absolute Zeitlimit, folgt die Endwertung', () => {
+  it('kein Gesamtzeitlimit: auch nach 3 Stunden geht die Partie normal weiter', () => {
     let s = applyAction(afterSetup(4, 81, 0), { type: 'ack' })
     s = until(s, (x) => x.phase === 'actions')
-    s = applyAction(s, { type: 'tick', ms: BALANCE.time.limit * 1000 })
+    s = applyAction(s, { type: 'tick', ms: 3 * 3600 * 1000 })
     s = applyAction(s, { type: 'end' })
-    expect(s.phase).toBe('end')
-    expect(s.log.some((e) => e.kind === 'timeUp')).toBe(true)
+    expect(s.phase).not.toBe('end')
+    expect(s.clock.played).toBeGreaterThanOrEqual(3 * 3600)
+    expect(formatTime(s.clock.played)).toMatch(/^3:0\d:\d\d$/)
+  })
+  it('Stoppuhr-Format zählt von 00:00 hoch', () => {
+    expect(formatTime(0)).toBe('00:00')
+    expect(formatTime(522)).toBe('08:42')
+    expect(formatTime(3909)).toBe('1:05:09')
   })
 })
 
@@ -461,14 +530,15 @@ describe('Determinismus und Spielstände', () => {
     const saved = serializeGame(s, actions)
     const loaded = deserializeGame(saved)
     expect(JSON.stringify(loaded.state)).toBe(JSON.stringify(s))
-    expect(loaded.state.clock.used).toBe(s.clock.used)
+    expect(loaded.state.clock.played).toBe(s.clock.played)
     expect(validateAction(loaded.state, { type: 'spin' })).toBeTruthy()
     const tampered = JSON.parse(saved)
     tampered.state.players[0].points = 99
     expect(() => deserializeGame(JSON.stringify(tampered))).toThrow(/verändert/)
   })
-  it('erkennt alte EUROPA-Spielstände', () => {
+  it('erkennt alte EUROPA-Spielstände und EUROLITY-Regelversion 1', () => {
     expect(() => deserializeGame(JSON.stringify({ format: 'EUROPA', version: 4 }))).toThrow(LegacySaveError)
+    expect(() => deserializeGame(JSON.stringify({ format: 'EUROLITY', rules: 1, actions: [] }))).toThrow(/gemeinsamen Straßen/)
   })
   it('getLegalActions liefert nur gültige Aktionen', () => {
     const s = until(applyAction(afterSetup(4, 5, 0), { type: 'ack' }), (x) => x.phase === 'actions')

@@ -10,7 +10,7 @@ EUROLITY ist eine statische Single-Page-App mit React 19, TypeScript und Vite. D
 | `src/core/balance.ts` | alle Spielwerte (Kosten, Erträge, Kompass, Zeit) |
 | `src/core/model.ts` | Typen (`GameState`, `GameAction`), Zufallsgenerator mit Seed, Farben |
 | `src/core/rules.ts` | `createGame`, `validateAction` (Grund auf Deutsch), `applyAction`, Einkommen, Netze, Wertung, Replay |
-| `src/core/clock.ts` | Zeitplan für höchstens 20 Minuten |
+| `src/core/clock.ts` | Stoppuhr-Format und Restzeit der laufenden Frage (30 s) |
 | `src/core/map.ts` | lädt `src/data/hexmap.json`; Hexgeometrie, Hauptstädte, Verbindungen, Flüsse |
 | `src/core/bots.ts` | Computer-Delegationen (`decide`) |
 | `src/content/` | Epochen als JSON und Prüfung `validateContent` |
@@ -28,11 +28,12 @@ EUROLITY ist eine statische Single-Page-App mit React 19, TypeScript und Vite. D
 2. `validateAction(state, action)` liefert `null` oder einen deutschen Grund. Die Oberfläche zeigt diesen Grund an deaktivierten Knöpfen an.
 3. `applyAction(state, action)` erzeugt einen neuen Zustand. Der alte Zustand wird nicht verändert.
 4. Jede Aktion trägt `ms`, die seit dem letzten Ereignis verbrauchte Zeit. So bleibt die Spieluhr deterministisch.
-5. `useGame` speichert jede Aktion in der Sitzung und sichert automatisch (`eurolity-autosave`).
+5. `useGame` speichert jede Aktion in der Sitzung und sichert automatisch (`eurolity-autosave-2`). Spielstände der Regelversion 1 (`eurolity-autosave`) werden nur noch zum Export angeboten.
 
-Zeitüberschreitungen sendet die Oberfläche als eigene Aktionen, damit die Engine keine Uhr braucht:
+Die Engine hat keine eigene Uhr. Zeitabhängiges sendet die Oberfläche als Aktionen:
+- `showQuestion`, sobald die Fragekarte gezogen und umgedreht ist; ab dann laufen die 30 s
 - `answer` mit Option −1, wenn die Fragezeit abläuft
-- `end` mit `timeout: true`, wenn die Zugzeit abläuft
+- `tick` alle 5 s, damit die Stoppuhr gesichert wird
 
 Zufall (Fragenreihenfolge, Kompass, Bot-Wissen) kommt nur aus dem Seed im Spielstand. Gleiche Aktionen ergeben deshalb immer denselben Verlauf.
 

@@ -19,7 +19,7 @@ export const tutorialSteps: Step[] = [
   { title: '2 · Starthauptstadt', text: 'Klicke eine hervorgehobene Hauptstadt an. Dort steht deine erste Siedlung – kostenlos.', done: (s, me) => !!s.players[me].start },
   {
     title: '3 · Geschichtsfrage',
-    text: 'Zu Beginn jedes Zuges beantworten alle dieselbe Frage. Eine richtige Antwort bringt +1 Diplomatie. In der Lernpartie gibt es kein Zeitlimit.',
+    text: 'Zu Beginn jedes Zuges beantworten alle dieselbe Frage. Eine richtige Antwort bringt +1 Diplomatie. In der Partie hast du 30 Sekunden ab dem Aufdecken der Karte, in der Lernpartie unbegrenzt Zeit.',
     done: (s) => s.log.some((e) => e.kind === 'question'),
   },
   { title: '4 · Europakompass', text: 'In deinem Zug drehst du den Europakompass. Große Felder sind wahrscheinlicher. Raub, Sabotage und Aussetzen sind selten.', done: (s, me) => s.log.some((e) => e.kind === 'spin' && e.p === me) },
@@ -27,15 +27,15 @@ export const tutorialSteps: Step[] = [
     title: '5 · Ressourcen',
     text: 'Unten siehst du Kapital, Industrie, Wissen und Diplomatie. Die kleinen Zahlen zeigen deine Einnahmen zu Beginn deines nächsten Zuges.',
   },
-  { title: '6 · Straße bauen', text: 'Klicke auf „Bauen“. Gültige Verbindungen leuchten. Klicke eine an und bestätige „Straße bauen“.', done: (s, me) => s.players[me].stats.roads > 0 },
-  { title: '7 · Siedlung gründen', text: 'Am Ende deiner Straße liegt eine freie Hauptstadt. Klicke sie an und gründe eine Siedlung. Jede Hauptstadt gehört genau einer Delegation.', done: (s, me) => settlementsOf(s, me).length > 1 },
+  { title: '6 · Straße bauen', text: 'Klicke auf „Bauen“. Gültige Verbindungen leuchten. Jede Straße gehört nur einer Delegation – eine fremde Straße kannst du weder bauen noch benutzen, dann brauchst du einen anderen Weg. Klicke eine freie Verbindung an und bestätige „Straße bauen“.', done: (s, me) => s.players[me].stats.roads > 0 },
+  { title: '7 · Siedlung gründen', text: 'Am Ende deiner Straße liegt eine freie Hauptstadt. Klicke sie an und gründe eine Siedlung. Jede Hauptstadt gehört genau einer Delegation; fremde Hauptstädte sind für dein Netz eine Sackgasse.', done: (s, me) => settlementsOf(s, me).length > 1 },
   { title: '8 · Handeln', text: 'Unter „Handeln“ tauschst du mit anderen Delegationen („Du gibst“ / „Du bekommst“) oder am Markt 4:1.', done: (s, me) => s.log.some((e) => (e.kind === 'market' && e.p === me) || (e.kind === 'offer' && e.from === me)) },
   {
     title: '9 · Investieren',
     text: 'Unter „Investieren“ siehst du die Sehenswürdigkeiten deiner Städte mit Kosten und Europapunkten (klein 2, bedeutend 4, Wahrzeichen 6). Größere brauchen ausgebaute Städte und Diplomatie.',
     done: (s, me) => s.players[me].landmarks.length > 0,
   },
-  { title: '10 · Zug beenden', text: 'Du kannst beliebig viele Aktionen machen. Wenn du fertig bist, klicke „Zug beenden“. Viel Erfolg!', done: (s, me) => s.log.some((e) => e.kind === 'end' && e.p === me) },
+  { title: '10 · Zug beenden', text: 'Du kannst beliebig viele Aktionen machen, ohne Zeitdruck – dein Zug endet nie von selbst. Wenn du fertig bist, klicke „Zug beenden“. Viel Erfolg!', done: (s, me) => s.log.some((e) => e.kind === 'end' && e.p === me) },
 ]
 
 export class Tutorial {

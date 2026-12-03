@@ -59,8 +59,8 @@ export const chapters: { title: string; body: ReactNode }[] = [
     title: 'Spieler und Spieldauer',
     body: (
       <p>
-        Es spielen 4 bis 6 Delegationen: du und 3 bis 5 Computer-Delegationen. Eine Partie dauert höchstens {B.time.limit / 60} Minuten. Die Zeit wird gespeichert; Neuladen setzt sie nicht zurück.
-        Ist die Zeit vorbei, endet der laufende Zug und die Partie wird gewertet.
+        Es spielen 4 bis 6 Delegationen: du und 3 bis 5 Computer-Delegationen. Es gibt kein Zeitlimit für die Partie. Eine Stoppuhr zeigt nur, wie lange ihr schon spielt; sie wird gespeichert und steht im Pausenmenü
+        still.
       </p>
     ),
   },
@@ -96,7 +96,7 @@ export const chapters: { title: string; body: ReactNode }[] = [
           <b>Europakompass</b> – einmal drehen, Effekt ausführen
         </li>
         <li>
-          <b>Freie Aktionen</b> – beliebig viele, begrenzt durch Ressourcen und Zeit
+          <b>Freie Aktionen</b> – beliebig viele, begrenzt nur durch deine Ressourcen; du beendest den Zug selbst
         </li>
         <li>
           <b>Zug beenden</b>
@@ -135,8 +135,8 @@ export const chapters: { title: string; body: ReactNode }[] = [
     title: 'Geschichtsfragen',
     body: (
       <p>
-        In jedem Zug beantworten alle Delegationen dieselbe Frage mit vier Antworten. Es gibt höchstens {B.question.maxSeconds} Sekunden; die Frage endet sofort, wenn alle geantwortet haben. Antworten bleiben bis
-        zur Auflösung verdeckt. Jede richtige Antwort bringt +{B.question.reward} Diplomatie. Liegt die Partie hinter dem Zeitplan, wird die Fragezeit kürzer (mindestens {B.question.minSeconds} Sekunden). Computer-Delegationen
+        In jedem Zug beantworten alle Delegationen dieselbe Frage mit vier Antworten. Es gibt immer {B.question.seconds} Sekunden; die Zeit beginnt erst, wenn die Fragekarte aufgedeckt ist. Die Frage endet sofort,
+        wenn alle geantwortet haben. Antworten bleiben bis zur Auflösung verdeckt. Jede richtige Antwort bringt +{B.question.reward} Diplomatie. Computer-Delegationen
         kennen je nach Schwierigkeit {Math.round(B.knowledge.einfach * 100)} / {Math.round(B.knowledge.normal * 100)} / {Math.round(B.knowledge.schwer * 100)} % der Antworten.
       </p>
     ),
@@ -173,8 +173,12 @@ export const chapters: { title: string; body: ReactNode }[] = [
     title: 'Straßen',
     body: (
       <p>
-        Eine Straße verbindet zwei Hauptstädte in einer Aktion. Sie muss an eine eigene Siedlung oder eigene Straße anschließen. Normale Verbindung: {cost(B.cost.road)}, aufwendige Verbindung oder Fähre:{' '}
-        {cost(B.cost.roadHard)}. Mehrere Delegationen dürfen dieselbe Verbindung ausbauen – niemand kann eingeschlossen werden.
+        Eine Straße verbindet zwei Hauptstädte in einer Aktion. Normale Verbindung: {cost(B.cost.road)}, aufwendige Verbindung oder Fähre: {cost(B.cost.roadHard)}.
+        <br />
+        <b>Jede Verbindung gehört höchstens einer Delegation.</b> Eine fremde Straße kannst du weder bauen noch benutzen. Deine neue Straße muss an dein Netz anschließen: an eine
+        eigene Siedlung oder an eine eigene Straße, die mit einer eigenen Siedlung verbunden ist. Eine fremd besetzte Hauptstadt ist für dich eine Sackgasse – du kommst nicht durch
+        sie hindurch. Verlierst du eine Siedlung, bleiben deine Straßen dein Eigentum; sind sie danach nicht mehr mit einer deiner Siedlungen verbunden, kannst du von dort aus
+        nicht weiterbauen. Sichere dir deshalb früh die Wege zu Hauptstädten, die du erreichen willst.
       </p>
     ),
   },
@@ -182,7 +186,7 @@ export const chapters: { title: string; body: ReactNode }[] = [
     title: 'Siedlungen und Ausbau',
     body: (
       <p>
-        Am Ende einer eigenen Straße darfst du in einer freien Hauptstadt eine Siedlung gründen: {cost(B.cost.settle)}. Jede Hauptstadt gehört genau einer Delegation. Ausbau zur Stadt (Stufe 2):{' '}
+        In einer freien Hauptstadt, die du über deine eigenen Straßen von einer deiner Siedlungen aus erreichst, darfst du eine Siedlung gründen: {cost(B.cost.settle)}. Jede Hauptstadt gehört genau einer Delegation. Ausbau zur Stadt (Stufe 2):{' '}
         {cost(B.cost.level2)}, zur Metropole (Stufe 3): {cost(B.cost.level3)}.
       </p>
     ),
@@ -248,8 +252,9 @@ export const chapters: { title: string; body: ReactNode }[] = [
     title: 'Zeit',
     body: (
       <p>
-        Die Partie dauert höchstens {B.time.limit / 60} Minuten. Zu Beginn jedes Zuges verteilt das Spiel die Restzeit neu: Fragen erhalten bis zu {B.question.maxSeconds} Sekunden, deine Aktionsphase {B.time.humanActionsMin} bis{' '}
-        {B.time.humanActionsMax} Sekunden. Läuft deine Zugzeit ab, endet dein Zug automatisch. Im Pausenmenü steht die Zeit still.
+        Es gibt kein Gesamtzeitlimit und keine Zugzeit: Du beendest deinen Zug selbst, Epochen und Auswertungen bestätigst du mit „Epoche beginnen“ und „Weiter“. Nur jede
+        Wissensfrage hat genau {B.question.seconds} Sekunden, gezählt ab dem Aufdecken der Karte. Die Stoppuhr oben zeigt die gespielte Zeit; im Pausenmenü und in einem
+        verborgenen Browser-Tab steht sie still.
       </p>
     ),
   },
@@ -257,7 +262,7 @@ export const chapters: { title: string; body: ReactNode }[] = [
     title: 'Spielende und Wertung',
     body: (
       <p>
-        Nach Runde {B.rounds} oder bei Ablauf der Zeit endet die Partie. Es zählen nur Europapunkte aus Sehenswürdigkeiten. Restliche Ressourcen zählen nicht – nutze sie rechtzeitig.
+        Nach Runde {B.rounds} endet die Partie. Es zählen nur Europapunkte aus Sehenswürdigkeiten. Restliche Ressourcen zählen nicht – nutze sie rechtzeitig.
       </p>
     ),
   },

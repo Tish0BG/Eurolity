@@ -89,13 +89,17 @@ export function TargetCard({ g, target, onClose, onInvest }: { g: Game; target: 
   const myTurn = s.phase === 'actions' && s.active === me && !s.offer
   if (target.kind === 'link') {
     const l = linkById.get(target.id)!
-    const owners = s.roads[l.id] ?? []
+    const owner = s.roads[l.id]
     return (
       <Panel title={`${cityName(l.a)} – ${cityName(l.b)}`} onClose={onClose}>
         <p className="muted">
           {l.ferry ? 'Fährverbindung' : l.kind === 'hard' ? 'Aufwendige Verbindung (Gebirge oder Meer)' : 'Normale Verbindung'} · {l.path.length - 1} Felder
         </p>
-        {owners.length > 0 && <p>Straßen von: {owners.map((o) => (o === me ? 'dir' : s.players[o].name)).join(', ')}</p>}
+        {owner !== undefined && (
+          <p className="road-owner" style={{ ['--c' as string]: colorHex[s.players[owner].color] }}>
+            <Avatar i={s.players[owner].avatar} color={colorHex[s.players[owner].color]} size={26} /> {owner === me ? 'Diese Straße gehört dir.' : `Diese Straße gehört ${s.players[owner].name}.`}
+          </p>
+        )}
         {myTurn && (
           <Option
             g={g}
@@ -137,7 +141,7 @@ export function TargetCard({ g, target, onClose, onInvest }: { g: Game; target: 
       </p>
       <p className="muted small">Verbunden mit: {linksOf(c.id).map((l) => cityName(otherEnd(l, c.id))).join(', ')}</p>
       {myTurn &&
-        !(s.roads && linksOf(c.id).some((l) => s.roads[l.id]?.includes(me))) &&
+        !(s.roads && linksOf(c.id).some((l) => s.roads[l.id] === me)) &&
         linksOf(c.id)
           .filter((l) => !g.check({ type: 'road', link: l.id }))
           .map((l) => (

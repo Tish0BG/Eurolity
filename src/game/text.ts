@@ -91,9 +91,7 @@ export function describe(s: GameState, e: LogEntry, me: number): Message | null 
     case 'market':
       return { text: `${who(s, e.p, me, 'tauschst', 'tauscht')} am Markt ${e.amount} ${resName[e.give]} gegen 1 ${resName[e.get]}.`, tone: 'trade', mine: e.p === me }
     case 'end':
-      return e.timeout && e.p === me ? { text: 'Deine Zugzeit ist abgelaufen.', tone: 'bad', mine: true } : null
-    case 'timeUp':
-      return { text: 'Die 20 Minuten sind vorbei. Die Partie wird gewertet.', tone: 'bad' }
+      return null
     case 'gameEnd':
       return { text: 'Die Partie ist beendet.', tone: 'info' }
   }

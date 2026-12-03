@@ -609,8 +609,8 @@ legend,
   font-variant-numeric: tabular-nums;
   font-size: 1.1rem;
 }
-.tb-time.low b {
-  color: #ffb4a8;
+.tb-time.paused b {
+  opacity: 0.55;
 }
 .menu-btn {
   margin-left: auto;
@@ -993,40 +993,6 @@ legend,
   display: flex;
   gap: 0.2rem;
 }
-.action-timer {
-  position: absolute;
-  right: 1rem;
-  top: -64px;
-  width: 58px;
-  height: 58px;
-  border-radius: 50%;
-  display: grid;
-  place-content: center;
-  text-align: center;
-  line-height: 1;
-  background: conic-gradient(var(--green) calc(var(--p) * 360deg), #e2ddd0 0);
-  box-shadow: var(--shadow);
-}
-.action-timer::before {
-  content: '';
-  position: absolute;
-  inset: 5px;
-  background: var(--paper);
-  border-radius: 50%;
-}
-.action-timer > * {
-  position: relative;
-}
-.action-timer b {
-  font-size: 1.15rem;
-}
-.action-timer small {
-  font-size: 0.55rem;
-}
-.action-timer.low {
-  background: conic-gradient(#b4675a calc(var(--p) * 360deg), #e2ddd0 0);
-}
-
 /* Seitenfenster */
 .panel {
   position: absolute;
@@ -1649,4 +1615,42 @@ button.answer:hover:not(:disabled) {
 .reduce *::before {
   animation-duration: 0.01ms !important;
   transition-duration: 0.01ms !important;
+}
+
+/* Fragekarte: ziehen und umdrehen; die Antwortzeit startet erst danach */
+.question.drawing {
+  animation: card-draw 1.1s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+.question.drawing .answers,
+.question.drawing .question-text {
+  visibility: hidden;
+}
+.question.revealed .question-text,
+.question.revealed .answers {
+  animation: card-face 0.35s ease-out both;
+}
+@keyframes card-draw {
+  0% {
+    transform: translateY(-40px) rotateY(180deg) scale(0.9);
+    opacity: 0;
+  }
+  45% {
+    opacity: 1;
+  }
+  100% {
+    transform: none;
+  }
+}
+@keyframes card-face {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .question.drawing,
+  .question.revealed .question-text,
+  .question.revealed .answers {
+    animation: none;
+  }
 }

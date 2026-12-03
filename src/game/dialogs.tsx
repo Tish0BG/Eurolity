@@ -79,27 +79,29 @@ export function QuestionDialog({ g }: { g: Game }) {
   const mine = qs.answers[me]
   const [chosen, setChosen] = useState<number | null>(null)
   const timed = s.config.timed !== false && !s.config.tutorial
-  const used = s.clock.question + g.elapsed() / 1000
-  const left = Math.max(0, s.clock.questionLimit - used)
+  // Die Antwortzeit läuft erst, wenn die Karte aufgedeckt ist (Aktion showQuestion).
+  const revealed = qs.shown
+  const used = revealed ? s.clock.question + g.elapsed() / 1000 : 0
+  const left = Math.max(0, qs.limit - used)
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const n = Number(e.key)
-      if (mine === null && n >= 1 && n <= 4) answer(n - 1)
+      if (revealed && mine === null && n >= 1 && n <= 4) answer(n - 1)
     }
     addEventListener('keydown', onKey)
     return () => removeEventListener('keydown', onKey)
   })
   function answer(i: number) {
-    if (mine !== null) return
+    if (mine !== null || !revealed) return
     setChosen(i)
     play('click')
     g.act({ type: 'answer', player: me, option: i })
   }
-  const shownBot = (p: number) => s.players[p].bot && used * 1000 >= qs.botDelay[p]
-  const pct = timed ? left / s.clock.questionLimit : 1
+  const shownBot = (p: number) => s.players[p].bot && revealed && used * 1000 >= qs.botDelay[p]
+  const pct = timed ? left / qs.limit : 1
   return (
     <Dialog wide label="Geschichtsfrage">
-      <div className="question">
+      <div className={'question' + (revealed ? ' revealed' : ' drawing')}>
         <header className="question-head">
           <span className="kicker">
             Geschichtsfrage · {epochs[qs.epoch].title}
@@ -114,7 +116,7 @@ export function QuestionDialog({ g }: { g: Game }) {
         <h2 className="question-text">{q.question}</h2>
         <div className="answers">
           {q.answers.map((a, i) => (
-            <button key={i} className={'answer' + ((mine ?? chosen) === i ? ' chosen' : '')} disabled={mine !== null} onClick={() => answer(i)}>
+            <button key={i} className={'answer' + ((mine ?? chosen) === i ? ' chosen' : '')} disabled={mine !== null || !revealed} onClick={() => answer(i)}>
               <span className="key">{i + 1}</span>
               {a}
             </button>

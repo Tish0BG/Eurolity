@@ -417,10 +417,11 @@ export function createWorld(
   function rebuildRoads(s: GameState) {
     const sig = JSON.stringify(s.roads)
     if (sig === roadSig) return
-    const before = roadSig ? (JSON.parse(roadSig) as Record<string, number[]>) : {}
+    const before = roadSig ? (JSON.parse(roadSig) as Record<string, number>) : {}
     roadSig = sig
-    for (const [id, owners] of Object.entries(s.roads)) {
-      const key = id + ':' + owners.join(',')
+    for (const [id, owner] of Object.entries(s.roads)) {
+      const owners = [owner]
+      const key = id + ':' + owner
       if (roadNodes.has(key)) continue
       // alte Fassung dieser Verbindung entfernen
       for (const [k, g] of roadNodes)
@@ -460,7 +461,7 @@ export function createWorld(
       })
       roadLayer.add(g)
       roadNodes.set(key, g)
-      if (before[id]?.length !== owners.length) grow(g)
+      if (before[id] !== owner) grow(g)
     }
   }
   function offsetLine(pts: T.Vector3[], off: number, lift: number) {

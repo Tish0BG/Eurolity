@@ -71,14 +71,14 @@ export function MainMenu({ go, error }: { go: (t: MenuTarget) => void; error?: s
         {legacy.length > 0 && (
           <div className="legacy">
             <p>
-              Im Browser liegen {legacy.length} Spielstände des früheren Spiels EUROPA. EUROLITY kann sie nicht fortsetzen.
+              Im Browser {legacy.length === 1 ? 'liegt 1 alter Spielstand' : `liegen ${legacy.length} alte Spielstände`} (früheres Spiel EUROPA oder EUROLITY mit alten Regeln). Diese Version kann sie nicht fortsetzen.
             </p>
             <button className="btn small" onClick={exportLegacy}>
               Alte Spielstände exportieren
             </button>
           </div>
         )}
-        <p className="menu-foot">Version 1.0.0-beta.1 · Historische Inhalte sind vorläufige Testinhalte</p>
+        <p className="menu-foot">Version 2.0.0-beta.1 · Regelversion 2 · Historische Inhalte sind vorläufige Testinhalte</p>
       </main>
     </div>
   )
@@ -164,7 +164,7 @@ export function SetupScreen({ onBack, onStart }: { onBack: () => void; onStart: 
           </div>
         </fieldset>
         <p className="muted">
-          {BALANCE.rounds} Runden, höchstens {BALANCE.time.limit / 60} Minuten. Mitspieler: {personalities.slice(0, x.players - 1).join(', ')}.
+          {BALANCE.rounds} Runden ohne Zeitlimit, 30 Sekunden je Frage. Mitspieler: {personalities.slice(0, x.players - 1).join(', ')}.
         </p>
         <button className="btn primary big" onClick={start}>
           Partie starten

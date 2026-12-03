@@ -5,7 +5,7 @@ EUROLITY ist ein deutschsprachiges digitales Brettspiel für den Browser. Du spi
 - Beantworte in jedem Zug eine Geschichtsfrage.
 - Fördere Sehenswürdigkeiten, die einzige Quelle von Europapunkten.
 
-Eine Partie hat 5 Runden, eine je Epoche, und dauert höchstens 20 Minuten.
+Eine Partie hat 5 Runden, eine je Epoche. Es gibt kein Zeitlimit; nur jede Geschichtsfrage hat 30 Sekunden. Jede Straße gehört genau einer Delegation.
 
 Das Spiel läuft vollständig im Browser. Es braucht keinen Server, kein Konto und keine kostenpflichtigen Dienste.
 
@@ -30,7 +30,7 @@ Die im Terminal angezeigte Adresse im Browser öffnen. **Spielen** führt zur Sp
 | `npm run test:e2e` | Browser-Tests (Playwright); startet Entwicklungs- und Vorschauserver selbst |
 | `npm run simulate -- --games 1200` | Bot-Simulation, siehe `scripts/simulate.ts` |
 | `BILDER=1 npx playwright test screenshots` | Bildschirmfotos nach `docs/bilder-eurolity/` |
-| `DAUER=6 npx playwright test -g "Gemessene"` | Echtzeitmessung einer Partie mit 6 Delegationen (bis zu 20 Minuten) |
+| `DAUER=6 npx playwright test -g "Gemessene"` | Echtzeitmessung einer Partie mit 6 Delegationen (etwa 15–25 Minuten) |
 
 Die Browser-Tests verwenden standardmäßig das installierte Google Chrome. Mit `EUROLITY_BROWSER=chromium` nutzen sie das von Playwright geladene Chromium.
 
@@ -53,7 +53,7 @@ Nach dem ersten Besuch funktioniert das Spiel auch offline.
 
 ## Dokumentation
 
-- [GAME_DESIGN.md](GAME_DESIGN.md): Regeln, Zahlen und Zeitmodell
+- [GAME_DESIGN.md](GAME_DESIGN.md): Regeln (Version 2), Zahlen und Zeit
 - [ARCHITECTURE.md](ARCHITECTURE.md): Programmaufbau
 - [MAP_SOURCES.md](MAP_SOURCES.md): Herkunft und Vereinfachungen der Karte
 - [HISTORICAL_SOURCES.md](HISTORICAL_SOURCES.md): Quellen zu Fragen und Sehenswürdigkeiten

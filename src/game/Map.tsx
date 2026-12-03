@@ -193,14 +193,12 @@ function Board2D({ s, view, onPick }: MapProps) {
         <g>{land}</g>
         <g>{river}</g>
         {links.map((l) => {
-          const owners = s.roads[l.id] ?? []
+          const owner = s.roads[l.id]
           return (
             <g key={l.id} className={'b2-link' + (view.links.has(l.id) ? ' target' : '')} onClick={() => onPick('link', l.id)} data-link={l.id}>
               <polyline points={linkPath(l.id)} className="b2-hit" />
               <polyline points={linkPath(l.id)} className={'b2-way' + (l.ferry ? ' ferry' : '') + (l.kind === 'hard' ? ' hard' : '')} />
-              {owners.map((o, i) => (
-                <polyline key={o} points={linkPath(l.id)} className="b2-road" style={{ stroke: colorHex[s.players[o].color], transform: `translate(${(i - (owners.length - 1) / 2) * 0.3}px, ${(i - (owners.length - 1) / 2) * 0.3}px)` }} />
-              ))}
+              {owner !== undefined && <polyline points={linkPath(l.id)} className="b2-road" style={{ stroke: colorHex[s.players[owner].color] }} />}
             </g>
           )
         })}

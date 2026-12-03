@@ -273,7 +273,6 @@ export function GameScreen({ session, prefs, setPrefs, onExit, onNewGame, onRule
             <BookOpen size={20} />
           </button>
         </div>
-        {myTurn && <ActionTimer g={g} />}
       </footer>
       {modal}
       {menu && (

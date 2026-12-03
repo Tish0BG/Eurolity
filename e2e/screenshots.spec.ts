@@ -46,7 +46,7 @@ async function toMyActions(page: Page) {
         if ((await b.count()) && (await b.first().isVisible()) && (await b.first().isEnabled())) await b.first().click().catch(() => undefined)
       }
       if (await page.getByRole('dialog', { name: 'Freie Wahl' }).isVisible().catch(() => false)) await page.getByRole('dialog').getByRole('button').first().click()
-      if (await page.locator('.question .answer:not([disabled])').first().isVisible().catch(() => false)) await page.keyboard.press('3')
+      if (await page.locator('.question button.answer:not([disabled])').first().isVisible().catch(() => false)) await page.keyboard.press('3')
     }
   )
 }
@@ -84,7 +84,7 @@ for (const size of sizes) {
           const b = page.getByRole('button', { name, exact: true })
           if (await b.isVisible().catch(() => false)) await b.click().catch(() => undefined)
         }
-        if (await page.locator('.question .answer:not([disabled])').first().isVisible().catch(() => false)) await page.keyboard.press('2')
+        if (await page.locator('.question button.answer:not([disabled])').first().isVisible().catch(() => false)) await page.keyboard.press('2')
       }
     )
     await shot(page, size.name, '07-kompass')
@@ -147,7 +147,7 @@ test('Bildschirmfotos Regelheft, Archiv, 2D-Karte und Spielende', async ({ page 
         if ((await b.count()) && (await b.first().isVisible()) && (await b.first().isEnabled()) && !(name === 'Zug beenden' && (await page.locator('.dialog-layer').isVisible()))) await b.first().click().catch(() => undefined)
       }
       if (await page.getByRole('dialog', { name: 'Freie Wahl' }).isVisible().catch(() => false)) await page.getByRole('dialog').getByRole('button').first().click()
-      if (await page.locator('.question .answer:not([disabled])').first().isVisible().catch(() => false)) await page.keyboard.press('3')
+      if (await page.locator('.question button.answer:not([disabled])').first().isVisible().catch(() => false)) await page.keyboard.press('3')
     },
     200000
   )
