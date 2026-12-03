@@ -1,0 +1,213 @@
+/** Spielfeld: 3D-Hexkarte oder 2D-Ersatzkarte aus denselben Daten. */
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { Compass as CompassIcon, Eye, Map as MapIcon, Minus, Plus, RotateCcw, RotateCw } from 'lucide-react'
+import { capitals, capitalById, hexCenter, links, rivers, tiles, type Terrain } from '../core/map'
+import { colorHex, colorSymbol, type GameState } from '../core/model'
+import { landmarksIn } from '../data/landmarks'
+import type { World, WorldView, CameraMode } from '../rendering/hexWorld'
+
+export interface MapProps {
+  s: GameState
+  view: WorldView
+  onPick: (kind: 'city' | 'link', id: string) => void
+  graphics: 'low' | 'medium' | 'high' | '2d'
+  reduceMotion: boolean
+  /** Stadt, auf die die Kamera fahren soll (mit Zähler, damit Wiederholungen wirken) */
+  focus: { city: string; n: number } | null
+  effects: { city: string; kind: 'build' | 'shake' | 'glow'; n: number }[]
+  onFallback: () => void
+}
+
+export function GameMap(props: MapProps) {
+  return props.graphics === '2d' ? <Board2D {...props} /> : <World3D {...props} />
+}
+
+function World3D({ s, view, onPick, graphics, reduceMotion, focus, effects, onFallback }: MapProps) {
+  const host = useRef<HTMLDivElement>(null)
+  const world = useRef<World | null>(null)
+  const pickRef = useRef(onPick)
+  pickRef.current = onPick
+  const [mode, setMode] = useState<CameraMode>('perspective')
+  const [failed, setFailed] = useState(false)
+  useEffect(() => {
+    let w: World | null = null
+    let cancelled = false
+    import('../rendering/hexWorld')
+      .then(({ createWorld }) => {
+        if (cancelled || !host.current) return
+        try {
+          w = createWorld(host.current, {
+            onPick: (k, id) => pickRef.current(k, id),
+            quality: graphics === '2d' ? 'low' : graphics,
+            reducedMotion: reduceMotion,
+            onLost: () => setFailed(true),
+          })
+          world.current = w
+          w.update(s, view)
+        } catch {
+          setFailed(true)
+        }
+      })
+      .catch(() => setFailed(true))
+    return () => {
+      cancelled = true
+      w?.dispose()
+      world.current = null
+    }
+    // Szene nur bei Grafikwechsel neu aufbauen
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [graphics, reduceMotion])
+  useEffect(() => {
+    world.current?.update(s, view)
+  }, [s, view])
+  useEffect(() => {
+    if (focus) world.current?.focus(focus.city)
+  }, [focus])
+  const seen = useRef(0)
+  useEffect(() => {
+    for (const e of effects) if (e.n > seen.current) world.current?.effect(e.city, e.kind)
+    seen.current = Math.max(seen.current, ...effects.map((e) => e.n), 0)
+  }, [effects])
+  if (failed)
+    return (
+      <div className="map-failed">
+        <p>Die 3D-Darstellung ist auf diesem Gerät nicht verfügbar.</p>
+        <button className="btn primary" onClick={onFallback}>
+          2D-Karte verwenden
+        </button>
+      </div>
+    )
+  return (
+    <div className="world" ref={host} data-testid="world">
+      <div className="camera-bar" role="toolbar" aria-label="Kamera">
+        <button title="Hineinzoomen" aria-label="Hineinzoomen" onClick={() => world.current?.zoom(0.7)}>
+          <Plus size={18} />
+        </button>
+        <button title="Herauszoomen" aria-label="Herauszoomen" onClick={() => world.current?.zoom(1.4)}>
+          <Minus size={18} />
+        </button>
+        <button title="Nach links drehen" aria-label="Nach links drehen" disabled={mode === 'top'} onClick={() => world.current?.rotate(-Math.PI / 6)}>
+          <RotateCcw size={18} />
+        </button>
+        <button title="Nach rechts drehen" aria-label="Nach rechts drehen" disabled={mode === 'top'} onClick={() => world.current?.rotate(Math.PI / 6)}>
+          <RotateCw size={18} />
+        </button>
+        <button
+          title="Übersicht"
+          aria-label="Übersicht"
+          onClick={() => {
+            setMode('perspective')
+            world.current?.overview()
+          }}
+        >
+          <Eye size={18} />
+        </button>
+        <button
+          title={mode === 'top' ? '3D-Ansicht' : 'Draufsicht (Karte)'}
+          aria-label={mode === 'top' ? '3D-Ansicht' : 'Draufsicht'}
+          className={mode === 'top' ? 'on' : ''}
+          onClick={() => {
+            const m = mode === 'top' ? 'perspective' : 'top'
+            setMode(m)
+            world.current?.setMode(m)
+          }}
+        >
+          {mode === 'top' ? <CompassIcon size={18} /> : <MapIcon size={18} />}
+        </button>
+      </div>
+    </div>
+  )
+}
+
+// ------------------------------------------------------------------ 2D-Karte
+const FILL: Record<Terrain, string> = {
+  sea: '#a9c7d6',
+  coast: '#d8d1ad',
+  plain: '#c3d39c',
+  forest: '#8fa784',
+  hill: '#b4bf8e',
+  mountain: '#b2b4ae',
+}
+const hexPath = (() => {
+  const pts = Array.from({ length: 6 }, (_, i) => {
+    const a = (Math.PI / 3) * i - Math.PI / 2
+    return `${(0.99 * Math.cos(a)).toFixed(3)},${(0.99 * Math.sin(a)).toFixed(3)}`
+  })
+  return 'M' + pts.join('L') + 'Z'
+})()
+
+function Board2D({ s, view, onPick }: MapProps) {
+  const [zoom, setZoom] = useState(1)
+  const land = useMemo(
+    () =>
+      tiles.map((t) => {
+        const [x, y] = hexCenter(t.q, t.r)
+        return <path key={t.id} d={hexPath} transform={`translate(${x.toFixed(2)},${y.toFixed(2)})`} fill={FILL[t.terrain]} />
+      }),
+    []
+  )
+  const river = useMemo(() => rivers.map((r) => <polyline key={r.name} points={r.points.map((p) => p.join(',')).join(' ')} className="b2-river" />), [])
+  const linkPath = (id: string) => {
+    const l = links.find((x) => x.id === id)!
+    return l.path.map(([q, r]) => hexCenter(q, r).map((v) => v.toFixed(2)).join(',')).join(' ')
+  }
+  const w = 42 * 1.75
+  return (
+    <div className="board2d" data-testid="board2d">
+      <svg viewBox={`${-w / zoom} ${-w / zoom / 1.3} ${(2 * w) / zoom} ${(2 * w) / zoom / 1.3}`} role="img" aria-label="Karte Europas">
+        <g>{land}</g>
+        <g>{river}</g>
+        {links.map((l) => {
+          const owners = s.roads[l.id] ?? []
+          return (
+            <g key={l.id} className={'b2-link' + (view.links.has(l.id) ? ' target' : '')} onClick={() => onPick('link', l.id)} data-link={l.id}>
+              <polyline points={linkPath(l.id)} className="b2-hit" />
+              <polyline points={linkPath(l.id)} className={'b2-way' + (l.ferry ? ' ferry' : '') + (l.kind === 'hard' ? ' hard' : '')} />
+              {owners.map((o, i) => (
+                <polyline key={o} points={linkPath(l.id)} className="b2-road" style={{ stroke: colorHex[s.players[o].color], transform: `translate(${(i - (owners.length - 1) / 2) * 0.3}px, ${(i - (owners.length - 1) / 2) * 0.3}px)` }} />
+              ))}
+            </g>
+          )
+        })}
+        {capitals.map((c) => {
+          const [x, y] = hexCenter(c.q, c.r)
+          const st = s.settlements[c.id]
+          const built = landmarksIn(c.id).filter((l) => s.landmarks[l.id] !== undefined).length
+          return (
+            <g
+              key={c.id}
+              transform={`translate(${x},${y})`}
+              className={'b2-city' + (view.cities.has(c.id) ? ' target' : '') + (view.selected === c.id ? ' selected' : '')}
+              onClick={() => onPick('city', c.id)}
+              data-city={c.id}
+            >
+              <circle r={1.4} className="b2-ring" />
+              <circle r={st ? 0.55 + st.level * 0.2 : 0.45} fill={st ? colorHex[s.players[st.owner].color] : '#f4f0e5'} stroke="#182c42" strokeWidth={0.12} />
+              {st && (
+                <text y={0.35} textAnchor="middle" fontSize={0.9} fill="#fff">
+                  {colorSymbol[s.players[st.owner].color]}
+                </text>
+              )}
+              {built > 0 && (
+                <text x={1} y={-0.6} fontSize={0.9} fill="#C6A15B">
+                  {'★'.repeat(built)}
+                </text>
+              )}
+              <text y={-1.3} textAnchor="middle" className="b2-label">
+                {capitalById.get(c.id)!.name}
+              </text>
+            </g>
+          )
+        })}
+      </svg>
+      <div className="camera-bar">
+        <button aria-label="Hineinzoomen" title="Hineinzoomen" onClick={() => setZoom((z) => Math.min(3, z * 1.3))}>
+          <Plus size={18} />
+        </button>
+        <button aria-label="Herauszoomen" title="Herauszoomen" onClick={() => setZoom((z) => Math.max(1, z / 1.3))}>
+          <Minus size={18} />
+        </button>
+      </div>
+    </div>
+  )
+}

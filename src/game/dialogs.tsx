@@ -1,0 +1,468 @@
+/** Zentrale Ereignisfenster: Epoche, Frage, Auswertung, Kompass, Effekte, Handelsangebote. */
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { BALANCE, RES, resName, sectorName, sectorText, stock, type Res, type SectorId, type Stock } from '../core/balance'
+import { epochs, isTestContent, type QuizQuestion } from '../content'
+import { colorHex, type GameState } from '../core/model'
+import { robTargets, sabotageTargets, repairPayment, total } from '../core/rules'
+import { Avatar, ColorMark, ResAmount, ResIcon } from '../ui/brand'
+import { CompassDial, CompassLegend } from './Compass'
+import { amount, cityName } from './text'
+import type { Game } from './useGame'
+import { play } from '../ui/settings'
+
+export function Dialog({ title, children, wide, tone, label }: { title?: ReactNode; children: ReactNode; wide?: boolean; tone?: string; label?: string }) {
+  return (
+    <div className="dialog-layer">
+      <section className={'dialog' + (wide ? ' wide' : '') + (tone ? ' ' + tone : '')} role="dialog" aria-modal="true" aria-label={label ?? (typeof title === 'string' ? title : undefined)}>
+        {title && <h2>{title}</h2>}
+        {children}
+      </section>
+    </div>
+  )
+}
+
+export const questionById = (id: string): QuizQuestion | undefined => {
+  for (const e of epochs) {
+    const q = e.questions.find((x) => x.id === id)
+    if (q) return q
+  }
+  return undefined
+}
+export const archiveEntry = (id: string | null) => {
+  if (!id) return undefined
+  for (const e of epochs) {
+    const a = e.archive.find((x) => x.id === id)
+    if (a) return a
+  }
+  return undefined
+}
+
+/** Laufende Zeit, die alle 250 ms neu gezeichnet wird. */
+export function useTicker(ms = 250) {
+  const [, set] = useState(0)
+  useEffect(() => {
+    const t = setInterval(() => set((x) => x + 1), ms)
+    return () => clearInterval(t)
+  }, [ms])
+}
+
+// ------------------------------------------------------------------ Epoche
+export function EpochIntro({ g }: { g: Game }) {
+  const e = epochs[g.s.round - 1]
+  return (
+    <Dialog wide label={'Epoche ' + g.s.round}>
+      <div className="epoch-intro">
+        <img src={e.illustration} alt="" className="epoch-art" />
+        <div>
+          <p className="kicker">
+            Runde {g.s.round} von {BALANCE.rounds} · {e.period.label}
+            {isTestContent(e) && <span className="badge test">Testinhalt</span>}
+          </p>
+          <h2>{e.title}</h2>
+          <p>{e.intro}</p>
+          <p className="muted">Neue Sehenswürdigkeiten werden freigeschaltet, wenn ihr Fertigstellungsjahr in dieser Epoche erreicht ist.</p>
+          <button className="btn primary" autoFocus onClick={() => g.act({ type: 'ack' })}>
+            Epoche beginnen
+          </button>
+        </div>
+      </div>
+    </Dialog>
+  )
+}
+
+// ------------------------------------------------------------------ Frage
+export function QuestionDialog({ g }: { g: Game }) {
+  useTicker(200)
+  const { s, me } = g
+  const qs = s.question!
+  const q = questionById(qs.id)!
+  const mine = qs.answers[me]
+  const [chosen, setChosen] = useState<number | null>(null)
+  const timed = s.config.timed !== false && !s.config.tutorial
+  const used = s.clock.question + g.elapsed() / 1000
+  const left = Math.max(0, s.clock.questionLimit - used)
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const n = Number(e.key)
+      if (mine === null && n >= 1 && n <= 4) answer(n - 1)
+    }
+    addEventListener('keydown', onKey)
+    return () => removeEventListener('keydown', onKey)
+  })
+  function answer(i: number) {
+    if (mine !== null) return
+    setChosen(i)
+    play('click')
+    g.act({ type: 'answer', player: me, option: i })
+  }
+  const shownBot = (p: number) => s.players[p].bot && used * 1000 >= qs.botDelay[p]
+  const pct = timed ? left / s.clock.questionLimit : 1
+  return (
+    <Dialog wide label="Geschichtsfrage">
+      <div className="question">
+        <header className="question-head">
+          <span className="kicker">
+            Geschichtsfrage · {epochs[qs.epoch].title}
+            {q.status !== 'final' && <span className="badge test">Testfrage</span>}
+          </span>
+          {timed && (
+            <span className={'countdown' + (left < 8 ? ' low' : '')} style={{ ['--p' as string]: pct }} aria-label={`Noch ${Math.ceil(left)} Sekunden`}>
+              <b>{Math.ceil(left)}</b>
+            </span>
+          )}
+        </header>
+        <h2 className="question-text">{q.question}</h2>
+        <div className="answers">
+          {q.answers.map((a, i) => (
+            <button key={i} className={'answer' + ((mine ?? chosen) === i ? ' chosen' : '')} disabled={mine !== null} onClick={() => answer(i)}>
+              <span className="key">{i + 1}</span>
+              {a}
+            </button>
+          ))}
+        </div>
+        <footer className="answered">
+          {s.players.map((p, i) => {
+            const done = i === me ? mine !== null : p.bot ? shownBot(i) : qs.answers[i] !== null
+            return (
+              <span key={i} className={'who' + (done ? ' done' : '')}>
+                <Avatar i={p.avatar} color={colorHex[p.color]} size={26} />
+                {i === me ? 'Du' : p.name}
+                <small>{done ? 'hat geantwortet' : 'überlegt …'}</small>
+              </span>
+            )
+          })}
+        </footer>
+        <p className="muted small">
+          Richtige Antwort: +{BALANCE.question.reward} Diplomatie. Antworten bleiben bis zur Auflösung verdeckt. Tasten 1–4 wählen.
+        </p>
+      </div>
+    </Dialog>
+  )
+}
+
+export function QuestionResult({ g }: { g: Game }) {
+  const { s, me } = g
+  const qs = s.question!
+  const q = questionById(qs.id)!
+  const entry = archiveEntry(q.archiveEntryId)
+  const mine = qs.answers[me]
+  useEffect(() => {
+    play(mine === qs.correct ? 'right' : 'wrong')
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+  return (
+    <Dialog wide label="Auflösung">
+      <div className="question result">
+        <span className="kicker">Auflösung</span>
+        <h2 className="question-text">{q.question}</h2>
+        <div className="answers">
+          {q.answers.map((a, i) => (
+            <div key={i} className={'answer' + (i === qs.correct ? ' right' : mine === i ? ' wrong' : '')}>
+              <span className="key">{i + 1}</span>
+              {a}
+              <span className="pickers">
+                {s.players.map((p, k) =>
+                  qs.answers[k] === i ? <ColorMark key={k} c={p.color} size={18} /> : null
+                )}
+              </span>
+            </div>
+          ))}
+        </div>
+        <p className={'verdict ' + (mine === qs.correct ? 'good' : 'bad')}>
+          {mine === qs.correct ? `Richtig! Du erhältst +${BALANCE.question.reward} Diplomatie.` : mine === -1 ? 'Keine Antwort in der Zeit.' : 'Leider falsch.'}
+        </p>
+        <p>{q.explanation}</p>
+        {entry && <p className="muted small">Archiv: {entry.title}</p>}
+        <p className="muted small">
+          Richtig: {s.players.map((p, i) => (qs.answers[i] === qs.correct ? (i === me ? 'Du' : p.name) : null)).filter(Boolean).join(', ') || 'niemand'}
+        </p>
+        <button className="btn primary" autoFocus onClick={() => g.act({ type: 'ack' })}>
+          Weiter
+        </button>
+      </div>
+    </Dialog>
+  )
+}
+
+// ------------------------------------------------------------------ Kompass
+export function lastSpin(s: GameState) {
+  for (let i = s.log.length - 1; i >= 0; i--) {
+    const e = s.log[i]
+    if (e.kind === 'spin') return { e, i }
+    if (e.kind === 'turn') return null
+  }
+  return null
+}
+export function CompassDialog({ g, shownSpin, onDone, reduce }: { g: Game; shownSpin: number; onDone: (i: number) => void; reduce: boolean }) {
+  const { s, me } = g
+  const spin = lastSpin(s)
+  const spinning = spin && spin.i > shownSpin
+  const [revealed, setRevealed] = useState(false)
+  useEffect(() => {
+    if (!spinning) return
+    play('spin')
+    const t = setTimeout(() => setRevealed(true), reduce ? 50 : 2500)
+    return () => clearTimeout(t)
+  }, [spinning, reduce])
+  const sector = spin?.e.kind === 'spin' ? spin.e.sector : null
+  return (
+    <Dialog label="Europakompass">
+      <div className="compass-dialog">
+        <span className="kicker">Europakompass</span>
+        <CompassDial result={spin && spin.e.kind === 'spin' ? { sector: spin.e.sector, angle: spin.e.angle } : null} spinKey={spin?.i ?? 0} reduce={reduce} />
+        {!spinning && s.phase === 'compass' && s.active === me && (
+          <>
+            <p>Drehe den Kompass. Die Feldgrößen zeigen die Wahrscheinlichkeiten.</p>
+            <button className="btn primary big" autoFocus onClick={() => g.act({ type: 'spin' })}>
+              Kompass drehen
+            </button>
+          </>
+        )}
+        {spinning && !revealed && <p className="muted">Der Kompass dreht sich …</p>}
+        {spinning && revealed && sector && (
+          <>
+            <h3 className="sector-result">{sectorName[sector]}</h3>
+            <p>{effectText(s, sector)}</p>
+            <button className="btn primary" autoFocus onClick={() => onDone(spin!.i)}>
+              {s.phase === 'effect' ? 'Effekt ausführen' : 'Weiter'}
+            </button>
+          </>
+        )}
+        <details className="legend">
+          <summary>Alle Felder</summary>
+          <CompassLegend />
+        </details>
+      </div>
+    </Dialog>
+  )
+}
+function effectText(s: GameState, sector: SectorId) {
+  const last = s.log[s.log.length - 1]
+  if (last?.kind === 'noTarget') return 'Es gibt kein gültiges Ziel. Der Effekt entfällt.'
+  if (sector === 'aussetzen') return 'Deine Aktionsphase entfällt in diesem Zug.'
+  return sectorText[sector] + '.'
+}
+
+// ------------------------------------------------------------------ Effekte
+export function EffectDialog({ g, pickCity, onPickCity }: { g: Game; pickCity: string | null; onPickCity: (c: string | null) => void }) {
+  const { s, me } = g
+  const [target, setTarget] = useState<number | null>(null)
+  const [take, setTake] = useState<Stock>(stock())
+  if (s.sector === 'wahl')
+    return (
+      <Dialog title="Freie Wahl">
+        <p>Wähle eine Ressource. Du erhältst {BALANCE.compass.bonus.wahl} davon.</p>
+        <div className="choice-row">
+          {(['K', 'I', 'W'] as Res[]).map((r) => (
+            <button key={r} className="btn choice" onClick={() => g.act({ type: 'choose', res: r })}>
+              <ResIcon r={r} size={34} />
+              {BALANCE.compass.bonus.wahl} {resName[r]}
+            </button>
+          ))}
+        </div>
+      </Dialog>
+    )
+  if (s.sector === 'raub') {
+    const targets = robTargets(s, me)
+    const t = target === null ? null : s.players[target]
+    const sum = total(take)
+    const max = t ? Math.min(BALANCE.compass.robMax, total(t.stock)) : 0
+    return (
+      <Dialog title="Ressourcenraub" wide>
+        <p>Wähle eine Delegation und nimm bis zu {BALANCE.compass.robMax} ihrer vorhandenen Ressourcen.</p>
+        <div className="target-row">
+          {targets.map((p) => {
+            const pl = s.players[p]
+            return (
+              <button
+                key={p}
+                className={'target-card' + (target === p ? ' on' : '')}
+                onClick={() => {
+                  setTarget(p)
+                  setTake(stock())
+                }}
+              >
+                <Avatar i={pl.avatar} color={colorHex[pl.color]} size={34} />
+                <b>{pl.name}</b>
+                <span className="stock-mini">
+                  {RES.map((r) => (
+                    <ResAmount key={r} r={r} n={pl.stock[r]} size={14} />
+                  ))}
+                </span>
+              </button>
+            )
+          })}
+        </div>
+        {t && (
+          <div className="picker">
+            {RES.map((r) => (
+              <div key={r} className="stepper">
+                <ResIcon r={r} size={22} />
+                <span>{resName[r]}</span>
+                <button aria-label={resName[r] + ' weniger'} disabled={!take[r]} onClick={() => setTake({ ...take, [r]: take[r] - 1 })}>
+                  −
+                </button>
+                <b>{take[r]}</b>
+                <button aria-label={resName[r] + ' mehr'} disabled={take[r] >= t.stock[r] || sum >= max} onClick={() => setTake({ ...take, [r]: take[r] + 1 })}>
+                  +
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+        {t && (
+          <p className="preview">
+            Du nimmst von {t.name}: <b>{amount(take)}</b>
+          </p>
+        )}
+        <div className="row end">
+          <button className="btn" onClick={() => g.act({ type: 'skip' })}>
+            Verzichten
+          </button>
+          <button className="btn primary" disabled={!t || sum < 1} onClick={() => target !== null && (play('trade'), g.act({ type: 'rob', target, take }))}>
+            Ressourcen nehmen
+          </button>
+        </div>
+      </Dialog>
+    )
+  }
+  if (s.sector === 'sabotage') {
+    const targets = sabotageTargets(s, me)
+    const city = pickCity && targets.includes(pickCity) ? pickCity : null
+    const owner = city ? s.players[s.settlements[city].owner] : null
+    const pay = owner ? repairPayment(owner.stock) : null
+    return (
+      <Dialog title="Sabotage" wide>
+        <p>Wähle eine gegnerische Siedlung – auf der Karte oder in der Liste. Die letzte Siedlung einer Delegation ist geschützt.</p>
+        <div className="target-row">
+          {targets.map((c) => {
+            const x = s.settlements[c]
+            const pl = s.players[x.owner]
+            return (
+              <button key={c} className={'target-card' + (city === c ? ' on' : '')} onClick={() => onPickCity(c)}>
+                <ColorMark c={pl.color} />
+                <b>{cityName(c)}</b>
+                <small>
+                  {pl.name}, Stufe {x.level}
+                </small>
+              </button>
+            )
+          })}
+        </div>
+        {owner && city && (
+          <p className="preview">
+            {pay ? `${owner.name} muss ${amount(pay)} zur Reparatur zahlen.` : `${owner.name} kann die Reparatur nicht bezahlen und verliert die Siedlung in ${cityName(city)}.`}
+          </p>
+        )}
+        <div className="row end">
+          <button className="btn" onClick={() => g.act({ type: 'skip' })}>
+            Verzichten
+          </button>
+          <button className="btn danger" disabled={!city} onClick={() => city && (play('bad'), g.act({ type: 'sabotage', city }), onPickCity(null))}>
+            Sabotieren
+          </button>
+        </div>
+      </Dialog>
+    )
+  }
+  return null
+}
+
+// ------------------------------------------------------------------ Handelsangebot an mich
+export function OfferDialog({ g }: { g: Game }) {
+  const { s, me } = g
+  const o = s.offer!
+  const fromMe = o.from === me
+  const partner = s.players[fromMe ? o.to : o.from]
+  // Aus meiner Sicht
+  const iGive = fromMe ? o.give : o.get
+  const iGet = fromMe ? o.get : o.give
+  const [counter, setCounter] = useState(false)
+  const [cg, setCg] = useState<Stock>({ ...o.give })
+  const [cget, setCget] = useState<Stock>({ ...o.get })
+  const canCounter = !fromMe && !o.counter
+  const problem = g.check({ type: 'reply', accept: true })
+  return (
+    <Dialog title={fromMe ? `${partner.name} macht einen Gegenvorschlag` : `${partner.name} bietet dir einen Handel an`} wide>
+      {!counter ? (
+        <>
+          <TradeColumns give={iGive} get={iGet} />
+          {problem && <p className="error">{problem}</p>}
+          <div className="row end">
+            <button className="btn" onClick={() => g.act({ type: 'reply', accept: false })}>
+              Ablehnen
+            </button>
+            {canCounter && (
+              <button className="btn" onClick={() => setCounter(true)}>
+                Gegenvorschlag
+              </button>
+            )}
+            <button className="btn primary" disabled={!!problem} onClick={() => (play('trade'), g.act({ type: 'reply', accept: true }))}>
+              Annehmen
+            </button>
+          </div>
+        </>
+      ) : (
+        <>
+          <p>Dein Gegenvorschlag an {partner.name}:</p>
+          <div className="trade-grid">
+            <StockEditor title="Du gibst" value={cget} max={s.players[me].stock} onChange={setCget} />
+            <StockEditor title="Du bekommst" value={cg} max={partner.stock} onChange={setCg} />
+          </div>
+          <div className="row end">
+            <button className="btn" onClick={() => setCounter(false)}>
+              Zurück
+            </button>
+            <button
+              className="btn primary"
+              disabled={!!g.check({ type: 'counter', give: cg, get: cget })}
+              onClick={() => g.act({ type: 'counter', give: cg, get: cget })}
+            >
+              Vorschlagen
+            </button>
+          </div>
+        </>
+      )}
+    </Dialog>
+  )
+}
+export function TradeColumns({ give, get }: { give: Stock; get: Stock }) {
+  return (
+    <div className="trade-grid">
+      <div className="trade-col give">
+        <h4>Du gibst</h4>
+        {RES.filter((r) => give[r]).map((r) => (
+          <ResAmount key={r} r={r} n={give[r]} size={22} />
+        ))}
+      </div>
+      <div className="trade-col get">
+        <h4>Du bekommst</h4>
+        {RES.filter((r) => get[r]).map((r) => (
+          <ResAmount key={r} r={r} n={get[r]} size={22} />
+        ))}
+      </div>
+    </div>
+  )
+}
+export function StockEditor({ title, value, max, onChange, only }: { title: string; value: Stock; max: Stock; onChange: (x: Stock) => void; only?: Res[] }) {
+  const list = useMemo(() => only ?? RES, [only])
+  return (
+    <div className="trade-col">
+      <h4>{title}</h4>
+      {list.map((r) => (
+        <div key={r} className="stepper">
+          <ResIcon r={r} size={22} />
+          <span>{resName[r]}</span>
+          <button aria-label={`${title}: ${resName[r]} weniger`} disabled={!value[r]} onClick={() => onChange({ ...value, [r]: value[r] - 1 })}>
+            −
+          </button>
+          <b>{value[r]}</b>
+          <button aria-label={`${title}: ${resName[r]} mehr`} disabled={value[r] >= max[r]} onClick={() => onChange({ ...value, [r]: value[r] + 1 })}>
+            +
+          </button>
+          <small className="muted">von {max[r]}</small>
+        </div>
+      ))}
+    </div>
+  )
+}

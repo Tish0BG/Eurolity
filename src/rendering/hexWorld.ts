@@ -168,7 +168,6 @@ export function createWorld(
     new T.MeshStandardMaterial({ map: waterTex, color: '#8fb6c9', roughness: 0.25, metalness: 0.05, transparent: true, opacity: 0.86 })
   )
   water.rotation.x = -Math.PI / 2
-  water.rotation.z = Math.PI / 6
   water.position.y = WATER
   water.receiveShadow = true
   scene.add(water)
@@ -238,7 +237,7 @@ export function createWorld(
       if (i > 0) len += p.distanceTo(pts[i - 1])
       posArr.push(p.x + side.x, p.y, p.z + side.z, p.x - side.x, p.y, p.z - side.z)
       uv.push(0, len, 1, len)
-      if (i < n) idx.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2)
+      if (i < n) idx.push(i * 2, i * 2 + 2, i * 2 + 1, i * 2 + 1, i * 2 + 2, i * 2 + 3)
     }
     const geo = new T.BufferGeometry()
     geo.setAttribute('position', new T.Float32BufferAttribute(posArr, 3))
@@ -490,7 +489,7 @@ export function createWorld(
     if (x) {
       const color = colorHex[s.players[x.owner].color]
       const m = settlementModel(x.level, color)
-      m.scale.setScalar(0.85 + x.level * 0.22)
+      m.scale.setScalar(1.25 + x.level * 0.25)
       m.position.y = 0.12
       node.content.add(m)
       if (x.factory) {

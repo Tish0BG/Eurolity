@@ -16,7 +16,7 @@ for (const path of names) {
   hash.update(path)
   hash.update(await readFile(path))
 }
-const cache = 'europa-spieltisch-' + hash.digest('hex').slice(0, 14)
+const cache = 'eurolity-' + hash.digest('hex').slice(0, 14)
 const assets = names.map((p) => p.slice(4))
 await writeFile(
   'dist/sw.js',
@@ -26,7 +26,7 @@ self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(FILES)))
 })
 self.addEventListener('activate', event => {
-  event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(key => key.startsWith('europa-spieltisch-') && key !== CACHE).map(key => caches.delete(key)))).then(() => self.clients.claim()))
+  event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(key => key.startsWith('eurolity-') && key !== CACHE).map(key => caches.delete(key)))).then(() => self.clients.claim()))
 })
 self.addEventListener('fetch', event => {
   const request = event.request

@@ -1,100 +1,76 @@
-import { eventArt } from './eventArt'
+/** „Geschichte entdecken“: Epochen, Archivtexte und Sehenswürdigkeiten. */
 import { useState } from 'react'
-import { Search, ExternalLink } from 'lucide-react'
-import { archive, eras, events } from '../data/history'
-export default function Archive({ initial }: { initial?: string }) {
-  const [query, setQuery] = useState(''),
-    [filter, setFilter] = useState(-1),
-    [index, setIndex] = useState(
-      Math.max(
-        0,
-        archive.findIndex((e) => e.title === initial)
-      )
-    )
-  const entry = archive[index]
-  const eventId = events.findIndex((e) => e.title === entry.title)
-  const eraOf = (n: number) => {
-    const year = archive[n].year
-    return year < 1957
-      ? 0
-      : year < 1973
-        ? 1
-        : year < 1989
-          ? 2
-          : year < 2000
-            ? 3
-            : year < 2010
-              ? 4
-              : 5
-  }
-  const items = archive
-    .map((x, i) => ({ x, i }))
-    .filter(
-      ({ x, i }) =>
-        (filter < 0 || eraOf(i) === filter) &&
-        (x.title + ' ' + x.date + ' ' + x.text)
-          .toLocaleLowerCase('de')
-          .includes(query.toLocaleLowerCase('de'))
-    )
+import { epochs, isTestContent } from '../content'
+import { capitals } from '../core/map'
+import { landmarksIn } from '../data/landmarks'
+import { ModelPreview } from '../game/ModelPreview'
+import { Screen } from './screens'
+
+export function Archive({ onBack }: { onBack: () => void }) {
+  const [tab, setTab] = useState<'epochs' | 'landmarks'>('epochs')
+  const [e, setE] = useState(0)
+  const [lm, setLm] = useState<string | null>(null)
+  const ep = epochs[e]
   return (
-    <div className="archive">
-      <div className="archive-controls">
-        <label className="searchbox">
-          <Search size={16} />
-          <input
-            aria-label="Archiv durchsuchen"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Archiv durchsuchen"
-          />
-        </label>
-        <select
-          aria-label="Epoche filtern"
-          value={filter}
-          onChange={(e) => setFilter(+e.target.value)}
-        >
-          <option value="-1">Alle Epochen</option>
-          {eras.map((e, i) => (
-            <option value={i} key={e.range}>
-              {e.range}
-            </option>
-          ))}
-        </select>
+    <Screen title="Geschichte entdecken" onBack={onBack} wide>
+      <div className="tabs" role="tablist">
+        <button role="tab" aria-selected={tab === 'epochs'} className={tab === 'epochs' ? 'on' : ''} onClick={() => setTab('epochs')}>
+          Epochen
+        </button>
+        <button role="tab" aria-selected={tab === 'landmarks'} className={tab === 'landmarks' ? 'on' : ''} onClick={() => setTab('landmarks')}>
+          Sehenswürdigkeiten
+        </button>
       </div>
-      <div className="archive-body">
-        <div className="archive-index">
-          {items.map(({ x, i }) => (
-            <button
-              key={i}
-              className={index === i ? 'selected' : ''}
-              onClick={() => setIndex(i)}
-            >
-              <small>{x.date}</small>
-              {x.title}
-            </button>
-          ))}
-          {items.length === 0 && <p>Keine passenden Einträge.</p>}
+      {tab === 'epochs' && (
+        <div className="archive">
+          <nav className="toc">
+            {epochs.map((x, i) => (
+              <button key={x.id} className={i === e ? 'on' : ''} onClick={() => setE(i)}>
+                <span>{i + 1}</span> {x.period.label}
+              </button>
+            ))}
+          </nav>
+          <article className="page">
+            <img src={ep.illustration} alt="" className="epoch-art" />
+            <h2>
+              {ep.title} {isTestContent(ep) && <span className="badge test">Testinhalt</span>}
+            </h2>
+            <p>{ep.intro}</p>
+            {ep.archive.map((a) => (
+              <section key={a.id} className="archive-entry">
+                <h4>
+                  {a.date} · {a.title}
+                </h4>
+                <p>{a.text}</p>
+                <a className="muted small" href={a.source} target="_blank" rel="noreferrer">
+                  Quelle
+                </a>
+              </section>
+            ))}
+          </article>
         </div>
-        <article>
-          <img
-            src={
-              eventId >= 0
-                ? eventArt(eventId)
-                : '/art/era-' + eraOf(index) + '.webp'
-            }
-            alt={'Illustration der Epoche ' + eras[eraOf(index)].name}
-          />
-          <div className="eyebrow">{entry.date}</div>
-          <h3>{entry.title}</h3>
-          <h4>Historischer Hintergrund</h4>
-          <p>{entry.text}</p>
-          <h4>Auswirkung im Spiel</h4>
-          <p>{entry.effect}</p>
-          <a target="_blank" rel="noreferrer" href={entry.source}>
-            Quelle öffnen <ExternalLink size={14} />
-          </a>
-        </article>
-      </div>
-    </div>
+      )}
+      {tab === 'landmarks' && (
+        <div className="landmark-catalog">
+          {capitals.map((c) => (
+            <section key={c.id}>
+              <h4>{c.name}</h4>
+              {landmarksIn(c.id).map((l) => (
+                <button key={l.id} className={'lm' + (lm === l.id ? ' on' : '')} onClick={() => setLm(lm === l.id ? null : l.id)}>
+                  <b>{l.name}</b>
+                  <small>{l.yearLabel}</small>
+                  {lm === l.id && (
+                    <span className="lm-open">
+                      <ModelPreview kind="landmark" id={l.id} size={150} />
+                      <span>{l.text}</span>
+                    </span>
+                  )}
+                </button>
+              ))}
+            </section>
+          ))}
+        </div>
+      )}
+    </Screen>
   )
 }

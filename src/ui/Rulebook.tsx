@@ -1,133 +1,309 @@
-import {
-  editionBalance,
-  balance,
-  buildingNames,
-  costText,
-  projects,
-} from '../engine/model'
-import { missions } from '../engine/missions'
-const chapters = [
-  [
-    'Spielziel und Dauer',
-    'Führe eine fiktive europäische Delegation von 1945 bis 2020. Deine Gebäude, Routen, vollendeten Gemeinschaftsprojekte und Missionen bringen Europapunkte (EP). Alle verlieren gemeinsam, wenn die europäische Stabilität am Rundenende bei null liegt. Im Standardspiel spielen zwei bis vier Delegationen zwölf Runden mit je zwei Aktionspunkten. Das Schnellspiel umfasst drei Delegationen, sechs Runden und je drei Aktionspunkte.',
-  ],
-  [
-    'Startaufstellung',
-    'Jede Delegation beginnt mit 5 Kapital, 3 Industrie, 2 Wissen und 2 Diplomatie. Wähle zwei verschiedene freie Startstädte. Die erste Auswahl folgt der Sitzreihenfolge, die zweite verläuft rückwärts. Bei der automatischen Verteilung erhält jede Delegation zwei Standorte mit unterschiedlichen Spezialisierungen. Die beiden Startvertretungen kosten nichts und geben keine Punkte. Behalte zwei von drei geheimen Missionen.',
-  ],
-  [
-    'Eine Runde spielen',
-    'Decke das Ereignis auf, wende seine Wirkung an und verteile anschließend alle Einnahmen. Im Schnellspiel werden zwei benachbarte Ereignisse in zeitlicher Reihenfolge wirksam. Alle Delegationen handeln nacheinander. Beende deinen Zug, sobald du fertig bist. Übrige Aktionspunkte verfallen. Der Startspieler rückt in jeder Runde um einen Platz weiter. Nach allen Zügen folgen gegebenenfalls eine gemeinsame Entscheidung, eine freiwillige Wissensfrage und die Rundenbilanz.',
-  ],
-  [
-    'Einkommen und Lager',
-    'Die Grundproduktion beträgt 2 Kapital und 1 Industrie. Im Schnellspiel kommen 1 Kapital und 1 Industrie hinzu. Eine Vertretung produziert eine Einheit der Stadtspezialität. Ein Handelszentrum produziert zwei. Forschung und Kultur liefern zusätzlich ein Wissen beziehungsweise eine Diplomatie. Pro Ressource kannst du 20 Einheiten lagern. Überschüsse aus Produktion und Boni verfallen.',
-  ],
-  [
-    'Bauen und Netzwerke',
-    'Jeder Bau kostet einen Aktionspunkt. Eigene Routen müssen an eine eigene Niederlassung oder eine eigene Route anschließen. Fremde Gebäude blockieren den Weg nicht. Eine neue Vertretung setzt eine eigene Route zur Stadt voraus. Pro Stadt und Route gibt es zwei Plätze für verschiedene Delegationen. Pro eigener Niederlassung ist eine Erweiterung für Forschung oder Kultur möglich. Vor 1989 kosten markierte Ost-West-Routen eine Industrie mehr. Handelszentren sind ab 1957 möglich.',
-  ],
-  [
-    'Markt und Verhandlungen',
-    'Am Markt kostet eine Ressource zunächst drei gleiche andere Ressourcen, ab 1968 nur noch zwei. Jede Marktaktion kostet einen Aktionspunkt. Wähle im Delegationshandel Partner, Mengen und Ressourcen. Der Vorschlag kostet den Initiator einen Aktionspunkt, auch bei Ablehnung. Der Empfänger darf ohne Aktionspunkt annehmen oder ablehnen. Bots können einmal einen Gegenvorschlag machen. Im Ereignis Maastricht und Schengen ist nach einer Ablehnung ein weiterer Vorschlag derselben Handelsaktion kostenlos. Bei Annahme werden beide Mengen gleichzeitig übertragen.',
-  ],
-  [
-    'Gemeinsame Projekte',
-    'Ein Beitrag kostet einen Aktionspunkt. Jede Delegation darf pro Zug einmal zum selben Projekt beitragen. Zur Vollendung sind so viele Marker wie Delegationen und mindestens zwei verschiedene Beteiligte nötig. Du darfst höchstens die Hälfte der Marker stellen, bei ungerader Zahl aufgerundet. Erst bei Abschluss bringt jeder Marker zwei EP, die Stabilität steigt um eins.',
-  ],
-  [
-    'Stabilität und Abstimmungen',
-    'Die fiktive Stabilität startet bei 7 und bleibt zwischen 0 und 10. Bei 8–10 steigt der Kapitalertrag um eins. Bei 3–4 sinkt er um eins, bei 1–2 gilt zusätzlich Krisenbereitschaft. Nach ausgewählten Ereignissen und bei akuter Krise gibt es eine gemeinsame Entscheidung. Du kannst zwei Kapital oder zwei Diplomatie beitragen. Unterstützt mindestens die Hälfte der Delegationen den Fonds, steigt die Stabilität um zwei. Scheitert er, sinkt sie im Standardspiel um eins. Im Schnellspiel sinkt sie nur, wenn niemand beiträgt. Auch bei null darf der Fonds Europa noch stabilisieren.',
-  ],
-  [
-    'Aufträge und Wissen',
-    'Erfüllst du die Bedingung deiner Mission, kannst du sie für einen Aktionspunkt einlösen. Deine übrigen Missionen bleiben geheim. Am Ende jeder Epoche ist eine Wissensfrage freiwillig. Eine richtige Antwort bringt ein Wissen. Bei Fehlern gibt es keinen Abzug. Bots haben je nach Schwierigkeit eine eigene Antwortwahrscheinlichkeit.',
-  ],
-  [
-    'Endwertung',
-    'Die größte zusammenhängende Routengruppe, die meisten Forschungszentren und die meisten Beiträge zu vollendeten Projekten erhalten jeweils 3 EP. Eine Kategorie braucht mindestens zwei Errungenschaften. Bei Gleichstand erhalten alle Führenden je 2 EP. Die höchste Gesamtpunktzahl gewinnt. Bei Gleichstand entscheiden erfüllte Missionen, dann vollendete Projektbeiträge und schließlich die Summe der Ressourcen. Bleiben alle Werte gleich, teilen sich die Delegationen den Sieg.',
-  ],
-  [
-    'Karte, Speicherung und Bedienung',
-    'Zoome per Mausrad, Plus/Minus oder mit zwei Fingern. Ziehe die Karte zum Verschieben. Wähle einen Ort oder eine Route für Kosten und Voraussetzungen. In der Legende lässt sich der damalige Mitgliedsraum einblenden. Die Karte nutzt heutige Orientierungspunkte. Jede abgeschlossene Aktion wird lokal gespeichert. Das Speichermenü bietet drei Plätze sowie JSON-Import und -Export. F schaltet Vollbild, R öffnet das Regelbuch, Escape schließt ein geöffnetes Hilfsfenster.',
-  ],
+/** Regelheft von EUROLITY: Schnellstart und 20 Kapitel. Alle Zahlen kommen aus balance.ts. */
+import { useState, type ReactNode } from 'react'
+import { BALANCE, RES, resName, sectorName, sectorText, type Stock } from '../core/balance'
+import { capitals, links } from '../core/map'
+import { landmarks } from '../data/landmarks'
+import { CompassDial, CompassLegend } from '../game/Compass'
+import { ResAmount, ResIcon, LogoMark } from './brand'
+import { Screen } from './screens'
+
+const cost = (x: Stock) => (
+  <span className="cost-inline">
+    {RES.filter((r) => x[r]).map((r) => (
+      <ResAmount key={r} r={r} n={x[r]} size={16} />
+    ))}
+  </span>
+)
+const B = BALANCE
+const L = B.landmark
+const sum = B.compass.sectors.reduce((a, b) => a + b.weight, 0)
+
+export const chapters: { title: string; body: ReactNode }[] = [
+  {
+    title: 'Schnellstart',
+    body: (
+      <>
+        <ol className="quick">
+          <li>Wähle eine Starthauptstadt. Dort steht deine erste Siedlung.</li>
+          <li>Jeder Zug: Einnahmen → Geschichtsfrage für alle → Europakompass → freie Aktionen → Zug beenden.</li>
+          <li>Baue Straßen zu freien Hauptstädten und gründe dort Siedlungen.</li>
+          <li>Entwickle Städte, baue Industrieanlagen und Institute.</li>
+          <li>Investiere in Sehenswürdigkeiten deiner Städte. Nur sie bringen Europapunkte.</li>
+          <li>Nach {B.rounds} Runden gewinnt, wer die meisten Europapunkte hat.</li>
+        </ol>
+      </>
+    ),
+  },
+  {
+    title: 'Ziel des Spiels',
+    body: (
+      <p>
+        Ihr gestaltet Europa über {B.rounds} Epochen. Sieger ist, wer am Ende die meisten <b>Europapunkte</b> besitzt. Europapunkte gibt es ausschließlich für Sehenswürdigkeiten in eigenen
+        Hauptstädten. Bei Gleichstand gewinnt, wer mehr Sehenswürdigkeiten gefördert hat; ist auch das gleich, teilen sich die Delegationen den Sieg.
+      </p>
+    ),
+  },
+  {
+    title: 'Spielmaterial',
+    body: (
+      <ul>
+        <li>Hexagonale Europakarte mit {capitals.length} spielbaren Hauptstädten und {links.length} Verbindungen</li>
+        <li>Vier Ressourcen: {RES.map((r) => resName[r]).join(', ')}</li>
+        <li>Europakompass mit acht Feldern</li>
+        <li>{landmarks.length} Sehenswürdigkeiten in drei Größen</li>
+        <li>Fünf Epochen mit Archivtexten und Geschichtsfragen</li>
+      </ul>
+    ),
+  },
+  {
+    title: 'Spieler und Spieldauer',
+    body: (
+      <p>
+        Es spielen 4 bis 6 Delegationen: du und 3 bis 5 Computer-Delegationen. Eine Partie dauert höchstens {B.time.limit / 60} Minuten. Die Zeit wird gespeichert; Neuladen setzt sie nicht zurück.
+        Ist die Zeit vorbei, endet der laufende Zug und die Partie wird gewertet.
+      </p>
+    ),
+  },
+  {
+    title: 'Die Karte',
+    body: (
+      <p>
+        Die Karte besteht aus Sechseckfeldern: Ebene, Wald, Hügelland, Gebirge, Küste und Meer, dazu Flüsse. Spielbar sind nur die Hauptstädte. Verbindungen zwischen Hauptstädten sind als
+        Feldwege vorgezeichnet. Aufwendige Verbindungen führen durch Gebirge; Fähren verbinden Inseln und Halbinseln über das Meer.
+      </p>
+    ),
+  },
+  {
+    title: 'Spielvorbereitung',
+    body: (
+      <p>
+        Jede Delegation erhält {cost(B.start)}. Danach wählt jede Delegation nacheinander eine freie Starthauptstadt (in umgekehrter Zugreihenfolge). Zwei Startstädte dürfen nicht direkt
+        miteinander verbunden sein. Die Startsiedlung ist kostenlos.
+      </p>
+    ),
+  },
+  {
+    title: 'Ablauf eines Zuges',
+    body: (
+      <ol>
+        <li>
+          <b>Einnahmen</b> – nur zu Beginn des eigenen Zuges
+        </li>
+        <li>
+          <b>Geschichtsfrage</b> – alle antworten gleichzeitig
+        </li>
+        <li>
+          <b>Europakompass</b> – einmal drehen, Effekt ausführen
+        </li>
+        <li>
+          <b>Freie Aktionen</b> – beliebig viele, begrenzt durch Ressourcen und Zeit
+        </li>
+        <li>
+          <b>Zug beenden</b>
+        </li>
+      </ol>
+    ),
+  },
+  {
+    title: 'Runden und Epochen',
+    body: <p>Jede Runde ist eine Epoche. Jede Delegation ist pro Runde einmal am Zug. Der Startspieler wechselt jede Runde um einen Platz. Mit jeder Epoche werden neue Sehenswürdigkeiten verfügbar.</p>,
+  },
+  {
+    title: 'Ressourcen',
+    body: (
+      <ul className="res-list">
+        <li>
+          <ResIcon r="K" /> <b>Kapital</b> – für fast alles; jede Siedlung liefert so viel Kapital wie ihre Stufe.
+        </li>
+        <li>
+          <ResIcon r="I" /> <b>Industrie</b> – für Straßen und Gebäude; +{B.production.industryBase} je Siedlung, +1 Gebirgsbonus, +1 Industrieanlage.
+        </li>
+        <li>
+          <ResIcon r="W" /> <b>Wissen</b> – ab Stufe {B.production.knowledgeFromLevel} +1 je Stadt, +1 Institut.
+        </li>
+        <li>
+          <ResIcon r="D" /> <b>Diplomatie</b> – nur durch richtige Antworten, Kompass und Handel. Nötig für Sehenswürdigkeiten.
+        </li>
+      </ul>
+    ),
+  },
+  {
+    title: 'Einnahmen',
+    body: <p>Zu Beginn deines Zuges zahlt jede deiner Siedlungen ihre Einnahmen. Neue Gebäude liefern erst in deinem nächsten Zug. Eine Siedlung der Stufe 2 bringt also 2 Kapital, 1 Industrie und 1 Wissen.</p>,
+  },
+  {
+    title: 'Geschichtsfragen',
+    body: (
+      <p>
+        In jedem Zug beantworten alle Delegationen dieselbe Frage mit vier Antworten. Es gibt höchstens {B.question.maxSeconds} Sekunden; die Frage endet sofort, wenn alle geantwortet haben. Antworten bleiben bis
+        zur Auflösung verdeckt. Jede richtige Antwort bringt +{B.question.reward} Diplomatie. Liegt die Partie hinter dem Zeitplan, wird die Fragezeit kürzer (mindestens {B.question.minSeconds} Sekunden). Computer-Delegationen
+        kennen je nach Schwierigkeit {Math.round(B.knowledge.einfach * 100)} / {Math.round(B.knowledge.normal * 100)} / {Math.round(B.knowledge.schwer * 100)} % der Antworten.
+      </p>
+    ),
+  },
+  {
+    title: 'Der Europakompass',
+    body: (
+      <>
+        <div className="rule-compass">
+          <CompassDial result={null} spinKey={0} size={180} />
+          <CompassLegend />
+        </div>
+        <ul>
+          {B.compass.sectors.map((x) => (
+            <li key={x.id}>
+              <b>{sectorName[x.id]}</b> ({Math.round((x.weight / sum) * 100)} %): {sectorText[x.id]}.
+            </li>
+          ))}
+        </ul>
+      </>
+    ),
+  },
+  {
+    title: 'Ressourcenraub und Sabotage',
+    body: (
+      <p>
+        Beim Raub nimmst du einer Delegation bis zu {B.compass.robMax} vorhandene Ressourcen deiner Wahl. Bei Sabotage wählst du eine gegnerische Siedlung: Ihr Besitzer zahlt sofort 3 Ressourcen
+        zur Reparatur (bevorzugt {cost(B.compass.repair)}, sonst andere). Kann er das nicht, verliert er die Siedlung samt Gebäuden; Straßen und geförderte Sehenswürdigkeiten bleiben. Die letzte
+        Siedlung einer Delegation ist geschützt. Gibt es kein gültiges Ziel, entfällt der Effekt.
+      </p>
+    ),
+  },
+  {
+    title: 'Straßen',
+    body: (
+      <p>
+        Eine Straße verbindet zwei Hauptstädte in einer Aktion. Sie muss an eine eigene Siedlung oder eigene Straße anschließen. Normale Verbindung: {cost(B.cost.road)}, aufwendige Verbindung oder Fähre:{' '}
+        {cost(B.cost.roadHard)}. Mehrere Delegationen dürfen dieselbe Verbindung ausbauen – niemand kann eingeschlossen werden.
+      </p>
+    ),
+  },
+  {
+    title: 'Siedlungen und Ausbau',
+    body: (
+      <p>
+        Am Ende einer eigenen Straße darfst du in einer freien Hauptstadt eine Siedlung gründen: {cost(B.cost.settle)}. Jede Hauptstadt gehört genau einer Delegation. Ausbau zur Stadt (Stufe 2):{' '}
+        {cost(B.cost.level2)}, zur Metropole (Stufe 3): {cost(B.cost.level3)}.
+      </p>
+    ),
+  },
+  {
+    title: 'Industrieanlage und Institut',
+    body: (
+      <p>
+        Industrieanlage: {cost(B.cost.factory)} – +1 Industrie je Runde. Institut: {cost(B.cost.institute)} – +1 Wissen je Runde, nur in Städten ab Stufe {B.instituteMinLevel}. Je Siedlung höchstens eine
+        Anlage jeder Art.
+      </p>
+    ),
+  },
+  {
+    title: 'Sehenswürdigkeiten',
+    body: (
+      <>
+        <p>Investiere in Sehenswürdigkeiten deiner eigenen Hauptstädte. Jede kann nur einmal gefördert werden. Sie wird verfügbar, sobald die laufende Epoche ihr Fertigstellungsjahr erreicht.</p>
+        <table className="table">
+          <thead>
+            <tr>
+              <th>Größe</th>
+              <th>Kosten</th>
+              <th>Europapunkte</th>
+              <th>Stufe</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Klein</td>
+              <td>{cost(L.klein.cost)}</td>
+              <td>{L.klein.points}</td>
+              <td>ab {L.klein.minLevel}</td>
+            </tr>
+            <tr>
+              <td>Bedeutend</td>
+              <td>{cost(L.bedeutend.cost)}</td>
+              <td>{L.bedeutend.points}</td>
+              <td>ab {L.bedeutend.minLevel}</td>
+            </tr>
+            <tr>
+              <td>Europäisches Wahrzeichen</td>
+              <td>{cost(L.wahrzeichen.cost)}</td>
+              <td>{L.wahrzeichen.points}</td>
+              <td>ab {L.wahrzeichen.minLevel}</td>
+            </tr>
+          </tbody>
+        </table>
+        <p className="muted small">Eine Investition ist eine symbolische Förderung und behauptet nicht, dass das Bauwerk in dieser Epoche entstand.</p>
+      </>
+    ),
+  },
+  {
+    title: 'Handel und Markt',
+    body: (
+      <p>
+        In deiner Aktionsphase kannst du anderen Delegationen Angebote machen („Du gibst“ / „Du bekommst“). Sie nehmen an, lehnen ab oder machen einen Gegenvorschlag, auf den du antwortest. Am Markt
+        tauschst du jederzeit {B.market.rate} gleiche Ressourcen gegen 1 Kapital, Industrie oder Wissen.
+      </p>
+    ),
+  },
+  {
+    title: 'Zeit',
+    body: (
+      <p>
+        Die Partie dauert höchstens {B.time.limit / 60} Minuten. Zu Beginn jedes Zuges verteilt das Spiel die Restzeit neu: Fragen erhalten bis zu {B.question.maxSeconds} Sekunden, deine Aktionsphase {B.time.humanActionsMin} bis{' '}
+        {B.time.humanActionsMax} Sekunden. Läuft deine Zugzeit ab, endet dein Zug automatisch. Im Pausenmenü steht die Zeit still.
+      </p>
+    ),
+  },
+  {
+    title: 'Spielende und Wertung',
+    body: (
+      <p>
+        Nach Runde {B.rounds} oder bei Ablauf der Zeit endet die Partie. Es zählen nur Europapunkte aus Sehenswürdigkeiten. Restliche Ressourcen zählen nicht – nutze sie rechtzeitig.
+      </p>
+    ),
+  },
+  {
+    title: 'Tipps',
+    body: (
+      <ul>
+        <li>Frühe Siedlungen vervielfachen die Einnahmen.</li>
+        <li>Diplomatie ist knapp: Jede richtige Antwort zählt.</li>
+        <li>Halte nach Möglichkeit 3 Ressourcen für eine Reparatur bereit.</li>
+        <li>Der Markt hilft, wenn eine einzelne Ressource fehlt.</li>
+      </ul>
+    ),
+  },
 ]
-const current: Record<number, string> = {
-  0: 'Sammle Europapunkte mit Gebäuden, Verbindungen, Projekten und persönlichen Zielen. Die höchste Endwertung gewinnt, wenn die europäische Stabilität über null bleibt. Klassisch umfasst sechs Runden, Strategie zwölf. In beiden Modi hast du pro Zug zwei Aktionen.',
-  1: 'Alle starten mit zwei kostenlosen Handelsvertretungen in verschiedenen Regionen, zwei persönlichen Zielen und einem Vorrat von fünf Kapital, drei Industrie, zwei Wissen und zwei Diplomatie.',
-  2: 'Lies das historische Ereignis und verbuche die Einnahmen für alle. Klassisch wirken zwei historische Ereignisse in einer Runde. Die Delegationen handeln reihum. Beende deinen Zug nach deinen Aktionen. Jede Runde beginnt eine andere Delegation.',
-  3: 'Jede Runde erhältst du zwei Kapital und eine Industrie. Klassisch kommen je ein Kapital und eine Industrie hinzu. Jede Vertretung liefert ein Gut ihrer Stadt, ein Handelszentrum zwei. Forschung liefert zusätzlich ein Wissen und Kultur eine Diplomatie. Das Lager fasst je Ressource 20. Klicke auf eine Ressource für ihre Herkunft und die letzte Auszahlung.',
-  7: 'Stabilität startet bei sieben. Ab acht erhält jede Delegation ein Kapital mehr, bei vier oder weniger ein Kapital weniger. Projekte und der gemeinsame Fonds stärken Europa. In Strategie belasten die Runden 5, 9 und 11 die Stabilität zusätzlich. In ruhigen Zeiten stimmen die Delegationen in Runde 4 und 8 über ein Programm für die nächste Runde ab. Nur bei einer absoluten Mehrheit zahlen Zustimmende je ein Kapital.',
-  8: 'Klassisch werden erfüllte Ziele automatisch gewertet. In Strategie löst du erfüllte Ziele für eine Aktion ein. In Strategie bringt am Epochenende eine richtig beantwortete freiwillige Wissensfrage ein Wissen.',
-}
-export default function Rulebook({ legacy = false }: { legacy?: boolean }) {
+
+export function Rulebook({ onBack }: { onBack: () => void }) {
+  const [i, setI] = useState(0)
   return (
-    <div className="rules">
-      {!legacy && (
-        <details>
-          <summary>Technologien und fiktive Ereignisse</summary>
-          <p>
-            Im Strategiemodus findest du unter Investieren neue Technologien für
-            Transport, Wirtschaft und Wissenschaft. Jede Technologie bringt
-            einen Europapunkt und einen dauerhaften Vorteil. Ab Runde drei kann
-            eine ausdrücklich fiktive Spielsituation den Ertrag oder die Kosten
-            dieser Runde ändern. Städte wie Wien, Brüssel und Frankfurt bieten
-            zusätzliche Vorteile.
-          </p>
-        </details>
-      )}
-      {chapters.map(([title, text], i) => (
-        <details key={title} open={i === 0 || undefined}>
-          <summary>{title}</summary>
-          <p>{legacy ? text : (current[i] ?? text)}</p>
-          {i === 4 && (
-            <table>
-              <thead>
-                <tr>
-                  <th>Bau</th>
-                  <th>Kosten</th>
-                  <th>EP</th>
-                </tr>
-              </thead>
-              <tbody>
-                {(
-                  ['office', 'center', 'research', 'culture', 'route'] as const
-                ).map((k) => (
-                  <tr key={k}>
-                    <td>
-                      {k === 'route' ? 'Transportverbindung' : buildingNames[k]}
-                    </td>
-                    <td>
-                      {costText(
-                        !legacy && k === 'center'
-                          ? editionBalance.centerCost
-                          : balance.costs[k]
-                      )}
-                    </td>
-                    <td>
-                      {!legacy && k === 'center'
-                        ? editionBalance.centerPoints
-                        : balance.points[k]}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          )}
-          {i === 6 &&
-            projects.map((p) => (
-              <p key={p.name}>
-                <strong>{p.name}</strong> · {costText(p.cost)}
-              </p>
-            ))}
-          {i === 8 &&
-            missions.map((m) => (
-              <p key={m.title}>
-                <strong>{m.title}</strong> · {m.text} {m.points} EP.
-              </p>
-            ))}
-        </details>
-      ))}
-    </div>
+    <Screen title="Spielregeln" onBack={onBack} wide>
+      <div className="rulebook">
+        <nav className="toc" aria-label="Kapitel">
+          {chapters.map((c, k) => (
+            <button key={k} className={k === i ? 'on' : ''} onClick={() => setI(k)}>
+              <span>{k === 0 ? '★' : k}</span> {c.title}
+            </button>
+          ))}
+        </nav>
+        <article className="page" key={i}>
+          <header>
+            <LogoMark size={26} />
+            <small>{i === 0 ? 'Schnellstart' : `Kapitel ${i} von ${chapters.length - 1}`}</small>
+          </header>
+          <h2>{chapters[i].title}</h2>
+          <div className="prose">{chapters[i].body}</div>
+          <footer className="row">
+            <button className="btn" disabled={i === 0} onClick={() => setI(i - 1)}>
+              Zurück
+            </button>
+            <span className="muted">Seite {i + 1}</span>
+            <button className="btn primary" disabled={i === chapters.length - 1} onClick={() => setI(i + 1)}>
+              Weiter
+            </button>
+          </footer>
+        </article>
+      </div>
+    </Screen>
   )
 }
