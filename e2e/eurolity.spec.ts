@@ -44,6 +44,7 @@ async function playToEnd(page: Page, limitMs = 480000) {
       await page.keyboard.press(String(1 + (built % 4)))
       continue
     }
+    if (await click('Verstanden')) continue
     if (await click('Epoche beginnen')) continue
     if (await click('Weiter')) continue
     if (await click('Kompass drehen')) continue
@@ -61,7 +62,8 @@ async function playToEnd(page: Page, limitMs = 480000) {
         await page.getByRole('button', { name: 'Bauen' }).click()
         const t = page.locator('.world-label.target, .b2-city.target').first()
         if (await t.count()) {
-          await t.click({ force: true })
+          // 3D-Beschriftungen außerhalb des Bildausschnitts sind verborgen; der Klick wird direkt ausgelöst
+          await t.dispatchEvent('click')
           const opt = page.locator('.panel .option:not(.blocked) button.primary').first()
           if (await opt.count()) {
             await opt.click()
@@ -161,6 +163,7 @@ test('Nichts läuft von selbst weiter: Epoche, Fragezeit ab Aufdecken, Kompass, 
     if (await page.locator('.question button.answer:not([disabled])').first().isVisible().catch(() => false)) await page.keyboard.press('1')
     else if (await page.getByRole('button', { name: 'Weiter', exact: true }).isVisible()) await page.getByRole('button', { name: 'Weiter', exact: true }).click()
     else if (await page.getByRole('button', { name: 'Ablehnen', exact: true }).isVisible()) await page.getByRole('button', { name: 'Ablehnen', exact: true }).click() // Angebote warten auf den Menschen
+    else if (await page.getByRole('button', { name: 'Verstanden', exact: true }).isVisible()) await page.getByRole('button', { name: 'Verstanden', exact: true }).click() // Raub/Sabotage warten auf Bestätigung
     else await page.waitForTimeout(300)
   }
   await expect(spin).toBeVisible()
@@ -169,7 +172,7 @@ test('Nichts läuft von selbst weiter: Epoche, Fragezeit ab Aufdecken, Kompass, 
   await expect(spin).toBeVisible()
   await spin.click()
   for (let i = 0; i < 40; i++) {
-    for (const name of ['Effekt ausführen', 'Verzichten']) {
+    for (const name of ['Effekt ausführen', 'Verzichten', 'Verstanden']) {
       const b = page.getByRole('button', { name, exact: true })
       if (await b.isVisible().catch(() => false)) await b.click().catch(() => undefined)
     }

@@ -279,6 +279,9 @@ export function SettingsScreen({ prefs, setPrefs, onBack }: { prefs: Prefs; setP
           </div>
         </fieldset>
         <label className="check">
+          <input type="checkbox" checked={prefs.confirmEnd} onChange={(e) => setPrefs({ ...prefs, confirmEnd: e.target.checked })} /> Rückfrage beim Zugende, wenn noch Aktionen möglich sind
+        </label>
+        <label className="check">
           <input type="checkbox" checked={prefs.reduceMotion} onChange={(e) => setPrefs({ ...prefs, reduceMotion: e.target.checked })} /> Bewegungen reduzieren
         </label>
         <p className="muted small">Einstellungen werden nur in diesem Browser gespeichert. Es gibt kein Konto und keinen Server.</p>

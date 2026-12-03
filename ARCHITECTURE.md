@@ -73,6 +73,13 @@ Es ist immer höchstens ein Dialog offen. Die Reihenfolge ist:
 6. Effekt
 7. Angebot
 
+## Präsentationswarteschlange (`src/game/presentation.ts`)
+- Neue Logeinträge werden zu Meldungen mit Priorität, Mindestdauer und Bestätigungspflicht.
+- Kritisch und mit „Verstanden“ zu bestätigen: Raub gegen dich, Sabotage mit Reparatur, Verlust einer Siedlung, Aussetzen. Diese Fenster schließen sich nie von selbst, auch nicht im Schnellmodus.
+- Selbstschließend: eigener Zugbeginn (groß), fremder Zugbeginn (kompakt), Sehenswürdigkeit, Metropole, eigener Raub, Kompassbonus.
+- Solange eine Meldung läuft, hält `useGame` über `hold` Computerzüge und das Aufdecken der Frage zurück. Die Regeln und Zeitstempel bleiben unverändert.
+- Eingehende Handelsangebote haben ihr eigenes Fenster und warten ebenfalls auf eine Antwort.
+
 ## Darstellung
 
 **3D-Karte (`src/rendering/`)**

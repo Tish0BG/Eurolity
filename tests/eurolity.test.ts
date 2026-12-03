@@ -578,3 +578,55 @@ describe('Territorien (rein darstellend)', () => {
     expect([...contested.values()].some((v) => v === -1)).toBe(true)
   })
 })
+
+describe('Präsentationswarteschlange', () => {
+  const s0 = () => createGame(config(4), 3)
+  it('Raub, Sabotage, Verlust und Aussetzen gegen mich brauchen eine Bestätigung', async () => {
+    const { presentationsFor } = await import('../src/game/presentation')
+    let n = 0
+    const id = () => ++n
+    const s = s0()
+    const take = stock({ K: 2 })
+    const out = presentationsFor(
+      s,
+      [
+        { kind: 'rob', p: 1, target: 0, take },
+        { kind: 'sabotage', p: 2, target: 0, city: capitals[0].id, repaired: true, cost: stock({ I: 1 }) },
+        { kind: 'sabotage', p: 2, target: 0, city: capitals[1].id, repaired: false, cost: stock() },
+        { kind: 'skipTurn', p: 0 },
+      ],
+      0,
+      id
+    )
+    expect(out.map((x) => x.kind)).toEqual(['rob', 'repair', 'loss', 'skip'])
+    expect(out.every((x) => x.needsAck)).toBe(true)
+    expect(out[0].text).toContain(s.players[1].name)
+    expect(out[0].amount).toEqual(take)
+  })
+  it('fremde Ereignisse gegen andere erzeugen keine Bestätigung; Zugbeginn ist ein Banner', async () => {
+    const { presentationsFor } = await import('../src/game/presentation')
+    let n = 0
+    const out = presentationsFor(
+      s0(),
+      [
+        { kind: 'rob', p: 1, target: 2, take: stock({ K: 1 }) },
+        { kind: 'turn', p: 0, round: 2 },
+        { kind: 'turn', p: 1, round: 2 },
+      ],
+      0,
+      () => ++n
+    )
+    expect(out.map((x) => x.kind)).toEqual(['turnMine', 'turnOther'])
+    expect(out.some((x) => x.needsAck)).toBe(false)
+  })
+  it('kritische Meldungen stehen vorn, ältere fremde Zugbanner verfallen', async () => {
+    const { enqueue, presentationsFor } = await import('../src/game/presentation')
+    let n = 0
+    const s = s0()
+    const id = () => ++n
+    let q = enqueue([], presentationsFor(s, [{ kind: 'turn', p: 1, round: 1 }], 0, id))
+    q = enqueue(q, presentationsFor(s, [{ kind: 'turn', p: 2, round: 1 }, { kind: 'rob', p: 2, target: 0, take: stock({ W: 1 }) }], 0, id))
+    expect(q.map((x) => x.kind)).toEqual(['rob', 'turnOther'])
+    expect(q[1].actor).toBe(2)
+  })
+})

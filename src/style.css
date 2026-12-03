@@ -1674,3 +1674,135 @@ button.answer:hover:not(:disabled) {
     animation: none;
   }
 }
+
+/* ------------------------------------------------------------ Präsentationswarteschlange */
+.pres-layer {
+  z-index: 60;
+  background: rgba(24, 44, 66, 0.55);
+}
+.pres-critical {
+  text-align: center;
+  width: min(440px, 100%);
+  border-top: 6px solid #b3202f;
+  animation: pres-in 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+}
+.pres-critical.skip {
+  border-top-color: #8a6b33;
+}
+.pres-critical h2 {
+  margin: 0.4rem 0 0.3rem;
+  font-size: 1.5rem;
+}
+.pres-critical p {
+  margin: 0 0 0.8rem;
+  line-height: 1.45;
+}
+.pres-critical .btn {
+  min-width: 10rem;
+}
+.pres-actor {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.5rem 0.9rem 0.3rem;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--c) 12%, transparent);
+}
+.pres-actor .face .emblem {
+  right: -10px;
+  bottom: -10px;
+}
+.pres-amount {
+  display: flex;
+  justify-content: center;
+  gap: 0.9rem;
+  margin: 0.2rem 0 1rem;
+  font-size: 1.15rem;
+}
+@keyframes pres-in {
+  from {
+    transform: translateY(18px) scale(0.94);
+    opacity: 0;
+  }
+}
+.pres-banner {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 22%;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+  z-index: 30;
+  animation: pres-banner var(--dur, 1600ms) ease forwards;
+}
+.pres-banner-card {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.55rem 1.1rem;
+  border-radius: 14px;
+  background: rgba(251, 249, 243, 0.95);
+  box-shadow: 0 10px 30px rgba(24, 44, 66, 0.28);
+  border-left: 5px solid var(--c, #c6a15b);
+}
+.pres-banner-card b {
+  display: block;
+  font-size: 1rem;
+}
+.pres-banner-card small {
+  color: #5f6a70;
+}
+.pres-banner-card .pres-amount {
+  margin: 0;
+  font-size: 1rem;
+}
+.pres-banner.turnMine .pres-banner-card {
+  padding: 1rem 2.4rem;
+  background: linear-gradient(180deg, #213a57, #182c42);
+  color: var(--cream);
+  border: 2px solid #c6a15b;
+  text-align: center;
+}
+.pres-banner.turnMine b {
+  font-size: clamp(1.6rem, 4.5vw, 2.8rem);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.pres-banner.turnMine small {
+  color: #e8d9b0;
+  letter-spacing: 0.1em;
+}
+.pres-banner.good .pres-banner-card {
+  border-left-color: #c6a15b;
+  background: linear-gradient(180deg, #fffaf0, #f4ead2);
+}
+.pres-banner.landmark b,
+.pres-banner.metropolis b {
+  font-size: 1.3rem;
+}
+@keyframes pres-banner {
+  0% {
+    opacity: 0;
+    transform: translateY(-12px) scale(0.96);
+  }
+  12%,
+  80% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+.reduce .pres-banner,
+.reduce .pres-critical {
+  animation: none;
+}
+.row-end {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.6rem;
+  margin-top: 1rem;
+}

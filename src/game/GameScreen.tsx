@@ -5,11 +5,13 @@ import { BALANCE, RES, sectorName } from '../core/balance'
 import { formatTime } from '../core/clock'
 import { capitals, links } from '../core/map'
 import { colorHex, type GameAction, type GameState, type LogEntry } from '../core/model'
-import { incomeOf, sabotageTargets, settlementsOf, validateAction, winnerText } from '../core/rules'
+import { getLegalActions, incomeOf, sabotageTargets, settlementsOf, validateAction, winnerText } from '../core/rules'
 import { epochs, isTestContent } from '../content'
 import { landmarkById } from '../data/landmarks'
 import { Avatar, ColorMark, Logo, ResAmount, ResIcon } from '../ui/brand'
 import { Emblem } from '../ui/emblems'
+import { presentationsFor, usePresentation } from './presentation'
+import { PresentationLayer } from './PresentationLayer'
 import { play, type Prefs } from '../ui/settings'
 import { exportSession, type Session } from '../ui/saves'
 import type { WorldView } from '../rendering/hexWorld'
@@ -42,18 +44,29 @@ export function GameScreen({ session, prefs, setPrefs, onExit, onNewGame, onRule
   const [target, setTarget] = useState<{ kind: 'city' | 'link'; id: string } | null>(null)
   const [focus, setFocus] = useState<{ city: string; n: number } | null>(null)
   const [effects, setEffects] = useState<{ city: string; kind: 'build' | 'shake' | 'glow'; n: number }[]>([])
-  const [banner, setBanner] = useState<string | null>(null)
   const [shownSpin, setShownSpin] = useState(() => lastSpin(session.state)?.i ?? -1)
   const [sabCity, setSabCity] = useState<string | null>(null)
+  const [confirmEnd, setConfirmEnd] = useState(false)
   const counter = useRef(0)
   const fast = new URLSearchParams(location.search).has('schnell')
+  const pres = usePresentation(fast ? 0 : prefs.reduceMotion ? 0.6 : 1)
+  const presRef = useRef(pres)
+  presRef.current = pres
 
   const onLog = useCallback((entries: LogEntry[], s: GameState) => {
     const me = s.players.findIndex((p) => !p.bot)
     const msgs: Toast[] = []
+    const logged: Toast[] = []
     for (const e of entries) {
       const m = describe(s, e, me)
-      if (m) msgs.push({ ...m, id: ++counter.current })
+      const big = presentationsFor(s, [e], me, presRef.current.nextId)
+      presRef.current.push(big)
+      if (m) {
+        const t = { ...m, id: ++counter.current }
+        logged.push(t)
+        // Was groß gezeigt wird, erscheint nicht zusätzlich als Kurzmeldung (bleibt aber in der Chronik)
+        if (!big.length) msgs.push(t)
+      }
       const n = ++counter.current
       if (e.kind === 'settle' || e.kind === 'upgrade' || e.kind === 'factory' || e.kind === 'institute') setEffects((x) => [...x.slice(-6), { city: e.city, kind: 'build', n }])
       if (e.kind === 'invest' && m?.city) setEffects((x) => [...x.slice(-6), { city: m.city!, kind: 'glow', n }])
@@ -61,18 +74,14 @@ export function GameScreen({ session, prefs, setPrefs, onExit, onNewGame, onRule
         setEffects((x) => [...x.slice(-6), { city: e.city, kind: 'shake', n }])
         if (e.target === me) play('bad')
       }
-      if (e.kind === 'turn' && e.p === me) {
-        setBanner('DU BIST AM ZUG!')
-        play('turn')
-        setTimeout(() => setBanner(null), 1800)
-      }
+      if (e.kind === 'turn' && e.p === me) play('turn')
       if (e.kind === 'income' && e.p === me && e.total.K + e.total.I + e.total.W > 0) play('income')
       if (e.kind === 'rob' && e.target === me) play('bad')
       if (e.kind === 'gameEnd') play('end')
     }
+    if (logged.length) setChronicle((c) => [...c, ...logged].slice(-120))
     if (msgs.length) {
       setToasts((t) => [...t, ...msgs].slice(-4))
-      setChronicle((c) => [...c, ...msgs].slice(-120))
       for (const m of msgs) setTimeout(() => setToasts((t) => t.filter((x) => x.id !== m.id)), m.mine ? 6000 : 4200)
     }
   }, [])
@@ -80,6 +89,7 @@ export function GameScreen({ session, prefs, setPrefs, onExit, onNewGame, onRule
   const g = useGame(session, {
     botDelay: fast ? 30 : prefs.botSpeed === 'fast' ? 260 : 650,
     paused: menu,
+    hold: pres.blocking,
     autoAck: fast ? 100 : null,
     revealDelay: fast ? 50 : prefs.reduceMotion ? 300 : 1100,
     onLog,
@@ -224,7 +234,26 @@ export function GameScreen({ session, prefs, setPrefs, onExit, onNewGame, onRule
             </ol>
           </aside>
         )}
-        {banner && <div className="turn-banner">{banner}</div>}
+        <PresentationLayer p={pres.current} ready={pres.ready} onAck={pres.ack} s={s} />
+        {confirmEnd && myTurn && (
+          <Dialog title="Zug wirklich beenden?">
+            <p>Du kannst noch {possibleActions(s) === 1 ? 'eine Aktion' : `${possibleActions(s)} Aktionen`} bezahlen (Bauen oder Investieren).</p>
+            <div className="row-end">
+              <button className="btn" autoFocus onClick={() => setConfirmEnd(false)}>
+                Zurück
+              </button>
+              <button
+                className="btn primary"
+                onClick={() => {
+                  setConfirmEnd(false)
+                  g.act({ type: 'end' })
+                }}
+              >
+                Trotzdem beenden
+              </button>
+            </div>
+          </Dialog>
+        )}
         {tutorial && !ended && <TutorialGuide t={tutorial} s={s} onExit={onExit} />}
       </main>
       <footer className="bottombar">
@@ -263,7 +292,8 @@ export function GameScreen({ session, prefs, setPrefs, onExit, onNewGame, onRule
             onClick={() => {
               setPanel(null)
               setTarget(null)
-              g.act({ type: 'end' })
+              if (prefs.confirmEnd && possibleActions(s) > 0) setConfirmEnd(true)
+              else g.act({ type: 'end' })
             }}
           >
             <SkipForward size={20} /> Zug beenden
@@ -468,4 +498,9 @@ function EndScreen({ g, onExit, onNewGame }: { g: Game; onExit: () => void; onNe
       </div>
     </Dialog>
   )
+}
+
+/** Anzahl bezahlbarer Bau- und Investitionsaktionen in der eigenen Aktionsphase (ohne Markt und Handel). */
+function possibleActions(s: GameState) {
+  return getLegalActions(s).filter((a) => a.type !== 'end' && a.type !== 'market' && a.type !== 'reply').length
 }

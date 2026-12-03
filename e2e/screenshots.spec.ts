@@ -41,7 +41,7 @@ async function toMyActions(page: Page) {
     page,
     async () => (await page.getByRole('button', { name: 'Zug beenden' }).isEnabled()) && !(await page.locator('.dialog-layer').isVisible()),
     async () => {
-      for (const name of ['Epoche beginnen', 'Weiter', 'Kompass drehen', 'Effekt ausführen', 'Verzichten', 'Ablehnen']) {
+      for (const name of ['Verstanden', 'Epoche beginnen', 'Weiter', 'Kompass drehen', 'Effekt ausführen', 'Verzichten', 'Ablehnen']) {
         const b = page.getByRole('button', { name, exact: true })
         if ((await b.count()) && (await b.first().isVisible()) && (await b.first().isEnabled())) await b.first().click().catch(() => undefined)
       }
@@ -80,7 +80,7 @@ for (const size of sizes) {
       page,
       () => page.getByRole('button', { name: 'Kompass drehen' }).isVisible(),
       async () => {
-        for (const name of ['Weiter', 'Epoche beginnen']) {
+        for (const name of ['Verstanden', 'Weiter', 'Epoche beginnen']) {
           const b = page.getByRole('button', { name, exact: true })
           if (await b.isVisible().catch(() => false)) await b.click().catch(() => undefined)
         }
@@ -142,7 +142,7 @@ test('Bildschirmfotos Regelheft, Archiv, 2D-Karte und Spielende', async ({ page 
     page,
     () => page.getByRole('button', { name: 'Neue Partie' }).isVisible(),
     async () => {
-      for (const name of ['Epoche beginnen', 'Weiter', 'Kompass drehen', 'Effekt ausführen', 'Verzichten', 'Ablehnen', 'Zug beenden']) {
+      for (const name of ['Verstanden', 'Epoche beginnen', 'Weiter', 'Kompass drehen', 'Effekt ausführen', 'Verzichten', 'Ablehnen', 'Zug beenden']) {
         const b = page.getByRole('button', { name, exact: true })
         if ((await b.count()) && (await b.first().isVisible()) && (await b.first().isEnabled()) && !(name === 'Zug beenden' && (await page.locator('.dialog-layer').isVisible()))) await b.first().click().catch(() => undefined)
       }

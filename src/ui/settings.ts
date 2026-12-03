@@ -16,6 +16,8 @@ export interface Prefs {
   grid: 'subtle' | 'normal' | 'strong'
   /** Besitz anzeigen: Territorien normal, eigene hervorheben oder nur Grenzen */
   territory: 'normal' | 'eigene' | 'grenzen'
+  /** Rückfrage beim Zugende, wenn noch Aktionen bezahlbar sind */
+  confirmEnd: boolean
 }
 const KEY = 'eurolity-prefs'
 const defaults = (): Prefs => ({
@@ -26,6 +28,7 @@ const defaults = (): Prefs => ({
   mood: 'day',
   grid: 'normal',
   territory: 'normal',
+  confirmEnd: false,
   reduceMotion: typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches,
 })
 export function loadPrefs(): Prefs {
