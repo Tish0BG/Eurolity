@@ -160,6 +160,7 @@ test('Nichts läuft von selbst weiter: Epoche, Fragezeit ab Aufdecken, Kompass, 
   for (let i = 0; i < 200 && !(await spin.isVisible()); i++) {
     if (await page.locator('.question button.answer:not([disabled])').first().isVisible().catch(() => false)) await page.keyboard.press('1')
     else if (await page.getByRole('button', { name: 'Weiter', exact: true }).isVisible()) await page.getByRole('button', { name: 'Weiter', exact: true }).click()
+    else if (await page.getByRole('button', { name: 'Ablehnen', exact: true }).isVisible()) await page.getByRole('button', { name: 'Ablehnen', exact: true }).click() // Angebote warten auf den Menschen
     else await page.waitForTimeout(300)
   }
   await expect(spin).toBeVisible()

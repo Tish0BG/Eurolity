@@ -86,7 +86,7 @@ export function buildBoard(radius: number, quality: Quality) {
 }
 
 export function buildLights(scene: T.Scene, renderer: T.WebGLRenderer, quality: Quality) {
-  const hemi = new T.HemisphereLight('#f3f1e8', '#4a5a52', 1.1)
+  const hemi = new T.HemisphereLight('#f3f1e8', '#4a5a52', 0.85)
   scene.add(hemi)
   const sun = new T.DirectionalLight('#fff2d8', 2.4)
   sun.position.set(-26, 44, 18)
@@ -111,10 +111,10 @@ export function buildLights(scene: T.Scene, renderer: T.WebGLRenderer, quality: 
   function setMood(m: Mood) {
     if (m === 'day') {
       sun.color.set('#fff2d8')
-      sun.intensity = 2.4
+      sun.intensity = 2.2
       sun.position.set(-26, 44, 18)
       hemi.color.set('#f3f1e8')
-      hemi.intensity = 1.1
+      hemi.intensity = 0.85
       scene.background = new T.Color('#d9dfdc')
     } else if (m === 'golden') {
       sun.color.set('#ffc98a')

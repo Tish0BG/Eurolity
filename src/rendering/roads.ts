@@ -127,6 +127,20 @@ export function buildRoads(heightAt: (x: number, z: number) => number, quality: 
     m.receiveShadow = true
     return m
   }
+  /** Teilt ein Stück in Land- und Seeabschnitte. */
+  function byKind(p: Path, run: V[]) {
+    const out: { ferry: boolean; pts: V[] }[] = []
+    for (const pt of run) {
+      const i = p.pts.indexOf(pt)
+      const ferry = p.kind[i] === 'ferry'
+      const last = out[out.length - 1]
+      if (last && last.ferry === ferry) last.pts.push(pt)
+      else {
+        out.push({ ferry, pts: last ? [last.pts[last.pts.length - 1], pt] : [pt] })
+      }
+    }
+    return out.filter((x) => x.pts.length > 1)
+  }
   /** Teilstücke ohne Tunnel (dort verschwindet die Straße im Berg). */
   function visibleRuns(p: Path) {
     const runs: V[][] = []
@@ -245,12 +259,13 @@ export function buildRoads(heightAt: (x: number, z: number) => number, quality: 
     const l = linkById.get(id)!
     const runs = visibleRuns(p)
     for (const run of runs) {
-      // Feldweg / Seelinie
-      const isFerry = l.ferry
-      if (isFerry) planLayer.add(dashes(run, ferryMat, 0.035))
-      else {
-        const m = strip(run, 0.075, dirtMat, { lift: 0.002 })
-        if (m) planLayer.add(m)
+      // Feldweg; Seeabschnitte als gestrichelte Linie
+      for (const part of byKind(p, run)) {
+        if (part.ferry) planLayer.add(dashes(part.pts, ferryMat, 0.035))
+        else {
+          const m = strip(part.pts, 0.055, dirtMat, { lift: 0.002 })
+          if (m) planLayer.add(m)
+        }
       }
       const hi = strip(run, 0.28, hiMat, { lift: 0.02 })
       if (hi) {
@@ -268,14 +283,14 @@ export function buildRoads(heightAt: (x: number, z: number) => number, quality: 
     for (const [a, b] of p.bridges) {
       const span = p.pts[a].distanceTo(p.pts[b])
       const mat = span > 0.5 ? steelMat : stoneMat
-      const deck = strip(p.pts.slice(a, b + 1), 0.13, mat, { follow: false, lift: -0.012 })
+      const deck = strip(p.pts.slice(a, b + 1), 0.1, mat, { follow: false, lift: -0.012 })
       if (deck) {
         deck.castShadow = quality !== 'low'
         planLayer.add(deck)
       }
-      planLayer.add(piersOf(p, a, b, mat, 0.13))
+      planLayer.add(piersOf(p, a, b, mat, 0.1))
       // Geländer
-      for (const side of [-0.065, 0.065]) {
+      for (const side of [-0.05, 0.05]) {
         const rail = strip(p.pts.slice(a, b + 1), 0.008, railMat, { follow: false, lift: 0.025, offset: side })
         if (rail) planLayer.add(rail)
       }
@@ -309,19 +324,26 @@ export function buildRoads(heightAt: (x: number, z: number) => number, quality: 
     if (!p) return g
     const style = routeById.get(id)?.style ?? 'land'
     const wide = style === 'autobahn'
-    const w = wide ? 0.15 : 0.11
+    const w = wide ? 0.095 : 0.07
     for (const run of visibleRuns(p)) {
       if (l.ferry) {
-        g.add(dashes(run, colorMat(color), 0.05, 0.1, 0.08))
+        for (const part of byKind(p, run)) {
+          if (part.ferry) g.add(dashes(part.pts, colorMat(color), 0.05, 0.1, 0.08))
+          else {
+            const road = strip(part.pts, 0.07, asphalt1, { lift: 0.007, vScale: 0.6 })
+            const edge = strip(part.pts, 0.094, colorMat(color), { lift: 0.005 })
+            ;[edge, road].forEach((m) => m && g.add(m))
+          }
+        }
         continue
       }
-      const sh = strip(run, w + 0.07, shoulderMat, { lift: 0.003 })
-      const edge = strip(run, w + 0.035, colorMat(color), { lift: 0.005 })
+      const sh = strip(run, w + 0.045, shoulderMat, { lift: 0.003 })
+      const edge = strip(run, w + 0.024, colorMat(color), { lift: 0.005 })
       const road = strip(run, w, wide ? asphalt2 : asphalt1, { lift: 0.007, vScale: 0.6 })
       ;[sh, edge, road].forEach((m) => m && g.add(m))
       // Leitplanken im Gebirge und an der Autobahn
       if (style === 'gebirge' || wide)
-        for (const side of [-(w / 2 + 0.03), w / 2 + 0.03]) {
+        for (const side of [-(w / 2 + 0.02), w / 2 + 0.02]) {
           const rail = strip(run, 0.006, railMat, { lift: 0.022, offset: side })
           if (rail) g.add(rail)
         }
@@ -352,7 +374,7 @@ export function buildRoads(heightAt: (x: number, z: number) => number, quality: 
     const fx = mid.x - d.z * 0.12,
       fz = mid.z + d.x * 0.12
     flag.position.set(fx, l.ferry ? 0.02 : ground(fx, fz), fz)
-    flag.scale.setScalar(0.45)
+    flag.scale.setScalar(0.14)
     g.add(flag)
     return g
   }

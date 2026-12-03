@@ -174,7 +174,7 @@ export function buildVegetation(opts: {
       if (r < coniferP) kind = high > 0.6 ? 2 : Math.floor(noise2(seed, 2.2) * 2)
       else kind = south > 0.4 && noise2(seed, 5.5) < south ? 5 : 3 + Math.floor(noise2(seed, 4.4) * 2)
       // Schneegrenze: keine Bäume oberhalb
-      const snowLine = 0.05 + 0.00042 * (1750 + z * 26) - 0.12
+      const snowLine = 0.05 + 0.00042 * (1250 + z * 24) - 0.1
       if (y > snowLine) continue
       const s = (0.13 + noise2(seed, 8.8) * 0.08) * (kind >= 3 ? 1 : 1.1)
       q.setFromAxisAngle(up, noise2(seed, 6.6) * Math.PI * 2)

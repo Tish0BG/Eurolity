@@ -5,6 +5,7 @@ import { capitals, capitalById, hexCenter, links, rivers, tiles, type Terrain } 
 import { colorHex, colorSymbol, type GameState } from '../core/model'
 import { landmarksIn } from '../data/landmarks'
 import type { World, WorldView, CameraMode } from '../rendering/hexWorld'
+import { routeById } from '../rendering/geo'
 
 export interface MapProps {
   s: GameState
@@ -12,6 +13,8 @@ export interface MapProps {
   onPick: (kind: 'city' | 'link', id: string) => void
   graphics: 'low' | 'medium' | 'high' | '2d'
   reduceMotion: boolean
+  mood?: 'day' | 'golden' | 'evening'
+  grid?: 'subtle' | 'normal' | 'strong'
   /** Stadt, auf die die Kamera fahren soll (mit Zähler, damit Wiederholungen wirken) */
   focus: { city: string; n: number } | null
   effects: { city: string; kind: 'build' | 'shake' | 'glow'; n: number }[]
@@ -22,7 +25,8 @@ export function GameMap(props: MapProps) {
   return props.graphics === '2d' ? <Board2D {...props} /> : <World3D {...props} />
 }
 
-function World3D({ s, view, onPick, graphics, reduceMotion, focus, effects, onFallback }: MapProps) {
+const GRID = { subtle: 0.25, normal: 0.5, strong: 0.9 }
+function World3D({ s, view, onPick, graphics, reduceMotion, focus, effects, onFallback, mood = 'day', grid = 'normal' }: MapProps) {
   const host = useRef<HTMLDivElement>(null)
   const world = useRef<World | null>(null)
   const pickRef = useRef(onPick)
@@ -41,6 +45,8 @@ function World3D({ s, view, onPick, graphics, reduceMotion, focus, effects, onFa
             quality: graphics === '2d' ? 'low' : graphics,
             reducedMotion: reduceMotion,
             onLost: () => setFailed(true),
+            mood,
+            grid: GRID[grid],
           })
           world.current = w
           w.update(s, view)
@@ -60,6 +66,10 @@ function World3D({ s, view, onPick, graphics, reduceMotion, focus, effects, onFa
   useEffect(() => {
     world.current?.update(s, view)
   }, [s, view])
+  useEffect(() => {
+    world.current?.setMood(mood)
+    world.current?.setGrid(GRID[grid])
+  }, [mood, grid])
   useEffect(() => {
     if (focus) world.current?.focus(focus.city)
   }, [focus])
@@ -147,9 +157,18 @@ function Board2D({ s, view, onPick }: MapProps) {
     []
   )
   const river = useMemo(() => rivers.map((r) => <polyline key={r.name} points={r.points.map((p) => p.join(',')).join(' ')} className="b2-river" />), [])
+  // Geplante Route (wie in 3D), an beiden Enden bis zur Stadtmitte verlängert
   const linkPath = (id: string) => {
     const l = links.find((x) => x.id === id)!
-    return l.path.map(([q, r]) => hexCenter(q, r).map((v) => v.toFixed(2)).join(',')).join(' ')
+    const r = routeById.get(id)
+    const a = capitalById.get(l.a)!,
+      b = capitalById.get(l.b)!
+    const pa = hexCenter(a.q, a.r),
+      pb = hexCenter(b.q, b.r)
+    let pts: [number, number][] = r ? r.points.map((p) => [p[0], p[1]]) : l.path.map(([q, rr]) => hexCenter(q, rr))
+    const d = (p: [number, number], q: [number, number]) => Math.hypot(p[0] - q[0], p[1] - q[1])
+    if (d(pts[0], pb) < d(pts[0], pa)) pts = [...pts].reverse()
+    return [pa, ...pts, pb].map((p) => p.map((v) => v.toFixed(2)).join(',')).join(' ')
   }
   // Ausschnitt: Umriss aller Landfelder plus Rand; Zoom um die Mitte, Verschieben per Ziehen.
   const box = useMemo(() => {

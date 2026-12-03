@@ -74,16 +74,16 @@ export function insideBoard(x: number, y: number, r = boardRadius) {
 }
 
 const BIOME: Record<string, T.Color> = {
-  plain: new T.Color('#97ad62'),
-  plainSouth: new T.Color('#b2aa68'),
-  plainNorth: new T.Color('#8a9c68'),
-  forest: new T.Color('#4c6a3c'),
-  forestNorth: new T.Color('#3d5a40'),
-  hill: new T.Color('#889c5b'),
-  hillSouth: new T.Color('#a39d66'),
+  plain: new T.Color('#7f9a4b'),
+  plainSouth: new T.Color('#a39a58'),
+  plainNorth: new T.Color('#748b55'),
+  forest: new T.Color('#3e5b30'),
+  forestNorth: new T.Color('#324d36'),
+  hill: new T.Color('#768c4b'),
+  hillSouth: new T.Color('#958e58'),
   mountain: new T.Color('#867f70'),
   beach: new T.Color('#d9cb98'),
-  seabedShallow: new T.Color('#cdbd8c'),
+  seabedShallow: new T.Color('#8fae9a'),
   seabedDeep: new T.Color('#4c6e78'),
 }
 
@@ -234,7 +234,7 @@ export function buildTerrain(quality: Quality, grid = 0.5): Terrain {
         }
         // Strand nahe der Küste
         const d = dist[k] * step
-        if (d < 0.18) c.lerp(BIOME.beach, (1 - d / 0.18) * 0.85)
+        if (d < 0.1) c.lerp(BIOME.beach, (1 - d / 0.1) * 0.75)
         // leichte großräumige Variation
         const v = (fbm(x * 0.35, z * 0.35, 3) - 0.5) * 0.18
         c.offsetHSL(0, v * 0.3, v * 0.25)
@@ -341,23 +341,25 @@ float hexEdge(vec2 p) {
   return 0.8660254 - m;
 }`
       )
+      .replace('#include <map_fragment>', '')
       .replace(
-        '#include <map_fragment>',
-        `vec4 detail = texture2D(map, vMapUv);
+        '#include <color_fragment>',
+        `#include <color_fragment>
+vec4 detail = texture2D(map, vMapUv);
 vec3 base = diffuseColor.rgb;
 // Ackerparzellen
 vec3 fields = texture2D(uFields, vW.xz / 2.6).rgb;
-base = mix(base, fields * vec3(1.02, 1.0, 0.95), clamp(vField, 0.0, 1.0) * 0.8);
+base = mix(base, fields * vec3(0.86, 0.9, 0.78), clamp(vField, 0.0, 1.0) * 0.42);
 // Fels an steilen Hängen
 float slope = 1.0 - clamp(vNW.y, 0.0, 1.0);
 float rock = smoothstep(0.28, 0.55, slope + (detail.r - 0.58) * 0.25) * step(0.03, vW.y);
 base = mix(base, vec3(0.47, 0.45, 0.41) * (0.85 + detail.r * 0.4), rock);
 // Schnee nach Höhe und Breite (Norden = negatives z)
-float snowLine = 0.05 + 0.00042 * (1750.0 + vW.z * 26.0);
-float snow = smoothstep(snowLine, snowLine + 0.12, vW.y + (detail.r - 0.58) * 0.12) * (1.0 - smoothstep(0.55, 0.8, slope)) * uSnow;
-base = mix(base, vec3(0.93, 0.94, 0.96), snow);
+float snowLine = 0.05 + 0.00042 * (1800.0 + vW.z * 30.0);
+float snow = smoothstep(snowLine, snowLine + 0.16, vW.y + (detail.r - 0.58) * 0.12) * (1.0 - smoothstep(0.72, 0.93, slope) * 0.8) * uSnow;
+base = mix(base, vec3(0.9, 0.92, 0.95), snow);
 // Detail
-base *= 0.72 + detail.r * 0.5;
+base *= 0.62 + detail.r * 0.68;
 // gravierte Hexfugen (nur an Land deutlich)
 float e = hexEdge(vW.xz);
 float w = fwidth(e) * 1.2 + 0.012;
@@ -425,11 +427,12 @@ diffuseColor.rgb = base;`
   const wUniforms = { uTime: { value: 0 }, uNormal2: { value: wn } }
   const wmat = new T.MeshStandardMaterial({
     color: '#ffffff',
-    roughness: 0.18,
-    metalness: 0.05,
+    roughness: 0.5,
+    metalness: 0.0,
+    envMapIntensity: 0.1,
     transparent: true,
     normalMap: wn,
-    normalScale: new T.Vector2(0.28, 0.28),
+    normalScale: new T.Vector2(0.14, 0.14),
     depthWrite: false,
   })
   wmat.onBeforeCompile = (sh) => {
@@ -443,15 +446,16 @@ diffuseColor.rgb = base;`
         '#include <color_fragment>',
         `#include <color_fragment>
 float dd = clamp(vDepth / 0.3, 0.0, 1.0);
-vec3 shallow = vec3(0.36, 0.72, 0.74);
-vec3 mid = vec3(0.13, 0.42, 0.55);
-vec3 deep = vec3(0.05, 0.19, 0.31);
+vec3 shallow = vec3(0.1, 0.42, 0.48);
+vec3 mid = vec3(0.05, 0.25, 0.38);
+vec3 deep = vec3(0.025, 0.11, 0.21);
 vec3 wc = mix(shallow, mid, smoothstep(0.0, 0.35, dd));
 wc = mix(wc, deep, smoothstep(0.35, 1.0, dd));
+wc *= 0.9 + (texture2D(uNormal2, vWxz / 11.0).g - 0.5) * 0.25;
 float n = texture2D(uNormal2, vWxz / 3.0 + vec2(uTime * 0.004, -uTime * 0.003)).r;
 float foam = (1.0 - smoothstep(0.0, 0.014 + n * 0.012, vDepth)) * 0.7;
 diffuseColor.rgb = mix(wc, vec3(0.96, 0.97, 0.95), foam);
-diffuseColor.a = mix(0.55, 0.93, smoothstep(0.0, 0.2, vDepth)) + foam * 0.2;`
+diffuseColor.a = mix(0.72, 0.96, smoothstep(0.0, 0.12, vDepth)) + foam * 0.15;`
       )
       .replace(
         '#include <normal_fragment_maps>',

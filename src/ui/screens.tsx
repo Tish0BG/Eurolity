@@ -218,6 +218,38 @@ export function SettingsScreen({ prefs, setPrefs, onBack }: { prefs: Prefs; setP
             ))}
           </div>
         </fieldset>
+        <fieldset>
+          <legend>Lichtstimmung der Karte</legend>
+          <div className="seg">
+            {(
+              [
+                ['day', 'Tag'],
+                ['golden', 'Abendsonne'],
+                ['evening', 'Abend'],
+              ] as [Prefs['mood'], string][]
+            ).map(([v, l]) => (
+              <button key={v} className={prefs.mood === v ? 'on' : ''} aria-pressed={prefs.mood === v} onClick={() => setPrefs({ ...prefs, mood: v })}>
+                {l}
+              </button>
+            ))}
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>Hexfugen auf der Karte</legend>
+          <div className="seg">
+            {(
+              [
+                ['subtle', 'Dezent'],
+                ['normal', 'Normal'],
+                ['strong', 'Deutlich'],
+              ] as [Prefs['grid'], string][]
+            ).map(([v, l]) => (
+              <button key={v} className={prefs.grid === v ? 'on' : ''} aria-pressed={prefs.grid === v} onClick={() => setPrefs({ ...prefs, grid: v })}>
+                {l}
+              </button>
+            ))}
+          </div>
+        </fieldset>
         <label className="check">
           <input type="checkbox" checked={prefs.reduceMotion} onChange={(e) => setPrefs({ ...prefs, reduceMotion: e.target.checked })} /> Bewegungen reduzieren
         </label>

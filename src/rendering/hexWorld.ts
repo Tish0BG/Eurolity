@@ -17,7 +17,8 @@ import { colorHex, colorSymbol, type GameState } from '../core/model'
 import { landmarksIn } from '../data/landmarks'
 import { buildBoard, buildLights, type Mood } from './board'
 import { cityZones, elev, metersAt } from './geo'
-import { factoryModel, instituteModel, landmarkModel, settlementModel } from './models'
+import { factoryModel, instituteModel, landmarkModel } from './models'
+import { regionalSettlement } from './settlements'
 import { buildRoads } from './roads'
 import { blobShadow, waterNormal } from './textures'
 import { boardRadius, buildTerrain, type Quality } from './terrain'
@@ -204,7 +205,7 @@ export function createWorld(
     const plaza = new T.Mesh(new T.CylinderGeometry(0.2, 0.24, 0.03, 18), plazaMat)
     plaza.position.y = 0.0
     plaza.receiveShadow = true
-    const border = new T.Mesh(new T.TorusGeometry(0.47, 0.018, 4, 48), new T.MeshStandardMaterial({ color: '#f4f0e5', roughness: 0.5 }))
+    const border = new T.Mesh(new T.TorusGeometry(0.44, 0.01, 4, 48), new T.MeshStandardMaterial({ color: '#f4f0e5', roughness: 0.5 }))
     border.rotation.x = -Math.PI / 2
     border.position.y = 0.012
     border.visible = false
@@ -273,7 +274,7 @@ export function createWorld(
     const x = s.settlements[id]
     const node = cityNodes.get(id)!
     const built = landmarksIn(id).filter((l) => s.landmarks[l.id] !== undefined)
-    const sig = x ? `${x.owner}|${x.level}|${x.factory}|${x.institute}|${built.map((l) => l.id).join(',')}` : 'free|' + built.map((l) => l.id).join(',')
+    const sig = x ? `${x.owner}|${x.level}|${x.level >= 3 && s.round >= 3}|${x.factory}|${x.institute}|${built.map((l) => l.id).join(',')}` : 'free|' + built.map((l) => l.id).join(',')
     if (sig === node.sig) return false
     const fresh = node.sig !== ''
     node.sig = sig
@@ -282,14 +283,14 @@ export function createWorld(
     if (x) {
       const color = colorHex[s.players[x.owner].color]
       ;(node.border.material as T.MeshStandardMaterial).color.set(color)
-      const m = settlementModel(x.level, color)
-      node.content.add(...place(m, new T.Vector3(0, 0.012, 0), 0.5 + x.level * 0.08, null))
-      if (x.factory) node.content.add(...place(factoryModel(color), node.anchors.factory, 0.42, node.center, 0.4))
-      if (x.institute) node.content.add(...place(instituteModel(color), node.anchors.institute, 0.42, node.center, 0.4))
+      const m = regionalSettlement(id, x.level, color, s.round)
+      node.content.add(...place(m, new T.Vector3(0, 0.004, 0), 0.82, null))
+      if (x.factory) node.content.add(...place(factoryModel(color), node.anchors.factory, 0.2, node.center, 0.48))
+      if (x.institute) node.content.add(...place(instituteModel(color), node.anchors.institute, 0.2, node.center, 0.48))
     }
     built.forEach((l, i) => {
       const anchor = node.anchors.landmarks.get(l.id) ?? new T.Vector3(Math.cos(i * 2.1 - 1.2) * 0.45, 0, Math.sin(i * 2.1 - 1.2) * 0.45)
-      node.content.add(...place(landmarkModel(l.id), anchor, 0.48, node.center, 0.42))
+      node.content.add(...place(landmarkModel(l.id), anchor, 0.3, node.center, 0.55))
     })
     node.content.traverse((o) => {
       if ((o as T.Mesh).isMesh && !((o as T.Mesh).material as T.Material).transparent) {
@@ -347,7 +348,9 @@ export function createWorld(
 
   // ---------------------------------------------------------------- Update
   let roadSig = ''
+  let frozen = false
   function update(s: GameState, v: WorldView) {
+    if (frozen) return
     const sig = JSON.stringify(s.roads)
     if (sig !== roadSig) {
       const first = roadSig === ''
@@ -499,7 +502,19 @@ export function createWorld(
       city: (id: string) => cityNodes.get(id)?.center.toArray(),
       link: (id: string) => roads.midpoint(id)?.toArray(),
       trees: veg.count,
+      height: (x: number, z: number) => terrain.heightAt(x, z),
+      maxY: () => {
+        const p = terrain.mesh.geometry.getAttribute('position')
+        let m = -1
+        for (let i = 0; i < p.count; i++) m = Math.max(m, p.getY(i))
+        return m
+      },
       info: () => renderer.info.render,
+      show: (s: GameState) => {
+        frozen = false
+        update(s, { cities: new Set(), links: new Set(), selected: null, me: 0 })
+        frozen = true
+      },
     }
 
   return {

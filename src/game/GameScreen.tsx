@@ -159,7 +159,7 @@ export function GameScreen({ session, prefs, setPrefs, onExit, onNewGame, onRule
     <div className={'game' + (modal ? ' has-modal' : '')}>
       <TopBar g={g} onMenu={() => setMenu(true)} />
       <main className="stage">
-        <GameMap s={s} view={view} onPick={onPick} graphics={prefs.graphics} reduceMotion={prefs.reduceMotion} focus={focus} effects={effects} onFallback={() => setPrefs({ ...prefs, graphics: '2d' })} />
+        <GameMap s={s} view={view} onPick={onPick} graphics={prefs.graphics} reduceMotion={prefs.reduceMotion} mood={prefs.mood} grid={prefs.grid} focus={focus} effects={effects} onFallback={() => setPrefs({ ...prefs, graphics: '2d' })} />
         <PlayerList g={g} onFocus={(c) => setFocus({ city: c, n: ++counter.current })} />
         {s.phase === 'setup' && (
           <div className="hint-banner" role="status">

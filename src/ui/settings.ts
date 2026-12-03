@@ -10,6 +10,10 @@ export interface Prefs {
   /** Tempo der Computer-Delegationen */
   botSpeed: 'normal' | 'fast'
   reduceMotion: boolean
+  /** Lichtstimmung der 3D-Karte (rein optisch) */
+  mood: 'day' | 'golden' | 'evening'
+  /** Stärke der gravierten Hexfugen */
+  grid: 'subtle' | 'normal' | 'strong'
 }
 const KEY = 'eurolity-prefs'
 const defaults = (): Prefs => ({
@@ -17,6 +21,8 @@ const defaults = (): Prefs => ({
   effects: 60,
   graphics: typeof innerWidth !== 'undefined' && innerWidth < 760 ? 'low' : 'medium',
   botSpeed: 'normal',
+  mood: 'day',
+  grid: 'normal',
   reduceMotion: typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches,
 })
 export function loadPrefs(): Prefs {
