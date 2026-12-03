@@ -1,0 +1,138 @@
+/**
+ * Spielbrett, Tisch und Licht.
+ * - Massiver Holzrahmen um das Kartensechseck mit Messingeinlage und eingelassenem Kompassstern
+ * - Dunkle Tischplatte, weicher Kontaktschatten
+ * - Licht: Himmel/Boden-Halbkugel, Sonne (Schatten ab Stufe „mittel“), Umgebungsreflexe für Metall
+ * - Lichtstimmungen Tag, Abendsonne und Abend (rein optisch)
+ */
+import * as T from 'three'
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
+import { brassTexture, woodTexture } from './textures'
+import type { Quality } from './terrain'
+
+export type Mood = 'day' | 'golden' | 'evening'
+
+function hexShape(r: number, rot = 0) {
+  const s = new T.Shape()
+  for (let k = 0; k < 6; k++) {
+    const a = rot + (k * Math.PI) / 3
+    const x = Math.cos(a) * r,
+      y = Math.sin(a) * r
+    if (k) s.lineTo(x, y)
+    else s.moveTo(x, y)
+  }
+  s.closePath()
+  return s
+}
+function hexRing(outer: number, inner: number, depth: number, bevel = 0.08) {
+  const s = hexShape(outer)
+  s.holes.push(hexShape(inner) as unknown as T.Path)
+  const g = new T.ExtrudeGeometry(s, { depth, bevelEnabled: bevel > 0, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 3, curveSegments: 1 })
+  g.rotateX(-Math.PI / 2)
+  return g
+}
+
+export function buildBoard(radius: number, quality: Quality) {
+  const g = new T.Group()
+  g.name = 'board'
+  const wood = woodTexture('#6a4a30', 5)
+  wood.repeat.set(0.12, 0.12)
+  const frameMat = new T.MeshStandardMaterial({ map: wood, roughness: 0.55, metalness: 0.02 })
+  // Rahmen
+  const frame = new T.Mesh(hexRing(radius + 2.1, radius - 0.02, 1.25), frameMat)
+  frame.position.y = -1.05
+  frame.receiveShadow = true
+  frame.castShadow = quality !== 'low'
+  g.add(frame)
+  // Messingeinlage
+  const brass = brassTexture()
+  brass.repeat.set(8, 1)
+  const brassMat = new T.MeshStandardMaterial({ map: brass, color: '#d8b46a', roughness: 0.32, metalness: 0.85 })
+  const inlay = new T.Mesh(hexRing(radius + 0.95, radius + 0.72, 0.03, 0.01), brassMat)
+  inlay.position.y = 0.205
+  g.add(inlay)
+  const inner = new T.Mesh(hexRing(radius + 0.24, radius + 0.04, 0.05, 0.015), brassMat)
+  inner.position.y = 0.19
+  g.add(inner)
+  // Kompassstern in den Ecken (Messing)
+  for (let k = 0; k < 6; k++) {
+    const a = (k * Math.PI) / 3
+    const star = new T.Shape()
+    for (let i = 0; i < 16; i++) {
+      const r = i % 2 ? 0.16 : i % 4 ? 0.42 : 0.62
+      const b = (i * Math.PI) / 8
+      if (i) star.lineTo(Math.cos(b) * r, Math.sin(b) * r)
+      else star.moveTo(Math.cos(b) * r, Math.sin(b) * r)
+    }
+    const sg = new T.ExtrudeGeometry(star, { depth: 0.03, bevelEnabled: false })
+    sg.rotateX(-Math.PI / 2)
+    const m = new T.Mesh(sg, brassMat)
+    m.position.set(Math.cos(a) * (radius + 1.42), 0.205, Math.sin(a) * (radius + 1.42))
+    g.add(m)
+  }
+  // Boden des Bretts (unter dem Meer)
+  const floor = new T.Mesh(new T.CylinderGeometry(radius + 0.1, radius + 0.1, 0.2, 6), new T.MeshStandardMaterial({ color: '#25343b', roughness: 1 }))
+  floor.position.y = -0.95
+  g.add(floor)
+  // Tisch
+  const tableTex = woodTexture('#3b2a1e', 9)
+  tableTex.repeat.set(0.05, 0.05)
+  const table = new T.Mesh(new T.CircleGeometry(radius * 3.2, 48), new T.MeshStandardMaterial({ map: tableTex, roughness: 0.7 }))
+  table.rotation.x = -Math.PI / 2
+  table.position.y = -1.14
+  table.receiveShadow = quality !== 'low'
+  g.add(table)
+  return g
+}
+
+export function buildLights(scene: T.Scene, renderer: T.WebGLRenderer, quality: Quality) {
+  const hemi = new T.HemisphereLight('#f3f1e8', '#4a5a52', 1.1)
+  scene.add(hemi)
+  const sun = new T.DirectionalLight('#fff2d8', 2.4)
+  sun.position.set(-26, 44, 18)
+  sun.castShadow = quality !== 'low'
+  const size = quality === 'high' ? 4096 : 2048
+  sun.shadow.mapSize.set(size, size)
+  const sc = sun.shadow.camera as T.OrthographicCamera
+  sc.left = sc.bottom = -48
+  sc.right = sc.top = 48
+  sc.near = 1
+  sc.far = 140
+  sun.shadow.bias = -0.0004
+  sun.shadow.normalBias = 0.02
+  scene.add(sun, sun.target)
+  // Umgebungsreflexe (für Messing, Wasser, Metall)
+  const pmrem = new T.PMREMGenerator(renderer)
+  const env = pmrem.fromScene(new RoomEnvironment(), 0.04).texture
+  scene.environment = env
+  scene.environmentIntensity = 0.35
+  pmrem.dispose()
+
+  function setMood(m: Mood) {
+    if (m === 'day') {
+      sun.color.set('#fff2d8')
+      sun.intensity = 2.4
+      sun.position.set(-26, 44, 18)
+      hemi.color.set('#f3f1e8')
+      hemi.intensity = 1.1
+      scene.background = new T.Color('#d9dfdc')
+    } else if (m === 'golden') {
+      sun.color.set('#ffc98a')
+      sun.intensity = 2.6
+      sun.position.set(-40, 22, 10)
+      hemi.color.set('#f6dcc0')
+      hemi.intensity = 0.85
+      scene.background = new T.Color('#e5d2bb')
+    } else {
+      sun.color.set('#b9c7ff')
+      sun.intensity = 1.0
+      sun.position.set(-20, 36, -20)
+      hemi.color.set('#8a96b8')
+      hemi.intensity = 0.65
+      scene.background = new T.Color('#1d2430')
+    }
+    if (scene.fog) (scene.fog as T.Fog).color.copy(scene.background as T.Color)
+  }
+  setMood('day')
+  return { sun, hemi, setMood }
+}
