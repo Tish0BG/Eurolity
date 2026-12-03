@@ -1,0 +1,185 @@
+{
+  "compass": "Neutraler Kontrolllauf",
+  "games": 600,
+  "firstSeed": 30001,
+  "groups": {
+    "classic-4": 100,
+    "classic-5": 100,
+    "classic-6": 100,
+    "strategy-4": 100,
+    "strategy-5": 100,
+    "strategy-6": 100
+  },
+  "actions": {
+    "next": 18000,
+    "spin": 30000,
+    "route": 14351,
+    "offer": 22203,
+    "culture": 3691,
+    "end": 30000,
+    "research": 4363,
+    "reply": 10246,
+    "procure": 10867,
+    "office": 2965,
+    "project": 13356,
+    "center": 3094,
+    "vote": 6000,
+    "market": 591,
+    "tech": 5475,
+    "answer": 1800,
+    "mission": 1710
+  },
+  "turns": 30000,
+  "rounds": 6000,
+  "spin": {
+    "Europa-Initiative": 4333,
+    "Industrieimpuls": 4290,
+    "Versorgungsengpass": 2175,
+    "Diplomatische Öffnung": 4263,
+    "Kapitalschub": 4196,
+    "Wissensförderung": 4337,
+    "Handelsfenster": 4218,
+    "Bürokratische Verzögerung": 2188
+  },
+  "tradeAccepted": 20497,
+  "tradedPlayers": 3000,
+  "participants": 3000,
+  "repeatTraders": 3000,
+  "points": 83486,
+  "projects": 2479,
+  "goals": 3093,
+  "commonLosses": 0,
+  "crisisEntries": 152,
+  "blockedTurns": 2132,
+  "inactiveTurns": 0,
+  "stabilityAtRoundEnd": {
+    "3": 15,
+    "4": 84,
+    "5": 738,
+    "6": 778,
+    "7": 2580,
+    "8": 887,
+    "9": 291,
+    "10": 627
+  },
+  "techBrought": {
+    "0": 1432,
+    "1": 320,
+    "2": 562,
+    "3": 672,
+    "4": 324,
+    "5": 306,
+    "6": 933,
+    "7": 796,
+    "8": 130
+  },
+  "stockSum": 452388,
+  "emptyBins": 6833,
+  "capacityBins": 20138,
+  "overflow": 34302,
+  "turnsWithChoices": 23707,
+  "regionGames": {
+    "Mitte": 503,
+    "Ost": 830,
+    "Süd": 959,
+    "Nord": 293,
+    "West": 415
+  },
+  "regionWins": {
+    "Mitte": 103.5,
+    "Ost": 166.5,
+    "Süd": 194,
+    "Nord": 57.5,
+    "West": 78.5
+  },
+  "personGames": {
+    "Alexander": 600,
+    "Emil": 600,
+    "Sofia": 600,
+    "Clara": 600,
+    "Helena": 600
+  },
+  "personWins": {
+    "Alexander": 134,
+    "Emil": 105,
+    "Sofia": 133,
+    "Clara": 143.5,
+    "Helena": 84.5
+  },
+  "cpuMs": 13648.538224000484,
+  "decisions": 178712,
+  "bySector": {
+    "Kapitalschub": {
+      "turns": 4196,
+      "offers": 3077,
+      "builds": 3991,
+      "projects": 1658,
+      "procure": 1638,
+      "market": 82,
+      "stock": 60510
+    },
+    "Industrieimpuls": {
+      "turns": 4290,
+      "offers": 3082,
+      "builds": 4162,
+      "projects": 1781,
+      "procure": 1535,
+      "market": 78,
+      "stock": 62837
+    },
+    "Wissensförderung": {
+      "turns": 4337,
+      "offers": 3299,
+      "builds": 4051,
+      "projects": 2012,
+      "procure": 1590,
+      "market": 83,
+      "stock": 64349
+    },
+    "Diplomatische Öffnung": {
+      "turns": 4263,
+      "offers": 3159,
+      "builds": 4004,
+      "projects": 1942,
+      "procure": 1517,
+      "market": 92,
+      "stock": 66020
+    },
+    "Handelsfenster": {
+      "turns": 4218,
+      "offers": 3172,
+      "builds": 3958,
+      "projects": 1965,
+      "procure": 1498,
+      "market": 94,
+      "stock": 64377
+    },
+    "Europa-Initiative": {
+      "turns": 4333,
+      "offers": 3223,
+      "builds": 4127,
+      "projects": 2052,
+      "procure": 1550,
+      "market": 86,
+      "stock": 68173
+    },
+    "Versorgungsengpass": {
+      "turns": 2175,
+      "offers": 1588,
+      "builds": 2065,
+      "projects": 981,
+      "procure": 767,
+      "market": 38,
+      "stock": 32812
+    },
+    "Bürokratische Verzögerung": {
+      "turns": 2188,
+      "offers": 1603,
+      "builds": 2106,
+      "projects": 965,
+      "procure": 772,
+      "market": 38,
+      "stock": 33310
+    }
+  }
+}

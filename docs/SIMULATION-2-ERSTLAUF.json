@@ -1,0 +1,170 @@
+{
+  "games": 320,
+  "modes": {
+    "classic": {
+      "games": 160,
+      "turns": 2874,
+      "actions": 5748,
+      "points": 11905,
+      "players": 479
+    },
+    "strategy": {
+      "games": 160,
+      "turns": 5748,
+      "actions": 11496,
+      "points": 20045,
+      "players": 479
+    }
+  },
+  "technology": {
+    "Industrielle Modernisierung": 314,
+    "Wissenschaftlicher Austausch": 219,
+    "Automatisierung": 102,
+    "Gemeinsame Frachtplanung": 78,
+    "Europäische Bildungskooperation": 123,
+    "Vorgefertigte Bauteile": 63,
+    "Digitale Buchhaltung": 30,
+    "Offene Forschungsdaten": 14,
+    "Gemeinsame Verkehrsbeschaffung": 37
+  },
+  "dynamic": {
+    "Geteilte Baupläne": 66,
+    "Höhere Energiekosten": 82,
+    "Investitionsboom": 64,
+    "Modernisierung der Wege": 65,
+    "Wirtschaftlicher Aufschwung": 62,
+    "Einigung am runden Tisch": 67,
+    "Zusätzliche Prüfung": 65,
+    "Neue Schicht im Walzwerk": 66,
+    "Europäische Solidarität": 58,
+    "Kulturaustausch": 70,
+    "Stockende Gespräche": 74,
+    "Gemeinsame Werkzeuge": 66,
+    "Zurückhaltende Kundschaft": 64,
+    "Offene Labore": 63,
+    "Umleitung für Baustoffe": 57,
+    "Versorgungsschwierigkeiten": 73
+  },
+  "effects": {
+    "Industrielle Modernisierung": 2747,
+    "Wissenschaftlicher Austausch": 1732,
+    "Wirtschaftlicher Aufschwung": 182,
+    "Neue Schicht im Walzwerk": 200,
+    "Kulturaustausch": 207,
+    "Zurückhaltende Kundschaft": -189,
+    "Offene Labore": 179,
+    "Europäische Bildungskooperation": 746,
+    "Versorgungsschwierigkeiten": -227,
+    "Digitale Buchhaltung": 162
+  },
+  "roundsByStability": {
+    "3": 6,
+    "4": 51,
+    "5": 514,
+    "6": 478,
+    "7": 1408,
+    "8": 246,
+    "9": 33,
+    "10": 144
+  },
+  "emptyTurns": 0,
+  "crisisEntries": 103,
+  "rounds": 2880,
+  "crisisRounds": 0,
+  "collectiveLosses": 0,
+  "completedProjects": 830,
+  "completedMissions": 1496,
+  "earnedPoints": 31950,
+  "participants": 958,
+  "minStability": 0,
+  "byAction": {
+    "next": 8640,
+    "route": 5309,
+    "research": 1831,
+    "end": 8622,
+    "culture": 788,
+    "office": 1573,
+    "answer": 960,
+    "tech": 980,
+    "center": 2862,
+    "mission": 776,
+    "offer": 503,
+    "vote": 1918,
+    "reply": 275,
+    "project": 2596,
+    "market": 26
+  },
+  "spent": {
+    "kapital": 23814,
+    "industrie": 17564,
+    "wissen": 8259,
+    "diplomatie": 2587
+  },
+  "personalities": {
+    "Emil": {
+      "games": 191,
+      "wins": 57.5,
+      "points": 6431
+    },
+    "Clara": {
+      "games": 191,
+      "wins": 65,
+      "points": 6291
+    },
+    "Sofia": {
+      "games": 192,
+      "wins": 78.5,
+      "points": 6470
+    },
+    "Helena": {
+      "games": 192,
+      "wins": 63,
+      "points": 6393
+    },
+    "Alexander": {
+      "games": 192,
+      "wins": 56,
+      "points": 6365
+    }
+  },
+  "seats": [
+    {
+      "games": 320,
+      "wins": 111.5
+    },
+    {
+      "games": 320,
+      "wins": 111.5
+    },
+    {
+      "games": 212,
+      "wins": 68
+    },
+    {
+      "games": 106,
+      "wins": 29
+    }
+  ],
+  "startingRegions": {
+    "Ost": {
+      "games": 219,
+      "wins": 76
+    },
+    "Nord": {
+      "games": 160,
+      "wins": 60
+    },
+    "Mitte": {
+      "games": 190,
+      "wins": 66
+    },
+    "West": {
+      "games": 199,
+      "wins": 51
+    },
+    "Süd": {
+      "games": 190,
+      "wins": 67
+    }
+  }
+}

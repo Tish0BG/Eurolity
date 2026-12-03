@@ -1,0 +1,34 @@
+{
+  "name": "europa-spiel",
+  "version": "4.0.0-beta.1",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build && node scripts/offline.mjs",
+    "preview": "vite preview",
+    "test": "vitest run tests/engine.test.ts tests/edition.test.ts tests/table.test.ts tests/v4.test.ts",
+    "test:e2e": "playwright test",
+    "simulate": "tsx scripts/table-simulation.ts"
+  },
+  "dependencies": {
+    "@fontsource/cinzel": "5.2.6",
+    "@fontsource/cormorant-garamond": "5.2.6",
+    "@fontsource/inter": "5.2.6",
+    "lucide-react": "0.468.0",
+    "react": "19.1.1",
+    "react-dom": "19.1.1",
+    "three": "^0.180.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.56.1",
+    "@types/node": "22.15.30",
+    "@types/react": "19.1.10",
+    "@types/react-dom": "19.1.7",
+    "@types/three": "^0.180.0",
+    "tsx": "4.20.5",
+    "typescript": "5.8.3",
+    "vite": "6.4.6",
+    "vitest": "4.1.12"
+  }
+}
