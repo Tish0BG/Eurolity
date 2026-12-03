@@ -161,7 +161,9 @@ test('Nichts läuft von selbst weiter: Epoche, Fragezeit ab Aufdecken, Kompass, 
   expect(Number(await page.locator('.countdown b').textContent())).toBeGreaterThanOrEqual(29)
   // Bis zum eigenen Kompass spielen
   const spin = page.getByRole('button', { name: 'Kompass drehen', exact: true })
+  let banner = false
   for (let i = 0; i < 200 && !(await spin.isVisible()); i++) {
+    if (!banner && (await page.locator('.pres-banner.turnMine').isVisible())) banner = true
     if (await page.locator('.question button.answer:not([disabled])').first().isVisible().catch(() => false)) await page.keyboard.press('1')
     else if (await page.getByRole('button', { name: 'Weiter', exact: true }).isVisible()) await page.getByRole('button', { name: 'Weiter', exact: true }).click()
     else if (await page.getByRole('button', { name: 'Ablehnen', exact: true }).isVisible()) await page.getByRole('button', { name: 'Ablehnen', exact: true }).click() // Angebote warten auf den Menschen
@@ -169,6 +171,8 @@ test('Nichts läuft von selbst weiter: Epoche, Fragezeit ab Aufdecken, Kompass, 
     else await page.waitForTimeout(300)
   }
   await expect(spin).toBeVisible()
+  // Zugbeginn wurde groß angekündigt (Präsentationswarteschlange)
+  expect(banner || (await page.locator('.pres-banner.turnMine').isVisible())).toBe(true)
   // keine automatische Drehung (früher nach 20 s)
   await page.waitForTimeout(22000)
   await expect(spin).toBeVisible()

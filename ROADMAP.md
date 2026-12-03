@@ -1,6 +1,6 @@
 # Weiterentwicklung
 
-Stand: EUROLITY 1.0.0-beta.1.
+Stand: EUROLITY 2.0.0-beta.1 (Regelversion 2, Diorama-Darstellung).
 
 ## Inhalte
 
@@ -31,16 +31,23 @@ Stand: EUROLITY 1.0.0-beta.1.
 - **2D-Karte:** Zoomen und Verschieben sind möglich. Die Kamera folgt aber nicht automatisch den Ereignissen.
 - **Animationen**
   - Vorhanden sind:
-    - Bauwachstum bei Siedlung, Ausbau und Gebäuden
-    - Leuchten bei Sehenswürdigkeiten
-    - Erschütterung bei Sabotage
-    - Kamerafahrten
-    - Kompassdrehung
-    - Toasts mit Klang
+    - Straßenbau vom Start zum Ziel, gestaffelter Siedlungsbau, Bauwachstum bei Ausbau und Gebäuden
+    - Leuchten bei Sehenswürdigkeiten, Erschütterung bei Sabotage
+    - fliegende Ressourcen bei Einnahmen und Raub
+    - Autos auf Landstraßen (nicht in der Grafikstufe niedrig)
+    - 3D-Kompass mit Trägheit und Ratschenklicks
+    - Kamerafahrt zum Spielende vor der Rangliste
   - Noch nicht umgesetzt:
-    - fliegende Münzen bei Einnahmen
-    - Flugwege für Handel und Raub zwischen den Tableaus
-    - eine Kamerafahrt zum Spielende
+    - Fabrikrauch, Wolkenschatten, Fähren in Bewegung
+    - Flugweg der Ressourcen beim Handel
+    - eigene Bausequenzen je Gebäudetyp (heute ein gemeinsames Wachstum)
+- **Darstellung, noch offen**
+  - Die Modelle sind stilisierte Miniaturen aus Grundkörpern, keine detaillierten 3D-Modelle.
+  - Umkämpfte Felder zeigen eine neutrale Kontur statt getrennter Konturen je Delegation.
+  - Archiv und Regelheft sind nicht als illustriertes Buch mit Blätteranimation gestaltet.
+  - Das Logo wurde nicht neu entworfen.
+  - Lichtstimmungen (Abendsonne, Abend) fehlen.
+- **Mehr Browser-Abdeckung:** Raub- und Sabotage-Meldungen sind nur in Regeltests (Vitest) geprüft, nicht in einem Browser-Test. Die Kamerafahrt der Siegerehrung wurde nicht in einem Bildschirmfoto geprüft.
 - **Smartphone:** spielbar im Hochformat. Auf sehr kleinen Bildschirmen verdecken Dialoge die Karte.
 
 ## Technik

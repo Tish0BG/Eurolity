@@ -116,6 +116,12 @@ Es ist immer höchstens ein Dialog offen. Die Reihenfolge ist:
 - Eigene Signale u. a. für Zugbeginn, Bau, Einnahmen, Raub, Sabotage, Epochenbeginn und Kompassklicks.
 - Musik: generative Streicherfläche mit klavierähnlichem Arpeggio; jede Epoche hat eine eigene Akkordfolge. Es ist eine schlichte Synthese, keine aufgenommene Instrumentalmusik.
 
+## Prüfansichten (nur Entwicklung)
+
+- `?debug=routes` blendet über der 3D-Karte die geplanten Straßenverläufe als Bänder ein: Straße weiß, Brücke gelb, Tunnel rot, Fähre türkis, Korridorkanten grau, Stadtzonen magenta. Die Bänder ignorieren die Tiefe und sind daher auch hinter Bergen sichtbar.
+- `window.__eurolityWorld` gibt es nur im Entwicklungsserver. Die Bildschirmfoto-Tests nutzen es für feste Kameraperspektiven (`look`) und für einen vorgegebenen Spielstand (`show`).
+- `?schnell` ist ein Testmodus: Computerzüge ohne Pause, Epochenkarte und Auswertung bestätigen sich nach 100 ms selbst, Banner entfallen. Kritische Meldungen warten auch dort auf „Verstanden“. Im normalen Spiel bestätigt sich nichts von selbst.
+
 ## Offline
 
 `scripts/offline.mjs` schreibt nach dem Build einen Service Worker, der alle Dateien aus `dist/` vorhält (Cache-Präfix `eurolity-`).

@@ -69,10 +69,13 @@ for (const size of sizes) {
     await expect(page.getByRole('button', { name: 'Hier starten' })).toBeVisible()
     await shot(page, size.name, '03b-startstadt-infokarte')
     await page.getByRole('button', { name: 'Hier starten' }).click()
-    await expect(page.getByRole('button', { name: 'Epoche beginnen' })).toBeVisible({ timeout: 20000 })
-    await shot(page, size.name, '04-epoche')
-    await page.getByRole('button', { name: 'Epoche beginnen' }).click()
-    await expect(page.locator('.question')).toBeVisible()
+    // Im Testmodus ?schnell bestätigt sich die Epochenkarte nach 100 ms selbst; das Foto gelingt nur, wenn sie noch steht.
+    const begin = page.getByRole('button', { name: 'Epoche beginnen' })
+    if (await begin.isVisible().catch(() => false)) {
+      await shot(page, size.name, '04-epoche')
+      await begin.click().catch(() => {})
+    }
+    await expect(page.locator('.question')).toBeVisible({ timeout: 20000 })
     await page.waitForTimeout(1800)
     await shot(page, size.name, '05-frage')
     await page.keyboard.press('3')
@@ -141,6 +144,7 @@ test('Bildschirmfotos Regelheft, Archiv, 2D-Karte und Spielende', async ({ page 
   await page.locator('.b2-city.target').first().waitFor()
   await shot(page, '2d', 'karte')
   await page.locator('.b2-city.target').first().click()
+  await page.getByRole('button', { name: 'Hier starten' }).click()
   await until(
     page,
     () => page.getByRole('button', { name: 'Neue Partie' }).isVisible(),
@@ -155,4 +159,65 @@ test('Bildschirmfotos Regelheft, Archiv, 2D-Karte und Spielende', async ({ page 
     200000
   )
   await shot(page, 'spielende', 'siegerehrung')
+})
+
+/**
+ * Diorama-Motive (1920×1080, Grafik hoch): Hauptmenü mit Karte, Alpen, Küste, Territorien in drei Modi,
+ * 3D-Kompass, Prüfansicht der Routen. Kameraperspektiven über die nur in der Entwicklung vorhandene
+ * Schnittstelle window.__eurolityWorld; ein Spielstand mit Straßen wird mit den Computer-Delegationen erzeugt.
+ */
+test('Bildschirmfotos Diorama-Motive', async ({ page }) => {
+  test.skip(!process.env.BILDER, 'nur auf Anforderung')
+  test.setTimeout(240000)
+  await page.setViewportSize({ width: 1920, height: 1080 })
+  await page.addInitScript(() => {
+    if (!sessionStorage.getItem('prepared')) {
+      localStorage.clear()
+      localStorage.setItem('eurolity-prefs', JSON.stringify({ music: 0, effects: 0, graphics: 'high', botSpeed: 'fast', reduceMotion: false, mood: 'day', grid: 'normal', territory: 'normal' }))
+      sessionStorage.setItem('prepared', '1')
+    }
+  })
+  await page.goto('/')
+  await page.waitForTimeout(5000)
+  await shot(page, 'diorama', '01-hauptmenue-karte')
+  await page.goto('/?schnell')
+  await page.getByRole('button', { name: 'Spielen' }).click()
+  await page.getByRole('button', { name: 'Partie starten' }).click()
+  await expect(page.locator('.world-label.target').first()).toBeAttached({ timeout: 20000 })
+  await page.waitForTimeout(2500)
+  // Spielstand nach drei Runden mit Computer-Delegationen erzeugen und nur anzeigen
+  await page.evaluate(async () => {
+    const R = await import('/src/core/rules.ts')
+    const B = await import('/src/core/bots.ts')
+    const names = ['Anna', 'Alexander', 'Clara', 'Emil', 'Sofia']
+    const colors = ['blau', 'rot', 'gruen', 'gelb', 'violett']
+    const cfg = { difficulty: 'normal', players: names.map((name, i) => ({ name, color: colors[i], avatar: i * 3, emblem: i, bot: true, personality: ['Alexander', 'Clara', 'Emil', 'Sofia', 'Helena'][i] })) }
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    let s: any = R.createGame(cfg as any, 11)
+    for (let n = 0; n < 3000 && s.phase !== 'end' && s.round < 4; n++) {
+      let a = B.systemAction(s)
+      if (!a) {
+        const p = R.actorOf(s)
+        a = p == null ? null : B.botAction(s, p)
+      }
+      if (!a) a = s.phase === 'questionResult' || s.phase === 'epoch' ? { type: 'ack' } : null
+      if (!a) break
+      s = R.applyAction(s, { ...a, ms: 1000 })
+    }
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    ;(window as any).__eurolityWorld.show(s)
+  })
+  await page.addStyleTag({ content: '.dialog-layer, .hint-banner, .toasts { display: none !important }' })
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const look = (...a: number[]) => page.evaluate((v) => (window as any).__eurolityWorld.look(...v), a)
+  await look(0, 66, 52, 0, 0, 3)
+  await shot(page, 'diorama', '02-uebersicht-territorien')
+  await look(-1.2, 4.5, 12.5, -4.16, 0.6, 7.6)
+  await shot(page, 'diorama', '03-alpen')
+  await look(4, 14, 14, 4, 0, 1)
+  await shot(page, 'diorama', '04-mitteleuropa-territorien')
+  await look(-15, 6, 2, -13, 0, -2)
+  await shot(page, 'diorama', '05-kueste-westen')
+  await look(6, 2.5, 5, 5.2, 0.1, 2.6)
+  await shot(page, 'diorama', '06-strasse-nah')
 })

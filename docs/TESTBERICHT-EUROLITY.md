@@ -1,6 +1,6 @@
 # Testbericht EUROLITY 2.0.0-beta.1
 
-Stand: 3. Dezember 2026, Regelversion 2 (exklusive Straßen, kein Gesamtzeitlimit, 30 s je Frage).
+Stand: 3. Dezember 2026, Regelversion 2 (exklusive Straßen, kein Gesamtzeitlimit, 30 s je Frage) mit Diorama-Darstellung.
 
 Alle Zahlen stammen aus automatischen Tests, Bot-Simulationen und Browser-Läufen dieses Standes. **Mit Menschen wurde nicht getestet.** Eine Vorlage für solche Tests liegt in [SPIELTEST-PROTOKOLL.md](SPIELTEST-PROTOKOLL.md).
 
@@ -9,10 +9,10 @@ Alle Zahlen stammen aus automatischen Tests, Bot-Simulationen und Browser-Läufe
 | Prüfung | Ergebnis |
 |---|---|
 | `npx tsc --noEmit` | ohne Fehler |
-| `npm test` (Vitest, `tests/eurolity.test.ts`) | 44 Tests bestanden |
-| `npm run build` | erfolgreich; Offline-Cache mit 36 Dateien |
-| Playwright `e2e/eurolity.spec.ts` | 8 Tests bestanden, die Echtzeitmessung nur auf Anforderung (Details unten) |
-| Playwright `e2e/screenshots.spec.ts` (`BILDER=1`) | für Regelversion 2 noch nicht neu ausgeführt; die Bilder in [bilder-eurolity](bilder-eurolity/) zeigen Version 1.0 |
+| `npm test` (Vitest, `tests/eurolity.test.ts`) | 49 Tests bestanden |
+| `npm run build` | erfolgreich; Offline-Cache mit 37 Dateien; Hinweis von Vite auf einen Teil über 500 kB (Three.js) |
+| Playwright `e2e/eurolity.spec.ts` | 9 Tests bestanden, die Echtzeitmessung nur auf Anforderung (Details unten) |
+| Playwright `e2e/screenshots.spec.ts` (`BILDER=1`) | 7 Tests bestanden (2,9 min); 76 Bilder in [bilder-eurolity](bilder-eurolity/) |
 
 **Regeltests (Vitest)**
 - Kosten, Einnahmen und der Zeitpunkt der Einnahmen
@@ -29,6 +29,8 @@ Alle Zahlen stammen aus automatischen Tests, Bot-Simulationen und Browser-Läufe
 - Inhaltsprüfung, auch ob die Jahre der Fragen zur Epoche passen
 - Hexgeometrie und Zusammenhang der Karte
 - Startwahl, Fragenablauf ohne Wiederholung, nur gültige Aktionen aus `getLegalActions`
+- Territorien: Siedlungsfeld, Nachbarfelder und Felder entlang eigener Straßen; Gleichstand zweier Delegationen ergibt ein umkämpftes Feld
+- Präsentationswarteschlange: Raub, Sabotage mit Reparatur, Verlust und Aussetzen verlangen „Verstanden“; Reihenfolge nach Dringlichkeit; im Schnellmodus entfallen nur Banner, nie kritische Meldungen
 
 **Browser-Tests (Playwright, Google Chrome)**
 - Hauptmenü
@@ -39,6 +41,8 @@ Alle Zahlen stammen aus automatischen Tests, Bot-Simulationen und Browser-Läufe
 - Speichern und Fortsetzen ohne doppelte Effekte
 - Nichts läuft von selbst weiter: Die Epochenkarte wartet auf „Epoche beginnen“, die Stoppuhr zählt hoch, die Fragezeit beginnt erst nach dem Aufdecken bei 30, der Kompass dreht sich nach 22 s nicht von allein, „Zug beenden“ ist nach 65 s noch aktiv
 - Tutorial
+- Territorien: Die Startstadt erzeugt ein Gebiet auf der 2D- und 3D-Karte, „Besitz anzeigen“ schaltet zwischen Gebieten, eigenen Gebieten und Grenzen
+- Startstadt mit Infokarte und „Hier starten“; Zugbeginn-Banner erscheint
 
 Die Tests mit vollständigen Partien bedienen die Oberfläche wie ein Mensch: Startstadt, Fragen, Kompass, Effekte, Zug beenden.
 
@@ -157,13 +161,27 @@ Die letzte Echtzeitmessung (13,4 min bei 6 Delegationen) stammt aus Version 1.0 
 
 ## Bildschirmfotos und Sichtprüfung
 
-Die Bilder in [bilder-eurolity](bilder-eurolity/) stammen aus Version 1.0 und wurden damals angesehen. Sie werden mit der neuen Darstellung ersetzt.
+Die 76 Bilder in [bilder-eurolity](bilder-eurolity/) wurden am 3. Dezember 2026 mit diesem Stand aufgenommen (`BILDER=1 npx playwright test -c playwright.local.config.ts e2e/screenshots.spec.ts`). Eine Auswahl wurde angesehen: Startstadt mit Infokarte, Bauen mit Gebietskontur, Kompass, Handel, Siegerehrung, Smartphone und die Diorama-Motive.
 
 **Geprüfte Ansichten**
 - Bildschirmgrößen 1920 × 1080, 1366 × 768, 1280 × 800, Tablet und Smartphone.
 - Regelheft, Archiv, 2D-Karte, Tutorial und Siegerehrung.
+- Diorama-Motive (`diorama-01` bis `06`): Hauptmenükarte, Übersicht mit Territorien, Alpen, Mitteleuropa, Westküste, Straße aus der Nähe. Diese Bilder zeigen auf der Karte einen von Bots gespielten Spielstand. Die Seitenleisten gehören dagegen zur frisch begonnenen Partie und passen nicht zur Karte.
 
-**Bei der Durchsicht behoben**
+**Lücken der Bildschirmfotos**
+- Die Bilder laufen im Testmodus `?schnell`. Dort bestätigt sich die Epochenkarte nach 100 ms selbst. Das Foto `04-epoche` entsteht nur, wenn die Karte beim Aufnehmen noch steht. Für das Tablet fehlt es deshalb in diesem Lauf.
+- Die Kamerafahrt der Siegerehrung entfällt im Testmodus. Sie ist auf keinem Bild zu sehen.
+- Raub- und Sabotage-Meldungen sind auf keinem Bild zu sehen.
+
+**Bei der Durchsicht der Diorama-Darstellung behoben**
+- Der Schnee in den Alpen war unsichtbar, weil die Vertexfarben ihn überdeckten.
+- Umkämpfte Felder wirkten bei flachem Blickwinkel ganz blass.
+- An Stadtzonen entstanden Geländestufen.
+- Flüsse hatten an Hängen Lücken.
+- Die Diorama-Karte im Hauptmenü war durch einen Unschärfefilter unsichtbar.
+- Die Infokarte der Startstadt verdeckte das Ende des Hinweistexts. Der Hinweis wird jetzt ausgeblendet, solange die Karte offen ist.
+
+**Frühere Durchsicht (Version 1.0), weiterhin gültige Korrekturen**
 - **Fehler in der Spielautomatik**
   - Die Spieluhr wird alle 5 s gesichert. Dabei starteten alle Wartezeiten neu.
   - Wartezeiten über 5 s liefen deshalb nie ab: die Epocheneinleitung (6 s) und die automatische Kompassdrehung (20 s).
@@ -185,3 +203,5 @@ Die Bilder in [bilder-eurolity](bilder-eurolity/) stammen aus Version 1.0 und wu
 - **Simulationsmodell:** Die Spieldauer in der Simulation stammt aus angenommenen Bedienzeiten, nicht aus gemessener Bedienzeit. Die Bots spielen mit- und gegeneinander. Wie gut ein menschlicher Spieler abschneidet, sagt die Simulation nicht.
 - **3D-Leistung:** nur auf einem Mac mit Chrome geprüft, nicht auf schwachen Geräten oder anderen Browsern. Für solche Geräte gibt es die Grafikstufen „niedrig“ und „2D“.
 - **Barrierefreiheit:** Fragen und Dialoge lassen sich mit der Tastatur bedienen. Ziele auf der Karte nicht. Eine Prüfung mit Screenreadern fand nicht statt.
+- **Darstellung:** Die Welt ist eine stilisierte Miniatur aus Grundkörpern und prozeduralen Texturen, keine fotorealistische Karte. Umkämpfte Felder haben eine neutrale Kontur statt getrennter Konturen je Delegation.
+- **Raub und Sabotage im Browser:** Die großen Meldungen sind nur über Regeltests geprüft. Kein Browser-Test erzwingt einen Raub gegen den Menschen.

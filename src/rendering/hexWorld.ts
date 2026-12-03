@@ -16,7 +16,7 @@ import { capitals, capitalById, hexCenter, rivers } from '../core/map'
 import { colorHex, colorSymbol, type GameState } from '../core/model'
 import { landmarksIn } from '../data/landmarks'
 import { buildBoard, buildLights, type Mood } from './board'
-import { cityZones, elev, metersAt } from './geo'
+import { cityZones, corridorWidth, elev, metersAt, routes } from './geo'
 import { factoryModel, instituteModel, landmarkModel } from './models'
 import { regionalSettlement } from './settlements'
 import { buildRoads } from './roads'
@@ -135,8 +135,19 @@ export function createWorld(
     }
     const last = rv.points[rv.points.length - 1]
     pts.push(new T.Vector3(last[0], 0, last[1]))
-    for (const p of pts) p.y = Math.max(terrain.heightAt(p.x, p.z), 0) + 0.006
     const w = big.has(rv.name) ? 0.085 : 0.055
+    // Höhe über die ganze Bandbreite (mit Ufer) prüfen, damit Hänge das Band nicht durchstoßen
+    pts.forEach((p, i) => {
+      const a = pts[Math.max(0, i - 1)],
+        b = pts[Math.min(pts.length - 1, i + 1)]
+      const dl = Math.hypot(b.x - a.x, b.z - a.z) || 1
+      const nx = -(b.z - a.z) / dl,
+        nz = (b.x - a.x) / dl
+      const half = (w + 0.05) / 2
+      let h = terrain.heightAt(p.x, p.z)
+      for (const sd of [-1, -0.5, 0.5, 1]) h = Math.max(h, terrain.heightAt(p.x + nx * half * sd, p.z + nz * half * sd))
+      p.y = Math.max(h, 0) + 0.006
+    })
     const bank = ribbon(pts, w + 0.05, bankMat, -0.002)
     const water = ribbon(pts, w, riverMat, 0.002, true)
     if (bank) scene.add(bank)
@@ -179,6 +190,8 @@ export function createWorld(
 
   const roads = buildRoads(terrain.heightAt, opts.quality)
   scene.add(roads.group)
+  // Prüfansicht ?debug=routes: Routen nach Abschnittsart, Korridore, Stadtzonen
+  if (typeof location !== 'undefined' && new URLSearchParams(location.search).get('debug') === 'routes') scene.add(debugRoutes(terrain.heightAt))
 
   // ---------------------------------------------------------------- Hauptstädte
   const cityLayer = new T.Group()
@@ -548,6 +561,7 @@ export function createWorld(
   // Testschnittstelle nur in der Entwicklung (Kamerapositionen für Bildschirmfotos)
   if (import.meta.env.DEV)
     (window as unknown as { __eurolityWorld?: unknown }).__eurolityWorld = {
+      scene,
       look: (x: number, y: number, z: number, tx: number, ty: number, tz: number) => {
         persp.position.set(x, y, z)
         controls.target.set(tx, ty, tz)
@@ -634,4 +648,60 @@ export function createWorld(
       labelLayer.remove()
     },
   }
+}
+
+/** Prüfansicht der Routenplanung: Straße weiß, Brücke gelb, Tunnel rot, Fähre cyan; Stadtzonen magenta, Korridorränder grau. */
+function debugRoutes(heightAt: (x: number, z: number) => number) {
+  const g = new T.Group()
+  g.name = 'debug-routes'
+  const COL = { road: '#ffffff', bridge: '#ffd400', tunnel: '#ff2a2a', ferry: '#00e5ff' } as const
+  const y = (x: number, z: number) => Math.max(heightAt(x, z), 0) + 0.05
+  const mats = new Map<string, T.MeshBasicMaterial>()
+  const mat = (c: string, o = 1) => {
+    const k = c + o
+    if (!mats.has(k)) mats.set(k, new T.MeshBasicMaterial({ color: c, depthTest: false, transparent: o < 1, opacity: o, fog: false, toneMapped: false, side: T.DoubleSide }))
+    return mats.get(k)!
+  }
+  /** flaches Band (WebGL-Linien wären nur 1 Pixel breit) */
+  const band = (pts: [number, number][], w: number, m: T.Material) => {
+    if (pts.length < 2) return
+    const pos: number[] = []
+    const idx: number[] = []
+    pts.forEach((p, i) => {
+      const a = pts[Math.max(0, i - 1)],
+        b = pts[Math.min(pts.length - 1, i + 1)]
+      const dl = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1
+      const nx = -(b[1] - a[1]) / dl,
+        nz = (b[0] - a[0]) / dl
+      for (const sd of [1, -1]) {
+        const x = p[0] + nx * w * sd,
+          z = p[1] + nz * w * sd
+        pos.push(x, y(x, z), z)
+      }
+      if (i) idx.push(i * 2 - 2, i * 2, i * 2 - 1, i * 2 - 1, i * 2, i * 2 + 1)
+    })
+    const geo = new T.BufferGeometry()
+    geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3))
+    geo.setIndex(idx)
+    const mesh = new T.Mesh(geo, m)
+    mesh.renderOrder = 20
+    g.add(mesh)
+  }
+  for (const r of routes) {
+    for (const seg of r.segments) band(r.points.slice(seg.from, seg.to + 1).map((p) => [p[0], p[1]]), 0.025, mat(COL[seg.type]))
+    for (const side of [-1, 1]) {
+      const off: [number, number][] = r.points.map((p, i) => {
+        const a = r.points[Math.max(0, i - 1)],
+          b = r.points[Math.min(r.points.length - 1, i + 1)]
+        const dl = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1
+        return [p[0] - ((b[1] - a[1]) / dl) * corridorWidth * side, p[1] + ((b[0] - a[0]) / dl) * corridorWidth * side]
+      })
+      band(off, 0.008, mat('#9aa0a6', 0.7))
+    }
+  }
+  for (const z of Object.values(cityZones)) {
+    const ring: [number, number][] = Array.from({ length: 41 }, (_, k) => [z.center[0] + Math.cos((k / 40) * Math.PI * 2) * z.radius, z.center[1] + Math.sin((k / 40) * Math.PI * 2) * z.radius])
+    band(ring, 0.015, mat('#ff3df2'))
+  }
+  return g
 }

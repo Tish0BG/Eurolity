@@ -181,11 +181,15 @@ export function buildTerrain(quality: Quality, grid = 0.5): Terrain {
           y = y + (Math.max(0.02, base) - y) * (1 - cd / 0.25) * 0.85
         }
         // Stadtzonen eben
+        // Stadtzonen eben; der Übergang wird breiter, je höher das Gelände ringsum liegt (keine Steilwände)
         for (const c of zoneList) {
           const dd = Math.hypot(x - c.x, z - c.z)
-          if (dd < c.r + 0.35) {
-            const w = dd < c.r ? 1 : 1 - (dd - c.r) / 0.35
-            y = y + (Math.max(0.03, c.y) - y) * w
+          const target = Math.max(0.03, c.y)
+          const band = Math.min(1.6, 0.35 + Math.abs(y - target) * 2.2)
+          if (dd < c.r + band) {
+            const u = dd < c.r ? 1 : 1 - (dd - c.r) / band
+            const w = u * u * (3 - 2 * u)
+            y = y + (target - y) * w
           }
         }
         H[k] = Math.max(0.004, y)
@@ -404,10 +408,10 @@ if (own.a > 0.01 && vW.y > 0.02) {
   float contested = 1.0 - step(0.4, own.a);
   base = mix(base, own.rgb, uTerrFill * strong);
   if (distance(nb, own) > 0.02) {
-    float bw = 0.06 + fwidth(e) * 1.5;
+    float bw = min(0.06 + fwidth(e) * 1.5, 0.1); // begrenzt: bei flachem Blickwinkel wird fwidth groß
     float k = uTerrLine * (strong > 0.5 ? 1.0 : contested > 0.5 ? 0.75 : 0.45);
     float line = 1.0 - smoothstep(bw * 0.5, bw, e);
-    float glow = (1.0 - smoothstep(bw, bw * 3.5, e)) * 0.4;
+    float glow = (1.0 - smoothstep(bw, bw * 2.8, e)) * (contested > 0.5 ? 0.2 : 0.4);
     base = mix(base, own.rgb * 1.2 + 0.06, clamp((line + glow) * k, 0.0, 1.0));
   }
 }
