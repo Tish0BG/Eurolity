@@ -230,7 +230,14 @@ button:disabled {
 }
 .avatar {
   flex: none;
+  display: inline-block;
   border-radius: 50%;
+  overflow: hidden;
+  box-shadow: 0 0 0 2px var(--c, #729eb8), 0 0 0 3px rgba(255, 255, 255, 0.85), 0 2px 6px rgba(24, 44, 66, 0.25);
+  margin: 3px;
+}
+.avatar .portrait {
+  display: block;
 }
 
 /* ------------------------------------------------------------ Hauptmenü */
@@ -2014,4 +2021,144 @@ button.answer:hover:not(:disabled) {
     opacity: 0;
     transform: translate(var(--dx), var(--dy)) scale(0.7);
   }
+}
+
+/* ------------------------------------------------------------ Spielvorbereitung */
+.setup-hero {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 1.1rem;
+  align-items: center;
+  padding: 0.9rem 1rem;
+  border-radius: 16px;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--c) 14%, #fbf9f3), #fbf9f3);
+  border: 1px solid var(--line);
+  border-left: 6px solid var(--c);
+}
+.setup-portrait {
+  position: relative;
+}
+.setup-emblem {
+  position: absolute;
+  right: -10px;
+  bottom: -14px;
+}
+.setup-role {
+  margin: 0.5rem 0 0.1rem;
+}
+.swatches.portraits {
+  max-height: 220px;
+  overflow: auto;
+}
+@media (max-width: 560px) {
+  .setup-hero {
+    grid-template-columns: 1fr;
+    justify-items: center;
+    text-align: center;
+  }
+}
+.menu-diorama {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 1.6s ease;
+  pointer-events: none;
+}
+.menu-diorama.ready {
+  opacity: 1;
+}
+.menu-diorama canvas {
+  width: 100% !important;
+  height: 100% !important;
+  display: block;
+}
+.menu-diorama::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at center, rgba(24, 44, 66, 0.05), rgba(24, 44, 66, 0.6) 80%);
+}
+.has-diorama .menu-bg {
+  display: none;
+}
+.menu-diorama.ready ~ .menu-card {
+  /* kein backdrop-filter: blendet in manchen Browsern die WebGL-Fläche dahinter aus */
+  background: rgba(24, 44, 66, 0.82);
+  border: 1px solid rgba(198, 161, 91, 0.55);
+  border-radius: 20px;
+  padding: 1.6rem 1.4rem;
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.4);
+}
+.start-grid {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.8rem;
+  align-items: center;
+  margin-bottom: 0.7rem;
+}
+.start-grid dl {
+  margin: 0;
+}
+.start-grid dt {
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #6b7479;
+  margin-top: 0.35rem;
+}
+.start-grid dd {
+  margin: 0.1rem 0 0;
+}
+
+/* ------------------------------------------------------------ Siegerehrung */
+.ceremony-flight {
+  position: absolute;
+  left: 50%;
+  bottom: 12%;
+  transform: translateX(-50%);
+  z-index: 40;
+  text-align: center;
+  padding: 1rem 2.2rem 1.2rem;
+  border-radius: 18px;
+  background: linear-gradient(180deg, rgba(33, 58, 87, 0.92), rgba(24, 44, 66, 0.92));
+  border: 2px solid #c6a15b;
+  color: var(--cream);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.35);
+  animation: pres-in 0.6s ease;
+}
+.ceremony-flight h2 {
+  font-family: var(--serif);
+  font-size: clamp(2rem, 5vw, 3rem);
+  margin: 0.1rem 0 0.7rem;
+  color: #f2dda2;
+}
+.ceremony-flight .kicker {
+  color: #e8d9b0;
+}
+.before-after {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0.8rem 0;
+  font-size: 0.85rem;
+}
+.before-after caption {
+  text-align: left;
+  font-size: 0.75rem;
+  color: #6b7479;
+  padding-bottom: 0.3rem;
+}
+.before-after th,
+.before-after td {
+  padding: 0.3rem 0.4rem;
+  border-bottom: 1px solid var(--line);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.before-after th:first-child,
+.before-after tbody th {
+  text-align: left;
+  font-weight: 600;
+}
+.before-after tbody tr {
+  box-shadow: inset 4px 0 0 var(--c);
 }

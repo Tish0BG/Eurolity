@@ -20,6 +20,8 @@ export interface MapProps {
   focus: { city: string; n: number } | null
   effects: { city: string; kind: 'build' | 'shake' | 'glow'; n: number }[]
   onFallback: () => void
+  /** Langsame Kamerafahrt (Siegerehrung) */
+  cinematic?: boolean
   /** Schnellumschalter „Besitz anzeigen“ */
   onTerritory?: (mode: TerritoryMode) => void
 }
@@ -41,7 +43,7 @@ export function GameMap(props: MapProps) {
 }
 
 const GRID = { subtle: 0.25, normal: 0.5, strong: 0.9 }
-function World3D({ s, view, onPick, graphics, reduceMotion, focus, effects, onFallback, onTerritory, mood = 'day', grid = 'normal' }: MapProps) {
+function World3D({ s, view, onPick, graphics, reduceMotion, focus, effects, onFallback, onTerritory, cinematic = false, mood = 'day', grid = 'normal' }: MapProps) {
   const host = useRef<HTMLDivElement>(null)
   const world = useRef<World | null>(null)
   const pickRef = useRef(onPick)
@@ -88,6 +90,10 @@ function World3D({ s, view, onPick, graphics, reduceMotion, focus, effects, onFa
   useEffect(() => {
     if (focus) world.current?.focus(focus.city)
   }, [focus])
+  useEffect(() => {
+    world.current?.cinematic(cinematic)
+    if (!cinematic) world.current?.overview()
+  }, [cinematic])
   const seen = useRef(0)
   useEffect(() => {
     for (const e of effects) if (e.n > seen.current) world.current?.effect(e.city, e.kind)
@@ -198,7 +204,7 @@ function Board2D({ s, view, onPick, onTerritory }: MapProps) {
       }),
     []
   )
-  const river = useMemo(() => rivers.map((r) => <polyline key={r.name} points={r.points.map((p) => p.join(',')).join(' ')} className="b2-river" />), [])
+  const river = useMemo(() => rivers.map((r, i) => <polyline key={r.name + i} points={r.points.map((p) => p.join(',')).join(' ')} className="b2-river" />), [])
   // Geplante Route (wie in 3D), an beiden Enden bis zur Stadtmitte verlängert
   const linkPath = (id: string) => {
     const l = links.find((x) => x.id === id)!

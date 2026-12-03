@@ -1,12 +1,13 @@
 /** Hauptmenü, Spielvorbereitung, Einstellungen, Mitwirkende. */
-import { useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { ArrowLeft } from 'lucide-react'
 import { colorHex, colorIds, colorName, personalities, type ColorId, type Difficulty, type GameConfig } from '../core/model'
 import { BALANCE } from '../core/balance'
 import { AVATARS, Avatar, ColorMark, Logo } from './brand'
 import { Emblem, EMBLEMS } from './emblems'
+import { avatarInfo, Portrait } from './avatars'
 import { exportLegacy, legacySaves, savedInfo } from './saves'
-import type { Prefs } from './settings'
+import { loadPrefs, type Prefs } from './settings'
 
 export function Screen({ title, onBack, children, wide }: { title: string; onBack: () => void; children: ReactNode; wide?: boolean }) {
   return (
@@ -36,6 +37,7 @@ export function MainMenu({ go, error }: { go: (t: MenuTarget) => void; error?: s
           <span key={i} className="bg-hex" style={{ ['--i' as string]: i, left: `${(i * 37) % 100}%`, top: `${(i * 53) % 100}%` }} />
         ))}
       </div>
+      <MenuDiorama />
       <main className="menu-card">
         <Logo size={64} light claim />
         <nav className="menu-list" aria-label="Hauptmenü">
@@ -119,10 +121,24 @@ export function SetupScreen({ onBack, onStart }: { onBack: () => void; onStart: 
   return (
     <Screen title="Neue Partie" onBack={onBack}>
       <div className="setup">
-        <label className="field">
-          Dein Name
-          <input value={x.name} maxLength={18} placeholder="Delegation" onChange={(e) => setX({ ...x, name: e.target.value })} />
-        </label>
+        <div className="setup-hero" style={{ ['--c' as string]: colorHex[x.color] }}>
+          <div className="setup-portrait">
+            <Portrait i={x.avatar} size={132} />
+            <span className="setup-emblem">
+              <Emblem id={x.emblem ?? 0} color={colorHex[x.color]} size={44} />
+            </span>
+          </div>
+          <div>
+            <label className="field">
+              Dein Name
+              <input value={x.name} maxLength={18} placeholder="Delegation" onChange={(e) => setX({ ...x, name: e.target.value })} />
+            </label>
+            <p className="setup-role">
+              <b>{avatarInfo(x.avatar).role}</b> · {colorName[x.color]} · Wappen {EMBLEMS[x.emblem ?? 0].name}
+            </p>
+            <p className="muted small">{avatarInfo(x.avatar).description} Porträt, Farbe und Wappen sind rein kosmetisch.</p>
+          </div>
+        </div>
         <fieldset>
           <legend>Farbe</legend>
           <div className="swatches">
@@ -136,10 +152,10 @@ export function SetupScreen({ onBack, onStart }: { onBack: () => void; onStart: 
         </fieldset>
         <fieldset>
           <legend>Porträt</legend>
-          <div className="swatches">
+          <div className="swatches portraits">
             {Array.from({ length: AVATARS }, (_, i) => (
-              <button key={i} className={'swatch-btn' + (x.avatar === i ? ' on' : '')} onClick={() => setX({ ...x, avatar: i })} aria-pressed={x.avatar === i} aria-label={'Porträt ' + (i + 1)}>
-                <Avatar i={i} color={colorHex[x.color]} size={48} />
+              <button key={i} className={'swatch-btn' + (x.avatar === i ? ' on' : '')} onClick={() => setX({ ...x, avatar: i })} aria-pressed={x.avatar === i} aria-label={'Porträt ' + (i + 1) + ': ' + avatarInfo(i).role} title={avatarInfo(i).role}>
+                <Avatar i={i} color={colorHex[x.color]} size={44} />
               </button>
             ))}
           </div>
@@ -311,4 +327,38 @@ export function CreditsScreen({ onBack }: { onBack: () => void }) {
       </div>
     </Screen>
   )
+}
+
+/**
+ * Lebende Diorama-Karte hinter dem Hauptmenü mit langsamer Kamerafahrt.
+ * Entfällt bei 2D-Grafik (dann bleibt der gezeichnete Hintergrund) und ohne WebGL.
+ */
+function MenuDiorama() {
+  const host = useRef<HTMLDivElement>(null)
+  const [ready, setReady] = useState(false)
+  useEffect(() => {
+    const prefs = loadPrefs()
+    if (prefs.graphics === '2d' || new URLSearchParams(location.search).has('schnell')) return
+    let w: { dispose(): void } | null = null
+    let cancelled = false
+    import('../rendering/hexWorld')
+      .then(({ createWorld }) => {
+        if (cancelled || !host.current) return
+        try {
+          const world = createWorld(host.current, { onPick: () => undefined, quality: prefs.graphics === 'low' ? 'low' : 'medium', reducedMotion: prefs.reduceMotion, mood: 'golden' })
+          world.cinematic(true)
+          w = world
+          setReady(true)
+          host.current.parentElement?.classList.add('has-diorama')
+        } catch {
+          /* ohne WebGL bleibt der gezeichnete Hintergrund */
+        }
+      })
+      .catch(() => undefined)
+    return () => {
+      cancelled = true
+      w?.dispose()
+    }
+  }, [])
+  return <div className={'menu-diorama' + (ready ? ' ready' : '')} ref={host} aria-hidden="true" />
 }

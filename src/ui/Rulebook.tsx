@@ -77,7 +77,7 @@ export const chapters: { title: string; body: ReactNode }[] = [
     title: 'Spielvorbereitung',
     body: (
       <p>
-        Jede Delegation erhält {cost(B.start)}. Danach wählt jede Delegation nacheinander eine freie Starthauptstadt (in umgekehrter Zugreihenfolge). Zwei Startstädte dürfen nicht direkt
+        Jede Delegation erhält {cost(B.start)}. Danach wählt jede Delegation nacheinander eine freie Starthauptstadt (in umgekehrter Zugreihenfolge). Ein Klick auf eine hervorgehobene Stadt zeigt eine Infokarte mit Grundertrag, freien Ausbauwegen und Sehenswürdigkeiten; „Hier starten“ bestätigt die Wahl. Zwei Startstädte dürfen nicht direkt
         miteinander verbunden sein. Die Startsiedlung ist kostenlos.
       </p>
     ),
@@ -179,6 +179,10 @@ export const chapters: { title: string; body: ReactNode }[] = [
         eigene Siedlung oder an eine eigene Straße, die mit einer eigenen Siedlung verbunden ist. Eine fremd besetzte Hauptstadt ist für dich eine Sackgasse – du kommst nicht durch
         sie hindurch. Verlierst du eine Siedlung, bleiben deine Straßen dein Eigentum; sind sie danach nicht mehr mit einer deiner Siedlungen verbunden, kannst du von dort aus
         nicht weiterbauen. Sichere dir deshalb früh die Wege zu Hauptstädten, die du erreichen willst.
+        <br />
+        <b>Besitzgrenzen auf der Karte:</b> Farbige Konturen zeigen, welche Felder zu wem gehören – das Feld jeder Siedlung, die Felder rundherum und die Felder entlang eigener
+        Straßen. Weiß umrandete Felder sind umstritten. Die Grenzen sind nur eine Anzeige und ändern keine Regel. Der Kartenschalter mit der Fahne und die Einstellung
+        „Besitz anzeigen“ wechseln zwischen Gebieten, eigenen Gebieten und reinen Grenzen.
       </p>
     ),
   },

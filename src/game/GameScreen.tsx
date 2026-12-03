@@ -12,6 +12,7 @@ import { Avatar, ColorMark, Logo, ResAmount, ResIcon } from '../ui/brand'
 import { Emblem } from '../ui/emblems'
 import { presentationsFor, usePresentation } from './presentation'
 import { PresentationLayer } from './PresentationLayer'
+import { computeTerritory } from '../rendering/territory'
 import { FlyLayer, useFlights } from './FlyLayer'
 import { play, setMusicEpoch, type Prefs } from '../ui/settings'
 import { exportSession, type Session } from '../ui/saves'
@@ -19,7 +20,7 @@ import type { WorldView } from '../rendering/hexWorld'
 import { CompassDial } from './Compass'
 import { CompassDialog, EffectDialog, EpochIntro, OfferDialog, QuestionDialog, QuestionResult, lastSpin, useTicker, Dialog } from './dialogs'
 import { GameMap } from './Map'
-import { InvestPanel, TargetCard, TradePanel } from './panels'
+import { InvestPanel, StartCard, TargetCard, TradePanel } from './panels'
 import { amount, cityName, describe, type Message } from './text'
 import { useGame, type Game } from './useGame'
 import type { Tutorial } from './tutorial'
@@ -48,6 +49,7 @@ export function GameScreen({ session, prefs, setPrefs, onExit, onNewGame, onRule
   const [shownSpin, setShownSpin] = useState(() => lastSpin(session.state)?.i ?? -1)
   const [sabCity, setSabCity] = useState<string | null>(null)
   const [confirmEnd, setConfirmEnd] = useState(false)
+  const [cinematic, setCinematic] = useState(false)
   const counter = useRef(0)
   const fast = new URLSearchParams(location.search).has('schnell')
   const pres = usePresentation(fast ? 0 : prefs.reduceMotion ? 0.6 : 1)
@@ -132,9 +134,10 @@ export function GameScreen({ session, prefs, setPrefs, onExit, onNewGame, onRule
     (kind: 'city' | 'link', id: string) => {
       const cur = g.s
       if (cur.phase === 'setup' && cur.setupOrder[cur.slot] === g.me && kind === 'city') {
-        const err = g.act({ type: 'pick', city: id })
-        if (err) pushError(err)
-        else play('build')
+        // Erst die Infokarte zeigen; gewählt wird mit „Hier starten“
+        play('click')
+        setTarget({ kind: 'city', id })
+        setFocus({ city: id, n: ++counter.current })
         return
       }
       if (cur.phase === 'effect' && cur.active === g.me && cur.sector === 'sabotage' && kind === 'city') return setSabCity(id)
@@ -144,11 +147,6 @@ export function GameScreen({ session, prefs, setPrefs, onExit, onNewGame, onRule
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [g.s, g.me]
   )
-  function pushError(text: string) {
-    const id = ++counter.current
-    setToasts((t) => [...t, { id, text, tone: 'bad' as const, mine: true }].slice(-4))
-    setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), 4500)
-  }
 
   useEffect(() => {
     setMusicEpoch(s.round - 1)
@@ -169,7 +167,7 @@ export function GameScreen({ session, prefs, setPrefs, onExit, onNewGame, onRule
   const spin = lastSpin(s)
   const unseenSpin = spin && spin.i > shownSpin
   let modal: React.ReactNode = null
-  if (s.phase === 'end') modal = <EndScreen g={g} onExit={onExit} onNewGame={onNewGame} />
+  if (s.phase === 'end') modal = <EndScreen g={g} onExit={onExit} onNewGame={onNewGame} onStage={setCinematic} quick={fast || prefs.reduceMotion} />
   else if (s.phase === 'epoch') modal = <EpochIntro g={g} />
   else if (s.phase === 'question') modal = <QuestionDialog key={s.question!.id + s.turn} g={g} />
   else if (s.phase === 'questionResult') modal = <QuestionResult key={'r' + s.turn} g={g} />
@@ -187,7 +185,7 @@ export function GameScreen({ session, prefs, setPrefs, onExit, onNewGame, onRule
     <div className={'game' + (modal ? ' has-modal' : '')}>
       <TopBar g={g} onMenu={() => setMenu(true)} />
       <main className="stage">
-        <GameMap s={s} view={view} onPick={onPick} graphics={prefs.graphics} reduceMotion={prefs.reduceMotion} mood={prefs.mood} grid={prefs.grid} onTerritory={(t) => setPrefs({ ...prefs, territory: t })} focus={focus} effects={effects} onFallback={() => setPrefs({ ...prefs, graphics: '2d' })} />
+        <GameMap s={s} view={view} onPick={onPick} graphics={prefs.graphics} reduceMotion={prefs.reduceMotion} mood={prefs.mood} grid={prefs.grid} cinematic={cinematic} onTerritory={(t) => setPrefs({ ...prefs, territory: t })} focus={focus} effects={effects} onFallback={() => setPrefs({ ...prefs, graphics: '2d' })} />
         <PlayerList g={g} onFocus={(c) => setFocus({ city: c, n: ++counter.current })} />
         {s.phase === 'setup' && (
           <div className="hint-banner" role="status">
@@ -214,7 +212,8 @@ export function GameScreen({ session, prefs, setPrefs, onExit, onNewGame, onRule
             </span>
           </div>
         )}
-        {target && !modal && (
+        {target && !modal && s.phase === 'setup' && target.kind === 'city' && <StartCard g={g} city={target.id} onClose={() => setTarget(null)} />}
+        {target && !modal && s.phase !== 'setup' && (
           <TargetCard
             g={g}
             target={target}
@@ -457,8 +456,34 @@ function PlayerList({ g, onFocus }: { g: Game; onFocus: (c: string) => void }) {
 }
 
 // ------------------------------------------------------------------ Spielende
-function EndScreen({ g, onExit, onNewGame }: { g: Game; onExit: () => void; onNewGame: () => void }) {
+function EndScreen({ g, onExit, onNewGame, onStage, quick }: { g: Game; onExit: () => void; onNewGame: () => void; onStage: (flight: boolean) => void; quick: boolean }) {
   const { s, me } = g
+  // Siegerehrung: zuerst eine kurze Kamerafahrt über die Karte, dann die Rangliste
+  const [flight, setFlight] = useState(!quick)
+  useEffect(() => {
+    onStage(flight)
+    if (!flight) return
+    const t = setTimeout(() => setFlight(false), 5000)
+    return () => clearTimeout(t)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [flight])
+  useEffect(() => () => onStage(false), [onStage])
+  const area = useMemo(() => {
+    const t = computeTerritory(s)
+    const n: number[] = s.players.map(() => 0)
+    for (const o of t.values()) if (o >= 0) n[o]++
+    return n
+  }, [s])
+  if (flight)
+    return (
+      <div className="ceremony-flight" role="status">
+        <p className="kicker">Fünf Epochen sind geschrieben</p>
+        <h2>Siegerehrung</h2>
+        <button className="btn primary" onClick={() => setFlight(false)}>
+          Ergebnis zeigen
+        </button>
+      </div>
+    )
   const ranking = [...s.players].sort((a, b) => b.points - a.points || b.landmarks.length - a.landmarks.length)
   const iWon = s.winners.includes(me)
   const maxP = Math.max(1, ...s.series.flat())
@@ -489,6 +514,35 @@ function EndScreen({ g, onExit, onNewGame }: { g: Game; onExit: () => void; onNe
             </li>
           ))}
         </ol>
+        <table className="before-after">
+          <caption>Vorher – nachher: Zu Beginn hatte jede Delegation eine Stadt, keine Straße und keine Europapunkte.</caption>
+          <thead>
+            <tr>
+              <th>Delegation</th>
+              <th>Städte</th>
+              <th>Straßen</th>
+              <th>Gebiet (Felder)</th>
+              <th>Sehensw.</th>
+              <th>EP</th>
+            </tr>
+          </thead>
+          <tbody>
+            {ranking.map((p) => (
+              <tr key={p.id} style={{ ['--c' as string]: colorHex[p.color] }}>
+                <th>
+                  <ColorMark c={p.color} size={12} /> {p.id === me ? 'Du' : p.name}
+                </th>
+                <td>1 → {settlementsOf(s, p.id).length}</td>
+                <td>0 → {Object.values(s.roads).filter((o) => o === p.id).length}</td>
+                <td>{area[p.id]}</td>
+                <td>{p.landmarks.length}</td>
+                <td>
+                  <b>{p.points}</b>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
         {s.series.length > 1 && (
           <figure className="series">
             <svg viewBox={`0 0 ${W} ${H + 16}`} role="img" aria-label="Europapunkte je Runde">

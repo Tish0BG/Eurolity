@@ -16,7 +16,7 @@ export const tutorialSteps: Step[] = [
     title: '1 · Willkommen bei EUROLITY',
     text: `Ihr spielt ${BALANCE.rounds} Runden – eine pro Epoche. Europapunkte gibt es nur für Sehenswürdigkeiten in deinen eigenen Hauptstädten. Ziehe die Karte mit der Maus, drehe mit Rechtsklick, zoome mit dem Mausrad.`,
   },
-  { title: '2 · Starthauptstadt', text: 'Klicke eine hervorgehobene Hauptstadt an. Dort steht deine erste Siedlung – kostenlos.', done: (s, me) => !!s.players[me].start },
+  { title: '2 · Starthauptstadt', text: 'Klicke eine hervorgehobene Hauptstadt an. Die Infokarte zeigt Grundertrag, freie Ausbauwege und Sehenswürdigkeiten. Mit „Hier starten“ steht dort deine erste Siedlung – kostenlos.', done: (s, me) => !!s.players[me].start },
   {
     title: '3 · Geschichtsfrage',
     text: 'Zu Beginn jedes Zuges beantworten alle dieselbe Frage. Eine richtige Antwort bringt +1 Diplomatie. In der Partie hast du 30 Sekunden ab dem Aufdecken der Karte, in der Lernpartie unbegrenzt Zeit.',
@@ -27,7 +27,7 @@ export const tutorialSteps: Step[] = [
     title: '5 · Ressourcen',
     text: 'Unten siehst du Kapital, Industrie, Wissen und Diplomatie. Die kleinen Zahlen zeigen deine Einnahmen zu Beginn deines nächsten Zuges.',
   },
-  { title: '6 · Straße bauen', text: 'Klicke auf „Bauen“. Gültige Verbindungen leuchten. Jede Straße gehört nur einer Delegation – eine fremde Straße kannst du weder bauen noch benutzen, dann brauchst du einen anderen Weg. Klicke eine freie Verbindung an und bestätige „Straße bauen“.', done: (s, me) => s.players[me].stats.roads > 0 },
+  { title: '6 · Straße bauen', text: 'Klicke auf „Bauen“. Gültige Verbindungen leuchten. Jede Straße gehört nur einer Delegation – eine fremde Straße kannst du weder bauen noch benutzen, dann brauchst du einen anderen Weg. Klicke eine freie Verbindung an und bestätige „Straße bauen“. Die farbigen Konturen auf der Karte zeigen, welches Gebiet zu wem gehört.', done: (s, me) => s.players[me].stats.roads > 0 },
   { title: '7 · Siedlung gründen', text: 'Am Ende deiner Straße liegt eine freie Hauptstadt. Klicke sie an und gründe eine Siedlung. Jede Hauptstadt gehört genau einer Delegation; fremde Hauptstädte sind für dein Netz eine Sackgasse.', done: (s, me) => settlementsOf(s, me).length > 1 },
   { title: '8 · Handeln', text: 'Unter „Handeln“ tauschst du mit anderen Delegationen („Du gibst“ / „Du bekommst“) oder am Markt 4:1.', done: (s, me) => s.log.some((e) => (e.kind === 'market' && e.p === me) || (e.kind === 'offer' && e.from === me)) },
   {

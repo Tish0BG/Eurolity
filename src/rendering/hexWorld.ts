@@ -45,6 +45,8 @@ export interface World {
   setMode(mode: CameraMode): void
   setMood(mood: Mood): void
   setGrid(strength: number): void
+  /** Langsame Kamerafahrt (Hauptmenü, Siegerehrung); Bedienung ist dabei gesperrt. */
+  cinematic(on: boolean): void
   /** Kurzer Effekt an einer Stadt: Bau, Sabotage, Gewinn. */
   effect(city: string, kind: 'build' | 'shake' | 'glow'): void
   dispose(): void
@@ -611,6 +613,16 @@ export function createWorld(
     },
     setMode,
     setMood: lights.setMood,
+    cinematic(on: boolean) {
+      controls.autoRotate = on && !opts.reducedMotion
+      controls.autoRotateSpeed = 0.35
+      controls.enabled = !on
+      labelLayer.style.display = on ? 'none' : ''
+      if (on) {
+        persp.position.set(-14, 20, 30)
+        controls.target.set(2, 0, 2)
+      }
+    },
     setGrid: terrain.setGrid,
     dispose() {
       cancelAnimationFrame(raf)

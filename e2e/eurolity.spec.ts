@@ -24,7 +24,9 @@ async function startGame(page: Page, players = 4) {
 async function pickStart(page: Page) {
   const target = page.locator('.world-label.target, .b2-city.target').first()
   await expect(target).toBeVisible({ timeout: 15000 })
-  await target.click({ force: true })
+  await target.dispatchEvent('click')
+  // Infokarte zur Startstadt, dann bestätigen
+  await page.getByRole('button', { name: 'Hier starten' }).click()
 }
 /** Spielt automatisch bis zum Ende: beantwortet Fragen, dreht den Kompass, baut, beendet Züge. */
 async function playToEnd(page: Page, limitMs = 480000) {

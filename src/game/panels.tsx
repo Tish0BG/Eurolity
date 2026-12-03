@@ -354,3 +354,49 @@ export function TradePanel({ g, onClose }: { g: Game; onClose: () => void }) {
     </Panel>
   )
 }
+
+/** Infokarte bei der Wahl der Starthauptstadt: Land, Gelände, Grundertrag, freie Straßen, Sehenswürdigkeiten. */
+export function StartCard({ g, city, onClose }: { g: Game; city: string; onClose: () => void }) {
+  const { s, me } = g
+  const c = capitalById.get(city)!
+  const problem = g.check({ type: 'pick', city })
+  const ls = linksOf(city)
+  const free = ls.filter((l) => s.roads[l.id] === undefined && !s.settlements[otherEnd(l, city)])
+  const sights = landmarksIn(city)
+  const color = colorHex[s.players[me].color]
+  return (
+    <Panel title={c.name} onClose={onClose} className="start-card">
+      <p className="muted">
+        {c.country} · {terrainName[c.terrain]}
+        {c.mountainBonus && ' · Gebirgsbonus'}
+      </p>
+      <div className="start-grid">
+        <ModelPreview kind="settlement" color={color} level={1} size={130} />
+        <dl>
+          <dt>Grundertrag je Runde</dt>
+          <dd>
+            <ResAmount r="K" n={1} size={16} /> <ResAmount r="I" n={1 + (c.mountainBonus ? 1 : 0)} size={16} />
+          </dd>
+          <dt>Freie Ausbauwege</dt>
+          <dd>
+            {free.length} von {ls.length}: {free.map((l) => cityName(otherEnd(l, city))).join(', ') || 'keine'}
+          </dd>
+          <dt>Sehenswürdigkeiten</dt>
+          <dd>{sights.map((l) => l.name).join(', ') || 'keine'}</dd>
+        </dl>
+      </div>
+      {problem && <p className="reason">{problem}</p>}
+      <button
+        className="btn primary"
+        disabled={!!problem}
+        onClick={() => {
+          const err = g.act({ type: 'pick', city })
+          if (!err) play('build')
+          onClose()
+        }}
+      >
+        Hier starten
+      </button>
+    </Panel>
+  )
+}

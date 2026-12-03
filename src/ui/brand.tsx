@@ -1,4 +1,5 @@
 /** Marke, Symbole und Porträts von EUROLITY (eigene SVG-Zeichnungen). */
+import { AVATAR_COUNT, avatarInfo, Portrait } from './avatars'
 import type { Res } from '../core/balance'
 import { colorHex, colorName, colorSymbol, type ColorId } from '../core/model'
 
@@ -92,38 +93,13 @@ export function ResAmount({ r, n, size = 18 }: { r: Res | 'EP'; n: number; size?
   )
 }
 
-/** Sechs gezeichnete Porträts (stilisierte Delegierte). */
-export const AVATARS = 6
+/** 30 illustrierte Porträts (avatars.tsx) mit Ring in Spielerfarbe. */
+export const AVATARS = AVATAR_COUNT
 export function Avatar({ i, color, size = 40 }: { i: number; color?: string; size?: number }) {
-  const skin = ['#f1c9a5', '#d9a47c', '#a8714d', '#f3d2b3', '#8a5a3c', '#e8b892'][i % 6]
-  const hair = ['#3b2a20', '#c48a3f', '#1e1e1e', '#8c8c8c', '#5a3220', '#d9c07a'][i % 6]
-  const bg = color ?? '#729EB8'
   return (
-    <svg width={size} height={size} viewBox="0 0 48 48" className="avatar" aria-hidden="true">
-      <circle cx="24" cy="24" r="24" fill={bg} />
-      <path d="M8 46c2-9 8-13 16-13s14 4 16 13z" fill="#26333c" />
-      <path d="M20 33l4 6 4-6z" fill="#f4f0e5" />
-      <circle cx="24" cy="21" r="9" fill={skin} />
-      {i % 6 === 0 && <path d="M15 20c0-7 5-10 9-10s9 3 9 10c-2-4-5-5-9-5s-7 1-9 5z" fill={hair} />}
-      {i % 6 === 1 && <path d="M14 23c0-9 5-13 10-13s10 4 10 13l-2 8c0-6-1-12-8-12s-8 6-8 12z" fill={hair} />}
-      {i % 6 === 2 && (
-        <>
-          <path d="M15 19c1-6 5-8 9-8s8 2 9 8c-3-2-6-3-9-3s-6 1-9 3z" fill={hair} />
-          <rect x="17" y="20" width="14" height="3" rx="1.5" fill="none" stroke="#26333c" strokeWidth="1.2" />
-        </>
-      )}
-      {i % 6 === 3 && <path d="M15 19c1-5 4-8 9-8s8 3 9 8l-1 3c-1-4-4-6-8-6s-7 2-8 6z" fill={hair} />}
-      {i % 6 === 4 && (
-        <>
-          <circle cx="24" cy="12" r="5" fill={hair} />
-          <path d="M15 21c0-6 4-9 9-9s9 3 9 9c-2-3-5-4-9-4s-7 1-9 4z" fill={hair} />
-        </>
-      )}
-      {i % 6 === 5 && <path d="M14 26c-1-10 4-15 10-15s11 5 10 15c-1-5-3-9-10-9s-9 4-10 9z" fill={hair} />}
-      <circle cx="20.5" cy="21.5" r="1.1" fill="#26333c" />
-      <circle cx="27.5" cy="21.5" r="1.1" fill="#26333c" />
-      <path d="M21 26c2 1.5 4 1.5 6 0" stroke="#8a4b3a" strokeWidth="1.2" fill="none" strokeLinecap="round" />
-    </svg>
+    <span className="avatar" style={{ width: size, height: size, ['--c' as string]: color ?? '#729EB8' }} aria-hidden="true">
+      <Portrait i={i} size={size} framed={false} title={avatarInfo(i).role} />
+    </span>
   )
 }
 /** Farbmarke mit Symbol, damit Besitz nicht nur über Farbe erkennbar ist. */
