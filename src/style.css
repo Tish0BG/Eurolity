@@ -1977,3 +1977,41 @@ button.answer:hover:not(:disabled) {
     display: none;
   }
 }
+
+/* ------------------------------------------------------------ Ressourcenflug */
+.fly-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 70;
+}
+.fly {
+  position: absolute;
+  margin: -14px 0 0 -14px;
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: rgba(251, 249, 243, 0.95);
+  box-shadow: 0 4px 10px rgba(24, 44, 66, 0.3);
+  opacity: 0;
+  animation: fly 1.1s cubic-bezier(0.45, 0, 0.25, 1) forwards;
+}
+@keyframes fly {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) scale(0.6);
+  }
+  12% {
+    opacity: 1;
+    transform: translate(calc(var(--dx) * 0.05), calc(var(--dy) * 0.05 - 30px)) scale(1.1);
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--dx), var(--dy)) scale(0.7);
+  }
+}

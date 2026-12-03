@@ -301,7 +301,7 @@ export function createWorld(
         o.receiveShadow = true
       }
     })
-    if (fresh) grow(node.content)
+    if (fresh) growStaggered(node.content)
     return true
   }
 
@@ -327,11 +327,53 @@ export function createWorld(
     })
   }
   function reveal(obj: T.Object3D) {
-    // Straße wächst sichtbar ein (Höhe von unten, Deckkraft)
-    const target = obj.position.y
-    obj.position.y = target - 0.05
+    // Straße entsteht vom Start zum Ziel: Bänder wachsen über ihren Zeichenbereich, Kleinteile
+    // (Leitplanken, Meilensteine, Fahne, Brückenpfeiler) erscheinen danach.
     obj.visible = true
-    animate(700, (k) => (obj.position.y = target - 0.05 * (1 - k * k * (3 - 2 * k))))
+    const ribbons: { g: T.BufferGeometry; n: number }[] = []
+    const parts: T.Object3D[] = []
+    obj.traverse((o) => {
+      const m = o as T.Mesh
+      if (!m.isMesh) return
+      const idx = m.geometry.index
+      if (idx && idx.count > 60 && !(m as unknown as T.InstancedMesh).isInstancedMesh) ribbons.push({ g: m.geometry, n: idx.count })
+      else parts.push(m)
+    })
+    parts.forEach((p) => (p.visible = false))
+    ribbons.forEach((r) => r.g.setDrawRange(0, 0))
+    animate(
+      1300,
+      (k) => {
+        const e = k * k * (3 - 2 * k)
+        for (const r of ribbons) r.g.setDrawRange(0, Math.floor((r.n * e) / 6) * 6)
+        if (k > 0.8) parts.forEach((p) => (p.visible = true))
+      },
+      () => {
+        for (const r of ribbons) r.g.setDrawRange(0, Infinity)
+        parts.forEach((p) => (p.visible = true))
+      }
+    )
+  }
+  /** Gestaffelter Aufbau: Bauteile einer Siedlung wachsen nacheinander aus dem Boden. */
+  function growStaggered(root: T.Object3D) {
+    const pieces: T.Object3D[] = []
+    for (const c of root.children) {
+      if (c.children.length > 3) pieces.push(...c.children)
+      else pieces.push(c)
+    }
+    if (opts.reducedMotion || pieces.length > 160) return grow(root)
+    pieces.forEach((o, i) => {
+      const target = o.scale.clone()
+      const y = o.position.y
+      o.scale.set(target.x, 0.001, target.z)
+      const delay = Math.min(1, i / pieces.length) * 0.6
+      animate(1100, (k) => {
+        const t = Math.max(0, Math.min(1, (k - delay) / 0.4))
+        const e = 1 - Math.pow(1 - t, 3)
+        o.scale.set(target.x, Math.max(0.001, target.y * e), target.z)
+        o.position.y = y
+      })
+    })
   }
 
   // ---------------------------------------------------------------- Picking

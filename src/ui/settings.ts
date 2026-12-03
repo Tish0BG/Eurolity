@@ -79,7 +79,7 @@ function tone(freq: number, at: number, len: number, vol: number, type: Oscillat
   o.start(t)
   o.stop(t + len + 0.02)
 }
-export type Cue = 'turn' | 'click' | 'build' | 'income' | 'right' | 'wrong' | 'spin' | 'bad' | 'trade' | 'invest' | 'end' | 'tick'
+export type Cue = 'turn' | 'click' | 'build' | 'income' | 'right' | 'wrong' | 'spin' | 'bad' | 'trade' | 'invest' | 'end' | 'tick' | 'robbed' | 'sabotage' | 'epoch'
 export function play(cue: Cue) {
   const v = volumes.effects / 100
   if (!v) return
@@ -108,25 +108,111 @@ export function play(cue: Cue) {
       return [440, 554].forEach((f, i) => tone(f, i * 0.08, 0.25, k, 'triangle'))
     case 'invest':
       return [392, 494, 587, 784].forEach((f, i) => tone(f, i * 0.1, 0.6, k, 'triangle'))
+    case 'robbed':
+      // schnelle absteigende Münzklänge
+      return [1318, 1175, 988, 784].forEach((f, i) => tone(f, i * 0.07, 0.12, k * 0.7, 'square'))
+    case 'sabotage':
+      // dumpfer Schlag mit Nachhall
+      tone(70, 0, 0.6, k * 1.4, 'sawtooth')
+      return [110, 98].forEach((f, i) => tone(f, 0.08 + i * 0.12, 0.5, k * 0.8, 'triangle'))
+    case 'epoch':
+      return [392, 523, 659, 784].forEach((f, i) => tone(f, i * 0.18, 1.2, k * 0.7, 'sine'))
     case 'end':
       return [262, 330, 392, 523, 659].forEach((f, i) => tone(f, i * 0.14, 0.9, k, 'triangle'))
   }
 }
-/** Leise, ruhige Hintergrundmusik aus Akkorden. */
+/**
+ * Generative Hintergrundmusik (WebAudio, ohne Audiodateien): Streicherfläche (gefilterte Sägezähne mit
+ * langsamem Einsatz) und ein klavierähnliches Arpeggio (Dreieck mit schnellem Abklingen).
+ * Jede Epoche hat eine eigene Akkordfolge; im Menü klingt die Folge der ersten Epoche.
+ */
+let musicEpoch = 0
+export function setMusicEpoch(n: number) {
+  musicEpoch = Math.max(0, Math.min(4, n))
+}
+const midi = (n: number) => 440 * Math.pow(2, (n - 69) / 12)
+/** Akkorde als MIDI-Noten (Grundton, Terz, Quinte, Farbton) je Epoche. */
+const PROGRESSIONS: number[][][] = [
+  // 1945–1956: ruhig, Moll, Wiederaufbau
+  [[50, 57, 62, 65], [46, 53, 58, 62], [48, 55, 60, 64], [45, 52, 57, 61]],
+  // 1957–1972: Aufbruch, Dur
+  [[48, 55, 60, 64], [45, 52, 57, 60], [41, 48, 53, 57], [43, 50, 55, 59]],
+  // 1973–1988: nachdenklich, mit Septimen
+  [[45, 52, 55, 60], [41, 48, 52, 57], [43, 50, 53, 59], [40, 47, 52, 55]],
+  // 1989–2004: offen, hell
+  [[43, 50, 55, 59], [47, 54, 59, 62], [48, 55, 60, 64], [50, 57, 62, 66]],
+  // ab 2005: weit, schwebend
+  [[48, 55, 62, 64], [44, 51, 58, 60], [46, 53, 60, 62], [43, 50, 57, 62]],
+]
+function pad(freq: number, at: number, len: number, vol: number) {
+  if (!ctx || ctx.state !== 'running' || vol <= 0) return
+  const t = ctx.currentTime + at
+  const f = ctx.createBiquadFilter()
+  f.type = 'lowpass'
+  f.frequency.value = 900
+  f.Q.value = 0.4
+  const g = ctx.createGain()
+  g.gain.setValueAtTime(0.00001, t)
+  g.gain.exponentialRampToValueAtTime(vol, t + len * 0.35)
+  g.gain.exponentialRampToValueAtTime(0.00001, t + len)
+  f.connect(g)
+  g.connect(ctx.destination)
+  for (const d of [-6, 6]) {
+    const o = ctx.createOscillator()
+    o.type = 'sawtooth'
+    o.frequency.value = freq
+    o.detune.value = d
+    o.connect(f)
+    o.start(t)
+    o.stop(t + len + 0.05)
+  }
+}
+function piano(freq: number, at: number, vol: number) {
+  if (!ctx || ctx.state !== 'running' || vol <= 0) return
+  const t = ctx.currentTime + at
+  const g = ctx.createGain()
+  g.gain.setValueAtTime(0.00001, t)
+  g.gain.exponentialRampToValueAtTime(vol, t + 0.012)
+  g.gain.exponentialRampToValueAtTime(vol * 0.3, t + 0.4)
+  g.gain.exponentialRampToValueAtTime(0.00001, t + 2.4)
+  g.connect(ctx.destination)
+  for (const [mul, v] of [
+    [1, 1],
+    [2, 0.25],
+    [3, 0.08],
+  ]) {
+    const o = ctx.createOscillator()
+    o.type = mul === 1 ? 'triangle' : 'sine'
+    o.frequency.value = freq * mul
+    const og = ctx.createGain()
+    og.gain.value = v
+    o.connect(og)
+    og.connect(g)
+    o.start(t)
+    o.stop(t + 2.5)
+  }
+}
 export function useMusic(active: boolean, volume: number) {
   useEffect(() => {
     if (!active || !volume) return
-    let beat = 0
-    const chords = [
-      [146.83, 220, 293.66],
-      [130.81, 196, 261.63],
-      [174.61, 220, 261.63],
-      [164.81, 196, 246.94],
-    ]
-    const timer = setInterval(() => {
-      const c = chords[beat++ % chords.length]
-      c.forEach((f, i) => tone(f, i * 0.4, 4, (volume / 100) * 0.018))
-    }, 4500)
+    let bar = 0
+    // fester Startwert für das Arpeggio-Muster, damit die Musik ruhig und wiedererkennbar bleibt
+    let seed = 7
+    const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647)
+    const BAR = 4.8
+    const playBar = () => {
+      const v = volume / 100
+      const chord = PROGRESSIONS[musicEpoch][bar++ % 4]
+      chord.slice(0, 3).forEach((n) => pad(midi(n), 0, BAR + 0.8, v * 0.012))
+      const steps = 6
+      for (let i = 0; i < steps; i++) {
+        if (rnd() < 0.3) continue
+        const n = chord[Math.floor(rnd() * chord.length)] + 12 + (rnd() < 0.25 ? 12 : 0)
+        piano(midi(n), (i * BAR) / steps + rnd() * 0.05, v * 0.03)
+      }
+    }
+    playBar()
+    const timer = setInterval(playBar, BAR * 1000)
     return () => clearInterval(timer)
   }, [active, volume])
 }

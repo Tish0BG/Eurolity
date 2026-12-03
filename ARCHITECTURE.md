@@ -101,8 +101,20 @@ Es ist immer höchstens ein Dialog offen. Die Reihenfolge ist:
 **Modelle**
 - Siedlungen (Stufe 1–3, beschädigt), Industrieanlage, Institut und alle 65 Sehenswürdigkeiten werden prozedural aus einfachen Grundkörpern gebaut. Es gibt keine Modelldateien.
 
+**Europakompass (`src/game/Compass3D.tsx`)**
+- Eigenes kleines 3D-Objekt: Holzsockel, Zifferblatt als Leinwandtextur mit Feldern in der Größe ihrer Gewichte, Messingrand und erhabene Messingstege, Zeiger mit Trägheit (3 s) und Ratschenklick an jedem Steg. Ohne WebGL erscheint die gezeichnete Scheibe aus `Compass.tsx`.
+
+**Animationen**
+- Neue Straßen entstehen vom Start zum Ziel (wachsender Zeichenbereich der Bänder), Kleinteile erscheinen danach.
+- Siedlungen wachsen gestaffelt Bauteil für Bauteil aus dem Boden.
+- Ressourcenflug (`FlyLayer.tsx`): Einnahmen fliegen von der Stadt zur Ressourcenleiste, geraubte Ressourcen vom Profil der beraubten zur raubenden Delegation.
+- Verkehr: zwei kleine Autos je gebauter Landstraße (ab Grafikstufe „mittel“), Fähren auf Fährlinien.
+- „Bewegungen reduzieren“ schaltet Flüge, Wachstum und Verkehr ab.
+
 **Klang**
 - WebAudio-Oszillatoren erzeugen Effekte und Musik. Es gibt keine Audiodateien.
+- Eigene Signale u. a. für Zugbeginn, Bau, Einnahmen, Raub, Sabotage, Epochenbeginn und Kompassklicks.
+- Musik: generative Streicherfläche mit klavierähnlichem Arpeggio; jede Epoche hat eine eigene Akkordfolge. Es ist eine schlichte Synthese, keine aufgenommene Instrumentalmusik.
 
 ## Offline
 

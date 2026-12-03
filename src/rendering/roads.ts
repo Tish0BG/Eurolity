@@ -255,6 +255,10 @@ export function buildRoads(heightAt: (x: number, z: number) => number, quality: 
   }
 
   const boats: { obj: T.Object3D; curve: T.CatmullRomCurve3; phase: number }[] = []
+  const carGeo = new T.BoxGeometry(0.03, 0.016, 0.016)
+  carGeo.translate(0, 0.008, 0)
+  const carMats = ['#c8433a', '#f4f0e5', '#2c3e50', '#d9a43a', '#5b7f9a'].map((c) => new T.MeshStandardMaterial({ color: c, roughness: 0.45, metalness: 0.3 }))
+  const cars: { obj: T.Mesh; pts: V[]; phase: number; dir: number; off: number; speed: number }[] = []
   for (const [id, p] of paths) {
     const l = linkById.get(id)!
     const runs = visibleRuns(p)
@@ -376,6 +380,16 @@ export function buildRoads(heightAt: (x: number, z: number) => number, quality: 
     flag.position.set(fx, l.ferry ? 0.02 : ground(fx, fz), fz)
     flag.scale.setScalar(0.14)
     g.add(flag)
+    // Verkehr: zwei kleine Autos je Landstraße (nicht in der Grafikstufe „niedrig“)
+    if (quality !== 'low' && !l.ferry)
+      for (const run of visibleRuns(p))
+        if (run.length > 12)
+          for (let k = 0; k < 2; k++) {
+            const car = new T.Mesh(carGeo, carMats[(cars.length + k) % carMats.length])
+            car.castShadow = quality === 'high'
+            g.add(car)
+            cars.push({ obj: car, pts: run, phase: (k * 0.5 + (cars.length % 7) * 0.13) % 1, dir: k ? -1 : 1, off: k ? -w / 4 : w / 4, speed: 0.012 + (cars.length % 3) * 0.003 })
+          }
     return g
   }
 
@@ -386,6 +400,7 @@ export function buildRoads(heightAt: (x: number, z: number) => number, quality: 
       if (owners[id] !== x.owner) {
         builtLayer.remove(x.node)
         built.delete(id)
+        for (let i = cars.length - 1; i >= 0; i--) if (!cars[i].obj.parent?.parent) cars.splice(i, 1)
       }
     for (const [id, color] of Object.entries(owners)) {
       if (built.has(id)) continue
@@ -401,6 +416,23 @@ export function buildRoads(heightAt: (x: number, z: number) => number, quality: 
   }
   function tick(t: number, reduced: boolean) {
     if (reduced) return
+    for (const c of cars) {
+      if (!c.obj.visible || !c.obj.parent?.visible) continue
+      const n = c.pts.length - 1
+      const u = (((t / 1000) * c.speed * (40 / n) + c.phase) % 1) * n
+      const f = c.dir > 0 ? u : n - u
+      const i = Math.min(n - 1, Math.floor(f))
+      const a = c.pts[i],
+        b = c.pts[i + 1]
+      const k = f - i
+      const dx = b.x - a.x,
+        dz = b.z - a.z
+      const dl = Math.hypot(dx, dz) || 1
+      const x = a.x + dx * k - (dz / dl) * c.off,
+        z = a.z + dz * k + (dx / dl) * c.off
+      c.obj.position.set(x, a.y + (b.y - a.y) * k + 0.004, z)
+      c.obj.rotation.y = -Math.atan2(dz, dx) + (c.dir > 0 ? 0 : Math.PI)
+    }
     for (const b of boats) {
       const k = (t / 60000 + b.phase) % 1
       const u = k < 0.5 ? k * 2 : 2 - k * 2

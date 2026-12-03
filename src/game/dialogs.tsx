@@ -7,7 +7,8 @@ import { robTargets, sabotageTargets, repairPayment, total, unlockEpoch } from '
 import { landmarks } from '../data/landmarks'
 import { Avatar, ColorMark, ResAmount, ResIcon } from '../ui/brand'
 import { Emblem } from '../ui/emblems'
-import { CompassDial, CompassLegend } from './Compass'
+import { CompassLegend } from './Compass'
+import { Compass3D } from './Compass3D'
 import { amount, cityName } from './text'
 import type { Game } from './useGame'
 import { play } from '../ui/settings'
@@ -227,8 +228,7 @@ export function CompassDialog({ g, shownSpin, onDone, reduce }: { g: Game; shown
   const [revealed, setRevealed] = useState(false)
   useEffect(() => {
     if (!spinning) return
-    play('spin')
-    const t = setTimeout(() => setRevealed(true), reduce ? 50 : 2500)
+    const t = setTimeout(() => setRevealed(true), reduce ? 50 : 3150)
     return () => clearTimeout(t)
   }, [spinning, reduce])
   const sector = spin?.e.kind === 'spin' ? spin.e.sector : null
@@ -236,7 +236,7 @@ export function CompassDialog({ g, shownSpin, onDone, reduce }: { g: Game; shown
     <Dialog label="Europakompass">
       <div className="compass-dialog">
         <span className="kicker">Europakompass</span>
-        <CompassDial result={spin && spin.e.kind === 'spin' ? { sector: spin.e.sector, angle: spin.e.angle } : null} spinKey={spin?.i ?? 0} reduce={reduce} />
+        <Compass3D result={spin && spin.e.kind === 'spin' ? { sector: spin.e.sector, angle: spin.e.angle } : null} spinKey={spin?.i ?? 0} reduce={reduce} />
         {!spinning && s.phase === 'compass' && s.active === me && (
           <>
             <p>Drehe den Kompass. Die Feldgrößen zeigen die Wahrscheinlichkeiten.</p>

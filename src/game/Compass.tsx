@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react'
 import { BALANCE, sectorName, type SectorId } from '../core/balance'
 
-const FILL: Record<SectorId, string> = {
+export const COMPASS_FILL: Record<SectorId, string> = {
   kapital: '#C6A15B',
   industrie: '#9B9E99',
   wissen: '#729EB8',
@@ -12,7 +12,7 @@ const FILL: Record<SectorId, string> = {
   sabotage: '#8c4a42',
   aussetzen: '#26333C',
 }
-const SYMBOL: Record<SectorId, string> = {
+export const COMPASS_SYMBOL: Record<SectorId, string> = {
   kapital: '€',
   industrie: '⚙︎',
   wissen: '✎',
@@ -61,9 +61,9 @@ export function CompassDial({ result, spinKey, size = 260, reduce }: { result: {
         const [px, py] = polar((x.from + x.to) / 2, 44)
         return (
           <g key={x.id}>
-            <path d={`M100,100 L${x1},${y1} A90,90 0 ${large} 1 ${x2},${y2} Z`} fill={FILL[x.id]} stroke="#F4F0E5" strokeWidth="1.2" />
+            <path d={`M100,100 L${x1},${y1} A90,90 0 ${large} 1 ${x2},${y2} Z`} fill={COMPASS_FILL[x.id]} stroke="#F4F0E5" strokeWidth="1.2" />
             <text x={tx} y={ty + 4} textAnchor="middle" fontSize="13" fill="#F4F0E5" fontFamily="'Apple Symbols','Segoe UI Symbol',sans-serif">
-              {SYMBOL[x.id]}
+              {COMPASS_SYMBOL[x.id]}
             </text>
             <text x={px} y={py + 3} textAnchor="middle" fontSize="7" fill="#F4F0E5" fontWeight="600">
               {Math.round(x.share * 100)} %
@@ -85,8 +85,8 @@ export function CompassLegend() {
     <ul className="compass-legend">
       {spans().map((x) => (
         <li key={x.id}>
-          <span className="swatch" style={{ background: FILL[x.id] }}>
-            {SYMBOL[x.id]}
+          <span className="swatch" style={{ background: COMPASS_FILL[x.id] }}>
+            {COMPASS_SYMBOL[x.id]}
           </span>
           {sectorName[x.id]} <small>{Math.round(x.share * 100)} %</small>
         </li>

@@ -12,7 +12,8 @@ import { Avatar, ColorMark, Logo, ResAmount, ResIcon } from '../ui/brand'
 import { Emblem } from '../ui/emblems'
 import { presentationsFor, usePresentation } from './presentation'
 import { PresentationLayer } from './PresentationLayer'
-import { play, type Prefs } from '../ui/settings'
+import { FlyLayer, useFlights } from './FlyLayer'
+import { play, setMusicEpoch, type Prefs } from '../ui/settings'
 import { exportSession, type Session } from '../ui/saves'
 import type { WorldView } from '../rendering/hexWorld'
 import { CompassDial } from './Compass'
@@ -52,6 +53,9 @@ export function GameScreen({ session, prefs, setPrefs, onExit, onNewGame, onRule
   const pres = usePresentation(fast ? 0 : prefs.reduceMotion ? 0.6 : 1)
   const presRef = useRef(pres)
   presRef.current = pres
+  const fl = useFlights(!prefs.reduceMotion && !fast)
+  const flyRef = useRef(fl.fly)
+  flyRef.current = fl.fly
 
   const onLog = useCallback((entries: LogEntry[], s: GameState) => {
     const me = s.players.findIndex((p) => !p.bot)
@@ -72,11 +76,20 @@ export function GameScreen({ session, prefs, setPrefs, onExit, onNewGame, onRule
       if (e.kind === 'invest' && m?.city) setEffects((x) => [...x.slice(-6), { city: m.city!, kind: 'glow', n }])
       if (e.kind === 'sabotage') {
         setEffects((x) => [...x.slice(-6), { city: e.city, kind: 'shake', n }])
-        if (e.target === me) play('bad')
+        if (e.target === me) play('sabotage')
       }
       if (e.kind === 'turn' && e.p === me) play('turn')
-      if (e.kind === 'income' && e.p === me && e.total.K + e.total.I + e.total.W > 0) play('income')
-      if (e.kind === 'rob' && e.target === me) play('bad')
+      if (e.kind === 'income' && e.p === me && e.total.K + e.total.I + e.total.W > 0) {
+        play('income')
+        // kurz warten, bis Karte und Leiste stehen
+        setTimeout(() => {
+          for (const row of e.rows)
+            flyRef.current(`[data-city="${row.city}"]`, (r) => `[data-testid="res-${r}"]`, (['K', 'I', 'W'] as const).map((r) => ({ r, n: row[r] })).filter((x) => x.n > 0))
+        }, 250)
+      }
+      if (e.kind === 'rob') flyRef.current(`.pl[data-player="${e.target}"]`, () => `.pl[data-player="${e.p}"]`, RES.map((r) => ({ r, n: e.take[r] })).filter((x) => x.n > 0))
+      if (e.kind === 'rob' && e.target === me) play('robbed')
+      if (e.kind === 'epoch') play('epoch')
       if (e.kind === 'gameEnd') play('end')
     }
     if (logged.length) setChronicle((c) => [...c, ...logged].slice(-120))
@@ -137,6 +150,10 @@ export function GameScreen({ session, prefs, setPrefs, onExit, onNewGame, onRule
     setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), 4500)
   }
 
+  useEffect(() => {
+    setMusicEpoch(s.round - 1)
+    return () => setMusicEpoch(0)
+  }, [s.round])
   useEffect(() => {
     if (!myTurn) {
       setPanel((p) => (p === 'build' ? null : p))
@@ -234,6 +251,7 @@ export function GameScreen({ session, prefs, setPrefs, onExit, onNewGame, onRule
             </ol>
           </aside>
         )}
+        <FlyLayer flights={fl.flights} />
         <PresentationLayer p={pres.current} ready={pres.ready} onAck={pres.ack} s={s} />
         {confirmEnd && myTurn && (
           <Dialog title="Zug wirklich beenden?">
@@ -411,7 +429,7 @@ function PlayerList({ g, onFocus }: { g: Game; onFocus: (c: string) => void }) {
         const cities = settlementsOf(s, id)
         const active = (s.phase === 'setup' ? s.setupOrder[s.slot] : s.active) === id
         return (
-          <button key={id} className={'pl' + (active ? ' active' : '') + (id === me ? ' me' : '')} style={{ ['--c' as string]: colorHex[p.color] }} onClick={() => cities[0] && onFocus(cities[0])} title={cities.map(cityName).join(', ') || 'noch keine Stadt'}>
+          <button key={id} data-player={id} className={'pl' + (active ? ' active' : '') + (id === me ? ' me' : '')} style={{ ['--c' as string]: colorHex[p.color] }} onClick={() => cities[0] && onFocus(cities[0])} title={cities.map(cityName).join(', ') || 'noch keine Stadt'}>
             <span className="face">
               <Avatar i={p.avatar} color={colorHex[p.color]} size={34} />
               <Emblem id={p.emblem ?? p.id} color={colorHex[p.color]} size={16} />
