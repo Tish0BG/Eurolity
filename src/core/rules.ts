@@ -1,5 +1,6 @@
 /**
- * EUROLITY – Spielregeln (Regelversion 2: exklusive Straßen, kein Gesamtzeitlimit).
+ * EUROLITY – Spielregeln (Regelversion 3: exklusive Straßen, kein Gesamtzeitlimit,
+ * Europapunkte aus Siedlungen, Spezialisierungen der Hauptstädte, Diplomatie als Handelswährung).
  * Die Engine ist rein und deterministisch: Gleicher Seed + gleiche Aktionen = gleiche Partie.
  * Die Oberfläche fragt hier nach, was erlaubt ist, und implementiert keine eigenen Regeln.
  */
@@ -7,6 +8,7 @@ import { BALANCE, RES, resName, stock, type Res, type SectorId, type Stock } fro
 import { capitalById, capitals, linkById, links, linksOf, otherEnd, type Link } from './map'
 import { epochs } from '../content'
 import { landmarkById, landmarks, type Landmark } from '../data/landmarks'
+import { profileOf } from '../data/cityProfiles'
 import {
   personalities,
   random,
@@ -51,8 +53,6 @@ const emptyStats = () => ({
   roads: 0,
   settlements: 0,
   upgrades: 0,
-  factories: 0,
-  institutes: 0,
   correct: 0,
   answered: 0,
   trades: 0,
@@ -70,7 +70,7 @@ export function createGame(config: GameConfig, seed: number): GameState {
   if (n < 4 || n > 6) throw new Error('EUROLITY wird mit vier bis sechs Delegationen gespielt.')
   const s: GameState = {
     format: 'EUROLITY',
-    rules: 2,
+    rules: 3,
     config,
     seed,
     rng: seed >>> 0 || 1,
@@ -162,7 +162,7 @@ export function buildableRoads(s: GameState, p: number) {
   return links.filter((l) => s.roads[l.id] === undefined && (net.has(l.a) || net.has(l.b)))
 }
 export const roadCost = (l: Link) => (l.kind === 'hard' ? BALANCE.cost.roadHard : BALANCE.cost.road)
-export const upgradeCost = (level: number) => (level === 1 ? BALANCE.cost.level2 : BALANCE.cost.level3)
+export const upgradeCost = (_level?: number) => BALANCE.cost.upgrade
 export const landmarkCost = (l: Landmark) => BALANCE.landmark[l.size].cost
 export const landmarkPoints = (l: Landmark) => BALANCE.landmark[l.size].points
 export const landmarkMinLevel = (l: Landmark) => BALANCE.landmark[l.size].minLevel
@@ -178,25 +178,37 @@ export function incomeRows(s: GameState, p: number): IncomeRow[] {
   const P = BALANCE.production
   return settlementsOf(s, p).map((city) => {
     const x = s.settlements[city]
-    const c = capitalById.get(city)!
-    const notes: string[] = []
-    let I = P.industryBase
-    if (c.mountainBonus) {
-      I += P.mountainBonus
-      notes.push('Gebirgsbonus +1 Industrie')
-    }
-    if (x.factory) {
-      I += P.factory
-      notes.push('Industrieanlage +1 Industrie')
-    }
-    let W = x.level >= P.knowledgeFromLevel ? 1 : 0
-    if (x.institute) {
-      W += P.institute
-      notes.push('Institut +1 Wissen')
-    }
-    return { city, K: x.level * P.capitalPerLevel, I, W, notes }
+    const prof = profileOf(city)
+    const row: IncomeRow = { city, K: P.base, I: P.base, W: P.base, notes: [] }
+    const bonus = prof.bonus + (x.level >= 2 ? P.levelBonus : 0)
+    row[prof.spec] += bonus
+    row.notes.push(`${prof.reason}: +${bonus} ${resName[prof.spec]}`)
+    return row
   })
 }
+/** Europapunkte einer Siedlung: Stufe 1 = 1, Stufe 2 = 2; die Startstadt zählt einen Punkt weniger. */
+export function settlementPoints(s: GameState, city: string) {
+  const x = s.settlements[city]
+  if (!x) return 0
+  const B = BALANCE.settlementPoints
+  return Math.max(0, x.level * B.perLevel - (s.players[x.owner].start === city ? B.startMalus : 0))
+}
+/** Europapunkte aus Sehenswürdigkeiten */
+export const landmarkPointsOf = (s: GameState, p: number) =>
+  s.players[p].landmarks.reduce((a, id) => { const l = landmarkById(id); return a + (l ? landmarkPoints(l) : 0) }, 0)
+/** Gesamte Europapunkte: Sehenswürdigkeiten plus Siedlungen. */
+export const pointsOf = (s: GameState, p: number) =>
+  landmarkPointsOf(s, p) + settlementsOf(s, p).reduce((a, c) => a + settlementPoints(s, c), 0)
+function updatePoints(s: GameState) {
+  for (const pl of s.players) pl.points = pointsOf(s, pl.id)
+}
+/** Kurs der Bank für eine Ressource oder null, wenn sie dort nicht getauscht werden kann. */
+export function marketRate(s: GameState, p: number, give: Res): number | null {
+  if (give === 'D') return BALANCE.market.diplomacyRate
+  return settlementsOf(s, p).length >= BALANCE.market.minSettlements ? BALANCE.market.rate : null
+}
+/** Diplomatie-Gebühr eines Handelsangebots: 1 je Ressource, die die anbietende Delegation erhält. */
+export const tradeFee = (get: Stock) => total(get) * BALANCE.tradeFee
 export function incomeOf(s: GameState, p: number): Stock {
   const out = stock()
   for (const r of incomeRows(s, p)) {
@@ -208,19 +220,20 @@ export function incomeOf(s: GameState, p: number): Stock {
 }
 
 /**
- * Reparatur nach Sabotage: 3 Ressourcen, bevorzugt 2 Kapital und 1 Industrie.
+ * Reparatur nach Sabotage: 2 Ressourcen, bevorzugt 1 Kapital und 1 Industrie (nie Diplomatie).
  * Fehlt davon etwas, wird der Rest automatisch aus den größten Vorräten bezahlt.
- * null = die Delegation besitzt weniger als 3 Ressourcen und verliert die Siedlung.
+ * null = die Delegation besitzt weniger als 2 Kapital, Industrie und Wissen und verliert die Siedlung.
  */
 export function repairPayment(have: Stock): Stock | null {
   const want = BALANCE.compass.repair
   const amount = total(want)
-  if (total(have) < amount) return null
+  const usable: Res[] = ['K', 'I', 'W']
+  if (usable.reduce((a, r) => a + have[r], 0) < amount) return null
   const pay = stock()
-  for (const r of RES) pay[r] = Math.min(have[r], want[r])
+  for (const r of usable) pay[r] = Math.min(have[r], want[r])
   let left = amount - total(pay)
   while (left > 0) {
-    const r = [...RES].sort((a, b) => have[b] - pay[b] - (have[a] - pay[a]))[0]
+    const r = [...usable].sort((a, b) => have[b] - pay[b] - (have[a] - pay[a]))[0]
     pay[r]++
     left--
   }
@@ -233,8 +246,10 @@ export function sabotageTargets(s: GameState, p: number) {
     .filter(([, x]) => x.owner !== p && settlementsOf(s, x.owner).length > 1)
     .map(([city]) => city)
 }
+/** Raubbare Ressourcen: Kapital, Industrie und Wissen (Diplomatie gibt es nur für richtige Antworten). */
+const robbable = (x: Stock) => x.K + x.I + x.W
 export const robTargets = (s: GameState, p: number) =>
-  s.players.filter((x) => x.id !== p && total(x.stock) > 0).map((x) => x.id)
+  s.players.filter((x) => x.id !== p && robbable(x.stock) > 0).map((x) => x.id)
 
 /** Darf diese Hauptstadt als Startstadt gewählt werden? */
 function startAllowed(s: GameState, city: string) {
@@ -300,12 +315,16 @@ export function validateAction(s: GameState, a: GameAction): string | null {
       if (s.offer.counter) return 'Auf einen Gegenvorschlag folgt kein weiterer Gegenvorschlag.'
       if (!validStock(a.give) || !validStock(a.get) || total(a.give) < 1 || total(a.get) < 1)
         return 'Ein Gegenvorschlag braucht auf beiden Seiten mindestens eine Ressource.'
+      if (a.give.D > 0 || a.get.D > 0) return 'Diplomatie ist keine Handelsware. Sie bezahlt die Handelsgebühr.'
       if (!canPay(s.players[s.offer.from].stock, a.give)) return 'Die andere Seite besitzt diese Ressourcen nicht.'
       if (!canPay(s.players[s.offer.to].stock, a.get)) return 'Du besitzt diese Ressourcen nicht.'
+      if (s.players[s.offer.from].stock.D < tradeFee(a.get))
+        return `${s.players[s.offer.from].name} hat nicht genug Diplomatie für diesen Gegenvorschlag (${tradeFee(a.get)} nötig).`
     }
     if (a.type === 'reply' && a.accept) {
       if (!canPay(s.players[s.offer.from].stock, s.offer.give) || !canPay(s.players[s.offer.to].stock, s.offer.get))
         return 'Eine Seite besitzt die angebotenen Ressourcen nicht mehr.'
+      if (s.players[s.offer.from].stock.D < tradeFee(s.offer.get)) return 'Die Diplomatie für die Handelsgebühr fehlt.'
     }
     return ok
   }
@@ -327,8 +346,9 @@ export function validateAction(s: GameState, a: GameAction): string | null {
         const t = s.players[a.target]
         if (!t || t.id === me.id) return 'Wähle eine andere Delegation.'
         if (!validStock(a.take)) return 'Ungültige Auswahl.'
+        if (a.take.D > 0) return 'Diplomatie kann nicht geraubt werden.'
         if (total(a.take) > BALANCE.compass.robMax) return `Du darfst höchstens ${BALANCE.compass.robMax} Ressourcen nehmen.`
-        if (total(a.take) < Math.min(1, total(t.stock))) return 'Wähle mindestens eine Ressource.'
+        if (total(a.take) < Math.min(1, robbable(t.stock))) return 'Wähle mindestens eine Ressource.'
         if (!canPay(t.stock, a.take)) return `${t.name} besitzt diese Ressourcen nicht.`
         return ok
       }
@@ -380,22 +400,9 @@ export function validateAction(s: GameState, a: GameAction): string | null {
     case 'upgrade': {
       const x = s.settlements[a.city]
       if (!x || x.owner !== me.id) return 'Du kannst nur eigene Siedlungen entwickeln.'
-      if (x.level >= 3) return 'Diese Stadt ist bereits eine Metropole.'
+      if (x.level >= 2) return 'Diese Siedlung ist bereits zur Stadt ausgebaut.'
       const cost = upgradeCost(x.level)
       return canPay(me.stock, cost) ? ok : missingText(me.stock, cost)
-    }
-    case 'factory': {
-      const x = s.settlements[a.city]
-      if (!x || x.owner !== me.id) return 'Eine Industrieanlage braucht eine eigene Siedlung.'
-      if (x.factory) return 'Hier steht bereits eine Industrieanlage.'
-      return canPay(me.stock, BALANCE.cost.factory) ? ok : missingText(me.stock, BALANCE.cost.factory)
-    }
-    case 'institute': {
-      const x = s.settlements[a.city]
-      if (!x || x.owner !== me.id) return 'Ein Institut braucht eine eigene Siedlung.'
-      if (x.institute) return 'Hier steht bereits ein wissenschaftliches Institut.'
-      if (x.level < BALANCE.instituteMinLevel) return 'Ein Institut braucht mindestens eine Stadt (Stufe 2).'
-      return canPay(me.stock, BALANCE.cost.institute) ? ok : missingText(me.stock, BALANCE.cost.institute)
     }
     case 'invest': {
       const l = landmarkById(a.landmark)
@@ -405,7 +412,7 @@ export function validateAction(s: GameState, a: GameAction): string | null {
       if (!x || x.owner !== me.id) return `Du brauchst eine eigene Siedlung in ${capitalById.get(l.city)?.name}.`
       if (!landmarkUnlocked(s, l)) return `${l.name} ist erst ab Epoche ${unlockEpoch(l)} verfügbar.`
       const need = landmarkMinLevel(l)
-      if (x.level < need) return `Dafür muss ${capitalById.get(l.city)?.name} ${need === 2 ? 'eine Stadt (Stufe 2)' : 'eine Metropole (Stufe 3)'} sein.`
+      if (x.level < need) return `Dafür muss ${capitalById.get(l.city)?.name} zur Stadt (Stufe 2) ausgebaut sein.`
       const cost = landmarkCost(l)
       return canPay(me.stock, cost) ? ok : missingText(me.stock, cost)
     }
@@ -414,16 +421,21 @@ export function validateAction(s: GameState, a: GameAction): string | null {
       if (!t || t.id === me.id) return 'Wähle einen Handelspartner.'
       if (!validStock(a.give) || !validStock(a.get) || total(a.give) < 1 || total(a.get) < 1)
         return 'Ein Angebot braucht auf beiden Seiten mindestens eine Ressource.'
+      if (a.give.D > 0 || a.get.D > 0) return 'Diplomatie ist keine Handelsware. Sie bezahlt die Handelsgebühr.'
       if (!canPay(me.stock, a.give)) return 'Du kannst nur Ressourcen anbieten, die du besitzt.'
       if (!canPay(t.stock, a.get)) return `${t.name} besitzt diese Ressourcen nicht.`
+      if (me.stock.D < tradeFee(a.get))
+        return `Für dieses Angebot brauchst du ${tradeFee(a.get)} Diplomatie (1 je Ressource, die du bekommst).`
       return ok
     }
     case 'market': {
+      if (!RES.includes(a.give) || !RES.includes(a.get)) return 'Ungültige Ressource.'
       if (a.give === a.get) return 'Wähle zwei verschiedene Ressourcen.'
-      if (a.get === 'D') return 'Diplomatie gibt es nicht auf dem Markt. Du erhältst sie durch Wissensfragen oder Handel.'
-      return me.stock[a.give] >= BALANCE.market.rate
-        ? ok
-        : `Du brauchst ${BALANCE.market.rate} ${resName[a.give]} für den Markt.`
+      if (a.get === 'D') return 'Diplomatie gibt es nicht in der Bank. Du erhältst sie nur für richtige Antworten.'
+      const rate = marketRate(s, me.id, a.give)
+      if (rate === null)
+        return `${resName[a.give]} tauscht die Bank erst ab ${BALANCE.market.minSettlements} eigenen Siedlungen (${BALANCE.market.rate}:1). Diplomatie geht immer (${BALANCE.market.diplomacyRate}:1).`
+      return me.stock[a.give] >= rate ? ok : `Du brauchst ${rate} ${resName[a.give]} für die Bank.`
     }
   }
   return 'Diese Aktion ist gerade nicht möglich.'
@@ -454,6 +466,8 @@ function openQuestion(s: GameState) {
   if (!pool.length) pool = epoch.questions
   const q = pool[Math.floor(random(s) * pool.length)]
   const rate = BALANCE.knowledge[s.config.difficulty]
+  const order = shuffle(s, [0, 1, 2, 3])
+  const correctPos = order.indexOf(q.correctAnswerIndex)
   const answers: (number | null)[] = []
   const botDelay: number[] = []
   for (const p of s.players) {
@@ -463,8 +477,8 @@ function openQuestion(s: GameState) {
       continue
     }
     const right = random(s) < rate
-    const wrong = [0, 1, 2, 3].filter((i) => i !== q.correctAnswerIndex)
-    answers.push(right ? q.correctAnswerIndex : wrong[Math.floor(random(s) * wrong.length)])
+    const wrong = [0, 1, 2, 3].filter((i) => i !== correctPos)
+    answers.push(right ? correctPos : wrong[Math.floor(random(s) * wrong.length)])
     botDelay.push(Math.round(1200 + random(s) * 4300))
   }
   s.question = {
@@ -472,9 +486,10 @@ function openQuestion(s: GameState) {
     epoch: s.round - 1,
     answers,
     botDelay,
+    order,
     limit: BALANCE.question.seconds,
     shown: false,
-    correct: q.correctAnswerIndex,
+    correct: correctPos,
     closed: false,
   }
   s.usedQuestions.push(q.id)
@@ -524,9 +539,8 @@ function spin(s: GameState) {
   switch (sector) {
     case 'kapital':
     case 'industrie':
-    case 'wissen':
-    case 'diplomatie': {
-      const res: Res = sector === 'kapital' ? 'K' : sector === 'industrie' ? 'I' : sector === 'wissen' ? 'W' : 'D'
+    case 'wissen': {
+      const res: Res = sector === 'kapital' ? 'K' : sector === 'industrie' ? 'I' : 'W'
       const g = stock({ [res]: b[sector] })
       gain(me, g)
       s.log.push({ kind: 'bonus', p, gain: g })
@@ -606,7 +620,7 @@ export function applyAction(state: GameState, a: GameAction): GameState {
       break
     case 'pick': {
       const pl = s.players[s.setupOrder[s.slot]]
-      s.settlements[a.city] = { owner: pl.id, level: 1, factory: false, institute: false }
+      s.settlements[a.city] = { owner: pl.id, level: 1 }
       pl.start = a.city
       pl.stats.settlements++
       s.log.push({ kind: 'pick', p: pl.id, city: a.city })
@@ -662,6 +676,7 @@ export function applyAction(state: GameState, a: GameAction): GameState {
       } else {
         delete s.settlements[a.city]
         owner.stats.lost++
+        updatePoints(s)
       }
       s.log.push({ kind: 'sabotage', p: me!.id, target: owner.id, city: a.city, repaired, cost })
       s.phase = 'actions'
@@ -677,36 +692,26 @@ export function applyAction(state: GameState, a: GameAction): GameState {
     }
     case 'settle':
       pay(me!, BALANCE.cost.settle)
-      s.settlements[a.city] = { owner: me!.id, level: 1, factory: false, institute: false } satisfies Settlement
+      s.settlements[a.city] = { owner: me!.id, level: 1 } satisfies Settlement
       me!.stats.settlements++
+      updatePoints(s)
       s.log.push({ kind: 'settle', p: me!.id, city: a.city })
       break
     case 'upgrade': {
       const x = s.settlements[a.city]
       pay(me!, upgradeCost(x.level))
-      x.level = (x.level + 1) as 2 | 3
+      x.level = 2
       me!.stats.upgrades++
+      updatePoints(s)
       s.log.push({ kind: 'upgrade', p: me!.id, city: a.city, level: x.level })
       break
     }
-    case 'factory':
-      pay(me!, BALANCE.cost.factory)
-      s.settlements[a.city].factory = true
-      me!.stats.factories++
-      s.log.push({ kind: 'factory', p: me!.id, city: a.city })
-      break
-    case 'institute':
-      pay(me!, BALANCE.cost.institute)
-      s.settlements[a.city].institute = true
-      me!.stats.institutes++
-      s.log.push({ kind: 'institute', p: me!.id, city: a.city })
-      break
     case 'invest': {
       const l = landmarkById(a.landmark)!
       pay(me!, landmarkCost(l))
       s.landmarks[l.id] = me!.id
-      me!.points += landmarkPoints(l)
       me!.landmarks.push(l.id)
+      updatePoints(s)
       s.log.push({ kind: 'invest', p: me!.id, landmark: l.id, points: landmarkPoints(l) })
       break
     }
@@ -729,15 +734,17 @@ export function applyAction(state: GameState, a: GameAction): GameState {
         gain(to, o.give)
         pay(to, o.get)
         gain(from, o.get)
+        const fee = tradeFee(o.get)
+        from.stock.D -= fee
         from.stats.trades++
         to.stats.trades++
-        s.log.push({ kind: 'trade', from: o.from, to: o.to, give: o.give, get: o.get })
+        s.log.push({ kind: 'trade', from: o.from, to: o.to, give: o.give, get: o.get, fee })
       } else s.log.push({ kind: 'decline', by: p! })
       s.offer = null
       break
     }
     case 'market': {
-      const rate = BALANCE.market.rate
+      const rate = marketRate(s, me!.id, a.give)!
       me!.stock[a.give] -= rate
       me!.stock[a.get] += 1
       s.log.push({ kind: 'market', p: me!.id, give: a.give, get: a.get, amount: rate })
@@ -790,8 +797,6 @@ export function getLegalActions(s: GameState): GameAction[] {
       capitals.forEach((c) => {
         add({ type: 'settle', city: c.id })
         add({ type: 'upgrade', city: c.id })
-        add({ type: 'factory', city: c.id })
-        add({ type: 'institute', city: c.id })
       })
       landmarks.forEach((l) => add({ type: 'invest', landmark: l.id }))
       for (const g of RES) for (const t of ['K', 'I', 'W'] as Res[]) add({ type: 'market', give: g, get: t })
@@ -803,14 +808,14 @@ export function getLegalActions(s: GameState): GameAction[] {
 // ------------------------------------------------------------------ Speichern und Laden
 export interface SaveFile {
   format: 'EUROLITY'
-  rules: 2
+  rules: 3
   config: GameConfig
   seed: number
   actions: GameAction[]
   state: GameState
 }
 export function serializeGame(state: GameState, actions: GameAction[]) {
-  const save: SaveFile = { format: 'EUROLITY', rules: 2, config: state.config, seed: state.seed, actions, state }
+  const save: SaveFile = { format: 'EUROLITY', rules: 3, config: state.config, seed: state.seed, actions, state }
   return JSON.stringify(save)
 }
 /** Lädt einen Spielstand und prüft ihn durch Wiederholung aller Aktionen. */
@@ -823,18 +828,21 @@ export function deserializeGame(json: string): { state: GameState; actions: Game
   }
   if (data.format === 'EUROPA') throw new LegacySaveError()
   if (data.format === 'EUROLITY' && (data.rules as number) === 1) throw new LegacySaveError('rules1')
-  if (data.format !== 'EUROLITY' || data.rules !== 2) throw new Error('Diese Regelversion kennt EUROLITY nicht.')
+  if (data.format === 'EUROLITY' && (data.rules as number) === 2) throw new LegacySaveError('rules2')
+  if (data.format !== 'EUROLITY' || data.rules !== 3) throw new Error('Diese Regelversion kennt EUROLITY nicht.')
   let s = createGame(data.config, data.seed)
   for (const a of data.actions) s = applyAction(s, a)
   if (JSON.stringify(s) !== JSON.stringify(data.state)) throw new Error('Der Spielstand wurde verändert und kann nicht geladen werden.')
   return { state: s, actions: data.actions }
 }
 export class LegacySaveError extends Error {
-  constructor(readonly kind: 'europa' | 'rules1' = 'europa') {
+  constructor(readonly kind: 'europa' | 'rules1' | 'rules2' = 'europa') {
     super(
       kind === 'europa'
         ? 'Dies ist ein Spielstand des früheren Spiels EUROPA. Er kann exportiert, aber nicht in EUROLITY gespielt werden.'
-        : 'Dieser Spielstand stammt aus EUROLITY 1.0 mit gemeinsamen Straßen und Zeitlimit. Er kann exportiert, aber nach den neuen Regeln nicht fortgesetzt werden.'
+        : kind === 'rules1'
+          ? 'Dieser Spielstand stammt aus EUROLITY 1.0 mit gemeinsamen Straßen und Zeitlimit. Er kann exportiert, aber nach den neuen Regeln nicht fortgesetzt werden.'
+          : 'Dieser Spielstand stammt aus EUROLITY 2.0 mit Industrieanlagen, Instituten und Metropolen. Er kann exportiert, aber nach den neuen Regeln nicht fortgesetzt werden.'
     )
   }
 }

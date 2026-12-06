@@ -3,6 +3,7 @@ import { useState, type ReactNode } from 'react'
 import { BALANCE, RES, resName, sectorName, sectorText, type Stock } from '../core/balance'
 import { capitals, links } from '../core/map'
 import { landmarks } from '../data/landmarks'
+import { profileOf } from '../data/cityProfiles'
 import { CompassDial, CompassLegend } from '../game/Compass'
 import { ResAmount, ResIcon, LogoMark } from './brand'
 import { Screen } from './screens'
@@ -27,8 +28,9 @@ export const chapters: { title: string; body: ReactNode }[] = [
           <li>Wähle eine Starthauptstadt. Dort steht deine erste Siedlung.</li>
           <li>Jeder Zug: Einnahmen → Geschichtsfrage für alle → Europakompass → freie Aktionen → Zug beenden.</li>
           <li>Baue Straßen zu freien Hauptstädten und gründe dort Siedlungen.</li>
-          <li>Entwickle Städte, baue Industrieanlagen und Institute.</li>
-          <li>Investiere in Sehenswürdigkeiten deiner Städte. Nur sie bringen Europapunkte.</li>
+          <li>Jede neue Siedlung bringt 1 Europapunkt, der Ausbau zur Stadt einen weiteren.</li>
+          <li>Investiere in Sehenswürdigkeiten deiner Städte – sie bringen die meisten Europapunkte.</li>
+          <li>Beantworte Fragen richtig: Nur so bekommst du Diplomatie für Handel und Bank.</li>
           <li>Nach {B.rounds} Runden gewinnt, wer die meisten Europapunkte hat.</li>
         </ol>
       </>
@@ -38,8 +40,8 @@ export const chapters: { title: string; body: ReactNode }[] = [
     title: 'Ziel des Spiels',
     body: (
       <p>
-        Ihr gestaltet Europa über {B.rounds} Epochen. Sieger ist, wer am Ende die meisten <b>Europapunkte</b> besitzt. Europapunkte gibt es ausschließlich für Sehenswürdigkeiten in eigenen
-        Hauptstädten. Bei Gleichstand gewinnt, wer mehr Sehenswürdigkeiten gefördert hat; ist auch das gleich, teilen sich die Delegationen den Sieg.
+        Ihr gestaltet Europa über {B.rounds} Epochen. Sieger ist, wer am Ende die meisten <b>Europapunkte</b> besitzt. Europapunkte gibt es für Siedlungen (1 je neue Siedlung, 2 je
+        Stadt; die Startstadt zählt einen Punkt weniger) und für Sehenswürdigkeiten in eigenen Hauptstädten. Bei Gleichstand gewinnt, wer mehr Sehenswürdigkeiten gefördert hat; ist auch das gleich, teilen sich die Delegationen den Sieg.
       </p>
     ),
   },
@@ -49,7 +51,7 @@ export const chapters: { title: string; body: ReactNode }[] = [
       <ul>
         <li>Hexagonale Europakarte mit {capitals.length} spielbaren Hauptstädten und {links.length} Verbindungen</li>
         <li>Vier Ressourcen: {RES.map((r) => resName[r]).join(', ')}</li>
-        <li>Europakompass mit acht Feldern</li>
+        <li>Europakompass mit {B.compass.sectors.length} Feldern</li>
         <li>{landmarks.length} Sehenswürdigkeiten in drei Größen</li>
         <li>Fünf Epochen mit Archivtexten und Geschichtsfragen</li>
       </ul>
@@ -113,23 +115,28 @@ export const chapters: { title: string; body: ReactNode }[] = [
     body: (
       <ul className="res-list">
         <li>
-          <ResIcon r="K" /> <b>Kapital</b> – für fast alles; jede Siedlung liefert so viel Kapital wie ihre Stufe.
+          <ResIcon r="K" /> <b>Kapital</b> – für fast alles. Jede Siedlung liefert {B.production.base}, Kapital-Städte mehr.
         </li>
         <li>
-          <ResIcon r="I" /> <b>Industrie</b> – für Straßen und Gebäude; +{B.production.industryBase} je Siedlung, +1 Gebirgsbonus, +1 Industrieanlage.
+          <ResIcon r="I" /> <b>Industrie</b> – für Straßen und Ausbau. Jede Siedlung liefert {B.production.base}, Industrie-Städte mehr.
         </li>
         <li>
-          <ResIcon r="W" /> <b>Wissen</b> – ab Stufe {B.production.knowledgeFromLevel} +1 je Stadt, +1 Institut.
+          <ResIcon r="W" /> <b>Wissen</b> – für Siedlungen, Ausbau und Sehenswürdigkeiten. Jede Siedlung liefert {B.production.base}, Wissens-Städte mehr.
         </li>
         <li>
-          <ResIcon r="D" /> <b>Diplomatie</b> – nur durch richtige Antworten, Kompass und Handel. Nötig für Sehenswürdigkeiten.
+          <ResIcon r="D" /> <b>Diplomatie</b> – nur für richtige Antworten. Sie bezahlt die Gebühr beim Handel und tauscht in der Bank {B.market.diplomacyRate}:1. Sie kann weder geraubt noch gehandelt werden.
         </li>
       </ul>
     ),
   },
   {
     title: 'Einnahmen',
-    body: <p>Zu Beginn deines Zuges zahlt jede deiner Siedlungen ihre Einnahmen. Neue Gebäude liefern erst in deinem nächsten Zug. Eine Siedlung der Stufe 2 bringt also 2 Kapital, 1 Industrie und 1 Wissen.</p>,
+    body: (
+      <p>
+        Zu Beginn deines Zuges zahlt jede deiner Siedlungen ihre Einnahmen: je {B.production.base} Kapital, Industrie und Wissen, dazu den Bonus ihrer Spezialisierung (+1 oder +2). Eine Stadt
+        (Stufe 2) bringt in ihrer Spezialisierung +{B.production.levelBonus} mehr. Neue Siedlungen liefern erst in deinem nächsten Zug. Siedlungen bringen nie Diplomatie.
+      </p>
+    ),
   },
   {
     title: 'Geschichtsfragen',
@@ -163,8 +170,9 @@ export const chapters: { title: string; body: ReactNode }[] = [
     title: 'Ressourcenraub und Sabotage',
     body: (
       <p>
-        Beim Raub nimmst du einer Delegation bis zu {B.compass.robMax} vorhandene Ressourcen deiner Wahl. Bei Sabotage wählst du eine gegnerische Siedlung: Ihr Besitzer zahlt sofort 3 Ressourcen
-        zur Reparatur (bevorzugt {cost(B.compass.repair)}, sonst andere). Kann er das nicht, verliert er die Siedlung samt Gebäuden; Straßen und geförderte Sehenswürdigkeiten bleiben. Die letzte
+        Beim Raub nimmst du einer Delegation bis zu {B.compass.robMax} Kapital, Industrie oder Wissen deiner Wahl (keine Diplomatie). Bei Sabotage wählst du eine gegnerische Siedlung: Ihr
+        Besitzer zahlt sofort {B.compass.repair.K + B.compass.repair.I} Ressourcen zur Reparatur (bevorzugt {cost(B.compass.repair)}, sonst Kapital, Industrie oder Wissen). Kann er das nicht, verliert er die Siedlung und ihre
+        Europapunkte; Straßen und geförderte Sehenswürdigkeiten bleiben. Die letzte
         Siedlung einer Delegation ist geschützt. Gibt es kein gültiges Ziel, entfällt der Effekt.
       </p>
     ),
@@ -190,18 +198,32 @@ export const chapters: { title: string; body: ReactNode }[] = [
     title: 'Siedlungen und Ausbau',
     body: (
       <p>
-        In einer freien Hauptstadt, die du über deine eigenen Straßen von einer deiner Siedlungen aus erreichst, darfst du eine Siedlung gründen: {cost(B.cost.settle)}. Jede Hauptstadt gehört genau einer Delegation. Ausbau zur Stadt (Stufe 2):{' '}
-        {cost(B.cost.level2)}, zur Metropole (Stufe 3): {cost(B.cost.level3)}.
+        In einer freien Hauptstadt, die du über deine eigenen Straßen von einer deiner Siedlungen aus erreichst, darfst du eine Siedlung gründen: {cost(B.cost.settle)}. Jede Hauptstadt gehört
+        genau einer Delegation. Eine neue Siedlung bringt sofort <b>1 Europapunkt</b>. Jede Siedlung lässt sich einmal zur <b>Stadt</b> ausbauen: {cost(B.cost.upgrade)} – das bringt
+        +1 Europapunkt und +1 in der Spezialisierung je Runde. Deine Startsiedlung bringt keinen Punkt; als Stadt bringt sie 1.
       </p>
     ),
   },
   {
-    title: 'Industrieanlage und Institut',
+    title: 'Spezialisierungen der Hauptstädte',
     body: (
-      <p>
-        Industrieanlage: {cost(B.cost.factory)} – +1 Industrie je Runde. Institut: {cost(B.cost.institute)} – +1 Wissen je Runde, nur in Städten ab Stufe {B.instituteMinLevel}. Je Siedlung höchstens eine
-        Anlage jeder Art.
-      </p>
+      <>
+        <p>
+          Jede Hauptstadt hat eine Spezialisierung nach ihrem wirtschaftlichen oder kulturellen Profil. Sie bringt zusätzlich zu 1 Kapital, 1 Industrie und 1 Wissen einen Bonus von +1
+          oder +2. Die Zuordnung ist eine spielerische Vereinfachung, keine Statistik.
+        </p>
+        <ul className="spec-list">
+          {(['K', 'I', 'W'] as const).map((r) => (
+            <li key={r}>
+              <ResIcon r={r} /> <b>{resName[r]}:</b>{' '}
+              {capitals
+                .filter((c) => profileOf(c.id).spec === r)
+                .map((c) => `${c.name} +${profileOf(c.id).bonus}`)
+                .join(', ')}
+            </li>
+          ))}
+        </ul>
+      </>
     ),
   },
   {
@@ -244,11 +266,14 @@ export const chapters: { title: string; body: ReactNode }[] = [
     ),
   },
   {
-    title: 'Handel und Markt',
+    title: 'Handel und Bank',
     body: (
       <p>
-        In deiner Aktionsphase kannst du anderen Delegationen Angebote machen („Du gibst“ / „Du bekommst“). Sie nehmen an, lehnen ab oder machen einen Gegenvorschlag, auf den du antwortest. Am Markt
-        tauschst du jederzeit {B.market.rate} gleiche Ressourcen gegen 1 Kapital, Industrie oder Wissen.
+        In deiner Aktionsphase kannst du anderen Delegationen Angebote machen („Du gibst“ / „Du bekommst“). Sie nehmen an, lehnen ab oder machen einen Gegenvorschlag, auf den du antwortest.
+        Gehandelt werden Kapital, Industrie und Wissen. <b>Wer das Angebot macht, zahlt {B.tradeFee} Diplomatie je Ressource, die er bekommt</b> – für eine Ressource 1, für zwei 2.
+        <br />
+        In der <b>Bank</b> tauschst du jederzeit {B.market.diplomacyRate} Diplomatie gegen 1 Kapital, Industrie oder Wissen. Ab {B.market.minSettlements} eigenen Siedlungen (Stufe
+        egal) tauscht sie auch Kapital, Industrie und Wissen {B.market.rate}:1.
       </p>
     ),
   },
@@ -266,7 +291,7 @@ export const chapters: { title: string; body: ReactNode }[] = [
     title: 'Spielende und Wertung',
     body: (
       <p>
-        Nach Runde {B.rounds} endet die Partie. Es zählen nur Europapunkte aus Sehenswürdigkeiten. Restliche Ressourcen zählen nicht – nutze sie rechtzeitig.
+        Nach Runde {B.rounds} endet die Partie. Es zählen Europapunkte aus Siedlungen, Städten und Sehenswürdigkeiten. Restliche Ressourcen zählen nicht – nutze sie rechtzeitig.
       </p>
     ),
   },
@@ -275,9 +300,9 @@ export const chapters: { title: string; body: ReactNode }[] = [
     body: (
       <ul>
         <li>Frühe Siedlungen vervielfachen die Einnahmen.</li>
-        <li>Diplomatie ist knapp: Jede richtige Antwort zählt.</li>
-        <li>Halte nach Möglichkeit 3 Ressourcen für eine Reparatur bereit.</li>
-        <li>Der Markt hilft, wenn eine einzelne Ressource fehlt.</li>
+        <li>Diplomatie ist knapp: Jede richtige Antwort zählt – ohne sie kannst du nicht handeln.</li>
+        <li>Halte nach Möglichkeit 2 Ressourcen für eine Reparatur bereit.</li>
+        <li>Spare 4 Diplomatie, wenn dir eine einzelne Ressource fehlt: Die Bank tauscht sie immer.</li>
       </ul>
     ),
   },

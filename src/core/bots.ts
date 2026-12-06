@@ -6,6 +6,7 @@
 import { BALANCE, RES, stock, type Res, type Stock } from './balance'
 import { capitalById, capitals, links, linksOf, otherEnd } from './map'
 import { landmarks, landmarksIn } from '../data/landmarks'
+import { profileOf } from '../data/cityProfiles'
 import type { GameAction, GameState, Personality } from './model'
 import {
   actorOf,
@@ -15,6 +16,7 @@ import {
   landmarkMinLevel,
   landmarkPoints,
   landmarkUnlocked,
+  marketRate,
   missing,
   network,
   roadCost,
@@ -23,6 +25,7 @@ import {
   sabotageTargets,
   settlementsOf,
   total,
+  tradeFee,
   upgradeCost,
   validateAction,
 } from './rules'
@@ -43,8 +46,9 @@ const styles: Record<Personality, Style> = {
   Helena: { build: 1, invest: 1.1, knowledge: 1, trade: 1.1, aggression: 1.1 },
 }
 /** Wie viele Ressourcen entsprechen einem Europapunkt? */
-const KAPPA = 3.4
-const resWeight: Stock = { K: 1, I: 1, W: 1.15, D: 1.35 }
+const KAPPA = 4.2
+/** Diplomatie ist knapp (nur richtige Antworten) und bezahlt Handel und Bank. */
+const resWeight: Stock = { K: 1, I: 1, W: 1.1, D: 1.6 }
 const units = (x: Stock) => RES.reduce((a, r) => a + x[r] * resWeight[r], 0)
 
 function hash(...n: number[]) {
@@ -64,9 +68,9 @@ function landmarkPotential(s: GameState, city: string, p: number) {
 }
 function settleValue(s: GameState, city: string, p: number) {
   const r = turnsAfter(s)
-  const c = capitalById.get(city)!
-  const perTurn = 2 + (c.mountainBonus ? 1 : 0)
-  return (perTurn * r) / KAPPA + (r >= 1 ? landmarkPotential(s, city, p) : 0)
+  const perTurn = 3 + profileOf(city).bonus
+  // 1 Europapunkt sofort, dazu die Einnahmen der restlichen Züge
+  return 1 + (perTurn * r) / KAPPA + (r >= 1 ? landmarkPotential(s, city, p) : 0)
 }
 
 interface Option {
@@ -92,23 +96,22 @@ function options(s: GameState, p: number): Option[] {
     for (const city of own) {
       const x = s.settlements[city]
       const pending = landmarksIn(city).filter((l) => s.landmarks[l.id] === undefined)
-      if (x.level < 3) {
-        const unlock = pending.filter((l) => landmarkMinLevel(l) === x.level + 1).reduce((a, l) => a + landmarkPoints(l), 0)
-        const yieldPerTurn = x.level === 1 ? 1 + 1.15 * st.knowledge : 1
+      if (x.level < 2) {
+        const unlock = pending.filter((l) => landmarkMinLevel(l) === 2).reduce((a, l) => a + landmarkPoints(l), 0)
+        const spec = profileOf(city).spec
         out.push({
           action: { type: 'upgrade', city },
-          value: ((yieldPerTurn * r) / KAPPA) * st.build + unlock * (r >= 1 ? 0.45 : 0.2),
-          cost: upgradeCost(x.level),
+          // +1 Europapunkt sofort, +1 in der Spezialisierung je weiterem Zug
+          value: (1 + (resWeight[spec] * r) / KAPPA) * (spec === 'W' ? st.knowledge : st.build) + unlock * (r >= 1 ? 0.35 : 0.15),
+          cost: upgradeCost(),
         })
       }
-      if (!x.factory) out.push({ action: { type: 'factory', city }, value: ((1 * r) / KAPPA) * st.build, cost: BALANCE.cost.factory })
-      if (!x.institute && x.level >= BALANCE.instituteMinLevel)
-        out.push({ action: { type: 'institute', city }, value: ((1.15 * r) / KAPPA) * st.knowledge, cost: BALANCE.cost.institute })
     }
     // Neue Siedlungen: nur freie Hauptstädte im eigenen erreichbaren Netz
     const net = network(s, p)
     for (const c of capitals) {
       if (s.settlements[c.id] || !net.has(c.id)) continue
+      void capitalById
       out.push({ action: { type: 'settle', city: c.id }, value: settleValue(s, c.id, p) * st.build, cost: BALANCE.cost.settle })
     }
     // Straßen: nur freie Verbindungen, die an das eigene Netz anschließen (Straßen gehören genau einer Delegation)
@@ -149,7 +152,7 @@ function needWeights(s: GameState, p: number): Stock {
     const gap = missing(me.stock, o.cost)
     for (const r of RES) if (gap[r] > 0) w[r] += 0.6
   }
-  for (const r of RES) if (me.stock[r] >= 6) w[r] *= 0.7
+  for (const r of RES) if (r !== 'D' && me.stock[r] >= 6) w[r] *= 0.7
   return w
 }
 const worth = (x: Stock, w: Stock) => RES.reduce((a, r) => a + x[r] * w[r], 0)
@@ -173,7 +176,7 @@ function pickStart(s: GameState, p: number): GameAction {
         score:
           freeNeighbours * 0.45 * st.build +
           secondRing * 0.08 +
-          (c.mountainBonus ? 1.1 : 0) +
+          profileOf(c.id).bonus * 0.55 +
           lm * 0.18 * st.invest +
           hash(s.seed, p, c.lon * 100) * (level(s) === 'einfach' ? 2.5 : 1.2),
       }
@@ -198,13 +201,16 @@ function reply(s: GameState, p: number): GameAction {
   const partner = s.players[iAmTarget ? o.from : o.to]
   const me = s.players[p]
   const leaderPenalty = partner.points >= me.points + 6 ? 1.3 : 1
+  // Wer das Angebot gemacht hat, zahlt zusätzlich die Diplomatie-Gebühr
+  const fee = iAmTarget ? 0 : tradeFee(o.get)
+  if (!iAmTarget && me.stock.D < fee) return { type: 'reply', accept: false }
   const gain = worth(gets, w),
-    loss = worth(gives, w) * leaderPenalty
+    loss = worth(gives, w) * leaderPenalty + fee * w.D
   if (gain >= loss) return { type: 'reply', accept: true }
   if (iAmTarget && !o.counter && gain >= loss * 0.6) {
     // einfacher Gegenvorschlag: eine Einheit weniger abgeben
     const less = { ...o.get }
-    const r = RES.filter((x) => less[x] > 0).sort((a, b) => w[b] - w[a])[0]
+    const r = RES.filter((x) => x !== 'D' && less[x] > 0).sort((a, b) => w[b] - w[a])[0]
     if (r && total(less) > 1) {
       less[r]--
       return { type: 'counter', give: o.give, get: less }
@@ -226,7 +232,7 @@ function effect(s: GameState, p: number): GameAction {
       const them = s.players[t].stock
       const take = stock()
       for (let k = 0; k < BALANCE.compass.robMax; k++) {
-        const r = RES.filter((x) => them[x] - take[x] > 0).sort((a, b) => w[b] - w[a])[0]
+        const r = RES.filter((x) => x !== 'D' && them[x] - take[x] > 0).sort((a, b) => w[b] - w[a])[0]
         if (!r) break
         take[r]++
       }
@@ -255,43 +261,43 @@ function effect(s: GameState, p: number): GameAction {
   return { type: 'skip' }
 }
 
-/** Versucht, eine Lücke für das wichtigste Ziel durch Handel oder Markt zu schließen. */
+/**
+ * Versucht, eine Lücke für das wichtigste Ziel durch Handel oder die Bank zu schließen.
+ * Handel kostet die anbietende Seite 1 Diplomatie je erhaltener Ressource; die Bank tauscht
+ * Diplomatie 4:1 und – ab 5 Siedlungen – Kapital, Industrie und Wissen 3:1.
+ */
 function trade(s: GameState, p: number, target: { cost: Stock }, reserved: Stock): GameAction | null {
   const me = s.players[p]
   const gap = missing(me.stock, target.cost)
   const need = total(gap)
-  if (need < 1 || need > 3) return null
+  if (need < 1 || need > 3 || gap.D > 0) return null
   const entries = turnEntries(s)
   const offers = entries.filter((e) => e.kind === 'offer' && e.from === p && !e.counter).length
   const st = styles[me.personality]
   const maxOffers = level(s) === 'einfach' ? 1 : st.trade > 1 ? 3 : 2
   const surplus = stock()
-  for (const r of RES) surplus[r] = Math.max(0, me.stock[r] - target.cost[r] - reserved[r])
-  if (offers < maxOffers && total(surplus) >= need) {
-    const r = RES.find((x) => gap[x] > 0)!
+  for (const r of RES) surplus[r] = r === 'D' ? 0 : Math.max(0, me.stock[r] - target.cost[r] - reserved[r])
+  const r = (RES.filter((x) => gap[x] > 0) as Res[])[0]
+  if (offers < maxOffers && total(surplus) >= 1 && me.stock.D >= tradeFee(stock({ [r]: 1 }))) {
     const get = stock({ [r]: 1 })
     const give = stock()
-    let left = 1
-    for (const x of RES.filter((y) => surplus[y] > 0).sort((a, b) => surplus[b] - surplus[a])) {
-      while (left > 0 && surplus[x] - give[x] > 0) {
-        give[x]++
-        left--
-      }
-    }
+    const g = RES.filter((y) => surplus[y] > 0).sort((a, b) => surplus[b] - surplus[a])[0]
+    give[g] = 1
     const asked = new Set(entries.filter((e) => e.kind === 'offer' && e.from === p).map((e) => (e.kind === 'offer' ? e.to : -1)))
     const partners = s.players
       .filter((x) => x.id !== p && x.stock[r] >= 1 && !asked.has(x.id))
       .sort((a, b) => Number(!a.bot) - Number(!b.bot) || b.stock[r] - a.stock[r])
     const partner = partners.find((x) => x.bot) ?? (level(s) !== 'einfach' && offers === 0 ? partners[0] : undefined)
-    if (partner && total(give) === 1) return { type: 'offer', to: partner.id, give, get }
+    if (partner) return { type: 'offer', to: partner.id, give, get }
   }
-  // Markt 4:1, wenn genau eine Einheit fehlt
+  // Bank: Diplomatie 4:1, solange die Diplomatie für die ganze Lücke reicht
+  if (me.stock.D >= need * BALANCE.market.diplomacyRate) return { type: 'market', give: 'D', get: r }
   if (need === 1) {
-    const r = RES.find((x) => gap[x] > 0)!
-    if (r !== 'D') {
-      const g = RES.filter((x) => x !== r && surplus[x] >= BALANCE.market.rate).sort((a, b) => surplus[b] - surplus[a])[0]
-      if (g) return { type: 'market', give: g, get: r }
-    }
+    // sonst (ab 5 Siedlungen) 3:1
+    const g = (['K', 'I', 'W'] as Res[])
+      .filter((x) => x !== r && marketRate(s, p, x) !== null && surplus[x] >= marketRate(s, p, x)!)
+      .sort((a, b) => surplus[b] - surplus[a])[0]
+    if (g) return { type: 'market', give: g, get: r }
   }
   return null
 }
@@ -326,16 +332,24 @@ function actions(s: GameState, p: number): GameAction {
     const t = trade(s, p, o, reserved)
     if (t && !validateAction(s, t)) return t
   }
-  // Letzter Zug: Restvorräte über den Markt in eine Sehenswürdigkeit verwandeln
+  // Letzter Zug: Restvorräte über die Bank in eine Sehenswürdigkeit oder einen Ausbau verwandeln
   if (turnsAfter(s) === 0) {
+    for (const o of ranked.filter((x) => x.action.type === 'invest' || x.action.type === 'upgrade' || x.action.type === 'settle')) {
+      const gap = missing(me.stock, o.cost)
+      if (total(gap) >= 1 && gap.D === 0 && me.stock.D >= total(gap) * BALANCE.market.diplomacyRate) {
+        const r = RES.find((x) => gap[x] > 0)!
+        return { type: 'market', give: 'D', get: r }
+      }
+    }
     for (const o of ranked.filter((x) => x.action.type === 'invest')) {
       const gap = missing(me.stock, o.cost)
       const spare = stock()
       for (const r of RES) spare[r] = Math.max(0, me.stock[r] - o.cost[r])
       const need = RES.filter((r) => gap[r] > 0)
-      const marketable = RES.reduce((a, r) => a + Math.floor(spare[r] / BALANCE.market.rate), 0)
+      const rateOf = (r: Res) => marketRate(s, p, r)
+      const marketable = RES.reduce((a, r) => a + (rateOf(r) ? Math.floor(spare[r] / rateOf(r)!) : 0), 0)
       if (need.includes('D') || total(gap) > marketable) continue
-      const give = RES.filter((r) => spare[r] >= BALANCE.market.rate).sort((a, b) => spare[b] - spare[a])[0]
+      const give = RES.filter((r) => rateOf(r) !== null && spare[r] >= rateOf(r)!).sort((a, b) => spare[b] - spare[a])[0]
       const m: GameAction = { type: 'market', give, get: need[0] }
       if (give && !validateAction(s, m)) return m
     }

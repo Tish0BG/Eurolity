@@ -12,7 +12,10 @@ import {
   getLegalActions,
   incomeOf,
   LegacySaveError,
+  marketRate,
   network,
+  pointsOf,
+  settlementPoints,
   buildableRoads,
   repairPayment,
   sabotageTargets,
@@ -21,6 +24,7 @@ import {
 } from '../src/core/rules'
 import { epochs, validateContent } from '../src/content'
 import { landmarks, landmarksIn } from '../src/data/landmarks'
+import { cityProfiles, profileOf } from '../src/data/cityProfiles'
 
 const config = (n = 4, humans = 1) => ({
   difficulty: 'normal' as const,
@@ -183,18 +187,12 @@ describe('Spielzug', () => {
     s.players[p].stock = stock({ K: 40, I: 40, W: 40, D: 40 })
     const city = s.players[p].start!
     let count = 0
-    for (const a of [
-      { type: 'factory', city },
-      { type: 'upgrade', city },
-      { type: 'institute', city },
-      { type: 'upgrade', city },
-    ] as GameAction[]) {
-      s = applyAction(s, a)
-      count++
-    }
-    for (const l of linksOf(city).slice(0, 2)) s = applyAction(s, { type: 'road', link: l.id }), count++
-    expect(count).toBe(6)
-    expect(s.settlements[city]).toMatchObject({ level: 3, factory: true, institute: true })
+    s = applyAction(s, { type: 'upgrade', city })
+    count++
+    for (const l of linksOf(city).slice(0, 3)) s = applyAction(s, { type: 'road', link: l.id }), count++
+    expect(count).toBe(4)
+    expect(s.settlements[city]).toEqual({ owner: p, level: 2 })
+    expect(validateAction(s, { type: 'upgrade', city })).toMatch(/bereits zur Stadt/)
   })
 })
 
@@ -209,7 +207,7 @@ describe('Bauen, Produktion und Investitionen', () => {
     const p = s.active
     const start = s.players[p].start!
     const far = links.find((l) => l.a !== start && l.b !== start && !linksOf(start).some((x) => x.id === l.id))!
-    s.players[p].stock = stock({ K: 20, I: 20 })
+    s.players[p].stock = stock({ K: 20, I: 20, W: 5 })
     expect(validateAction(s, { type: 'road', link: far.id })).toMatch(/an dein Netz/)
     const road = linksOf(start).find((l) => !s.settlements[otherEnd(l, start)])!
     const target = otherEnd(road, start)
@@ -259,7 +257,7 @@ describe('Bauen, Produktion und Investitionen', () => {
     const l1 = linkTo(s, start)
     const mid = otherEnd(l1, start)
     s.roads[l1.id] = p
-    s.settlements[mid] = { owner: q, level: 1, factory: false, institute: false }
+    s.settlements[mid] = { owner: q, level: 1 }
     const beyond = linksOf(mid).find((l) => l.id !== l1.id && !s.settlements[otherEnd(l, mid)] && s.roads[l.id] === undefined)!
     const far = otherEnd(beyond, mid)
     // Straße hinter der fremden Stadt lässt sich nicht anschließen …
@@ -280,7 +278,7 @@ describe('Bauen, Produktion und Investitionen', () => {
     const l1 = linkTo(s, start)
     const a = otherEnd(l1, start)
     s.roads[l1.id] = p
-    s.settlements[a] = { owner: p, level: 1, factory: false, institute: false }
+    s.settlements[a] = { owner: p, level: 1 }
     const l2 = linksOf(a).find((l) => l.id !== l1.id && !s.settlements[otherEnd(l, a)] && s.roads[l.id] === undefined)!
     const b = otherEnd(l2, a)
     s.roads[l2.id] = p
@@ -299,20 +297,58 @@ describe('Bauen, Produktion und Investitionen', () => {
     const after = applyAction(s, { type: 'road', link: l.id })
     expect(after.roads[l.id]).toBe(p)
   })
-  it('Einkommen: Kapital je Stufe, Industrie +1 Gebirge/Fabrik, Wissen ab Stufe 2 und Institut', () => {
+  it('Einkommen: je 1 Kapital, Industrie und Wissen plus Spezialisierung; Stadt +1; nie Diplomatie', () => {
     const s = ready()
     const p = s.active
     const city = s.players[p].start!
-    const mountain = capitals.find((c) => c.id === city)!.mountainBonus ? 1 : 0
-    expect(incomeOf(s, p)).toEqual(stock({ K: 1, I: 1 + mountain, W: 0 }))
-    s.settlements[city] = { owner: p, level: 3, factory: true, institute: true }
-    expect(incomeOf(s, p)).toEqual(stock({ K: 3, I: 2 + mountain, W: 2 }))
+    const prof = profileOf(city)
+    const want = stock({ K: 1, I: 1, W: 1 })
+    want[prof.spec] += prof.bonus
+    expect(incomeOf(s, p)).toEqual(want)
+    s.settlements[city] = { owner: p, level: 2 }
+    want[prof.spec] += 1
+    expect(incomeOf(s, p)).toEqual(want)
+    expect(incomeOf(s, p).D).toBe(0)
   })
-  it('neue Gebäude produzieren erst im nächsten eigenen Zug', () => {
+  it('alle 31 Hauptstädte haben eine Spezialisierung mit Bonus 1 oder 2 und ohne Diplomatie', () => {
+    for (const c of capitals) {
+      const prof = cityProfiles[c.id]
+      expect(prof, c.id).toBeTruthy()
+      expect(['K', 'I', 'W']).toContain(prof.spec)
+      expect([1, 2]).toContain(prof.bonus)
+      expect(prof.reason.length).toBeGreaterThan(5)
+    }
+  })
+  it('Europapunkte: Startstadt 0, als Stadt 1; neue Siedlung 1, als Stadt 2; Verlust nimmt die Punkte', () => {
+    let s = ready()
+    const p = s.active
+    const start = s.players[p].start!
+    s.players[p].stock = stock({ K: 40, I: 40, W: 40 })
+    expect(s.players[p].points).toBe(0)
+    s = applyAction(s, { type: 'upgrade', city: start })
+    expect(s.players[p].points).toBe(1)
+    const l = linksOf(start).find((x) => !s.settlements[otherEnd(x, start)] && s.roads[x.id] === undefined)!
+    const next = otherEnd(l, start)
+    s = applyAction(s, { type: 'road', link: l.id })
+    s = applyAction(s, { type: 'settle', city: next })
+    expect(s.players[p].points).toBe(2)
+    expect(settlementPoints(s, next)).toBe(1)
+    s = applyAction(s, { type: 'upgrade', city: next })
+    expect(s.players[p].points).toBe(3)
+    expect(pointsOf(s, p)).toBe(3)
+    // Sabotage ohne Reparatur: Die Stadt und ihre 2 Punkte sind weg
+    const q = s.players.find((x) => x.id !== p)!.id
+    s = { ...structuredClone(s), active: q, phase: 'effect', sector: 'sabotage' }
+    s.players[p].stock = stock({ D: 5 })
+    s = applyAction(s, { type: 'sabotage', city: next })
+    expect(s.settlements[next]).toBeUndefined()
+    expect(s.players[p].points).toBe(1)
+  })
+  it('neue Siedlungen produzieren erst im nächsten eigenen Zug', () => {
     let s = ready()
     const p = s.active
     s.players[p].stock = stock({ K: 20, I: 20, W: 20 })
-    s = applyAction(s, { type: 'factory', city: s.players[p].start! })
+    s = applyAction(s, { type: 'upgrade', city: s.players[p].start! })
     const after = s.players[p].stock.I
     s = applyAction(s, { type: 'end' })
     expect(s.players[p].stock.I).toBe(after)
@@ -335,36 +371,55 @@ describe('Bauen, Produktion und Investitionen', () => {
       expect(validateAction(s, { type: 'invest', landmark: small.id })).toMatch(/bereits errichtet/)
     }
     const late = landmarks.find((l) => l.year > epochs[0].period.to)!
-    s.settlements[late.city] = { owner: p, level: 3, factory: false, institute: false }
+    s.settlements[late.city] = { owner: p, level: 2 }
     expect(validateAction(s, { type: 'invest', landmark: late.id })).toMatch(/erst ab Epoche/)
   })
   it('fehlende Ressourcen werden konkret genannt', () => {
     const s = ready()
     const p = s.active
-    s.players[p].stock = stock({ K: 1, I: 0 })
-    expect(validateAction(s, { type: 'factory', city: s.players[p].start! })).toBe('Dir fehlen 1 Kapital und 1 Industrie.')
+    s.players[p].stock = stock({ K: 1, I: 1, W: 3 })
+    expect(validateAction(s, { type: 'upgrade', city: s.players[p].start! })).toBe('Dir fehlen 1 Kapital und 1 Industrie.')
   })
-  it('Markt 4:1 ohne Diplomatie als Ware', () => {
+  it('Bank: Diplomatie 4:1 immer, andere Ressourcen 3:1 erst ab 5 Siedlungen, nie Diplomatie kaufen', () => {
     let s = ready()
     const p = s.active
-    s.players[p].stock = stock({ K: 4 })
+    s.players[p].stock = stock({ K: 4, D: 4 })
     expect(validateAction(s, { type: 'market', give: 'K', get: 'D' })).toMatch(/Diplomatie/)
-    s = applyAction(s, { type: 'market', give: 'K', get: 'I' })
-    expect(s.players[p].stock).toEqual(stock({ I: 1 }))
+    expect(validateAction(s, { type: 'market', give: 'K', get: 'I' })).toMatch(/ab 5 eigenen Siedlungen/)
+    s = applyAction(s, { type: 'market', give: 'D', get: 'I' })
+    expect(s.players[p].stock).toEqual(stock({ K: 4, I: 1 }))
+    // 5 Siedlungen (Stufe egal): 3:1
+    for (const c of capitals.filter((c) => !s.settlements[c.id]).slice(0, 4)) s.settlements[c.id] = { owner: p, level: 1 }
+    expect(marketRate(s, p, 'K')).toBe(3)
+    s = applyAction(s, { type: 'market', give: 'K', get: 'W' })
+    expect(s.players[p].stock).toEqual(stock({ K: 1, I: 1, W: 1 }))
   })
-  it('Handel nur mit vorhandenen Ressourcen und Zustimmung', () => {
+  it('Handel: anbietende Seite zahlt 1 Diplomatie je erhaltener Ressource; Diplomatie ist keine Ware', () => {
     let s = ready()
     const p = s.active
     const q = s.players.find((x) => x.id !== p)!.id
-    s.players[p].stock = stock({ K: 2 })
-    s.players[q].stock = stock({ W: 1 })
+    s.players[p].stock = stock({ K: 2, D: 1 })
+    s.players[q].stock = stock({ W: 2 })
     expect(validateAction(s, { type: 'offer', to: q, give: stock({ K: 3 }), get: stock({ W: 1 }) })).toMatch(/besitzt/)
+    expect(validateAction(s, { type: 'offer', to: q, give: stock({ K: 2 }), get: stock({ W: 2 }) })).toMatch(/2 Diplomatie/)
+    expect(validateAction(s, { type: 'offer', to: q, give: stock({ D: 1 }), get: stock({ W: 1 }) })).toMatch(/keine Handelsware/)
     s = applyAction(s, { type: 'offer', to: q, give: stock({ K: 2 }), get: stock({ W: 1 }) })
     expect(actorOf(s)).toBe(q)
     expect(validateAction(s, { type: 'end' })).toBeTruthy()
+    // Gegenvorschlag mit 2 Wissen wäre für p zu teuer (nur 1 Diplomatie)
+    expect(validateAction(s, { type: 'counter', give: stock({ K: 2 }), get: stock({ W: 2 }) })).toMatch(/nicht genug Diplomatie/)
     s = applyAction(s, { type: 'reply', accept: true })
     expect(s.players[p].stock).toEqual(stock({ W: 1 }))
-    expect(s.players[q].stock).toEqual(stock({ K: 2 }))
+    expect(s.players[q].stock).toEqual(stock({ K: 2, W: 1 }))
+  })
+  it('Diplomatie gibt es nur für richtige Antworten', () => {
+    // Kompass ohne Diplomatiefeld, Raub und Reparatur ohne Diplomatie
+    expect(BALANCE.compass.sectors.some((x) => (x.id as string) === 'diplomatie')).toBe(false)
+    expect(repairPayment(stock({ K: 1, D: 9 }))).toBeNull()
+    const s = until(createGame(config(4, 0), 12), (x) => x.phase === 'end')
+    const correct = s.players.reduce((a, p) => a + p.stats.correct, 0)
+    const fees = s.log.reduce((a, e) => a + (e.kind === 'trade' ? e.fee : 0) + (e.kind === 'market' && e.give === 'D' ? e.amount : 0), 0)
+    expect(s.players.reduce((a, p) => a + p.stock.D, 0)).toBe(correct - fees)
   })
 })
 
@@ -380,7 +435,7 @@ describe('Europakompass', () => {
       const spin = s.log.filter((e) => e.kind === 'spin').at(-1)!
       if (spin.kind === 'spin') seen[spin.sector] = (seen[spin.sector] ?? 0) + 1
     }
-    expect(Object.keys(seen).length).toBe(8)
+    expect(Object.keys(seen).length).toBe(BALANCE.compass.sectors.length)
     expect(seen.aussetzen).toBeLessThan(seen.kapital)
   })
   it('Ressourcenraub: höchstens 3, nur vorhandene, nichts entsteht neu', () => {
@@ -396,26 +451,28 @@ describe('Europakompass', () => {
     expect(after.players[t].stock).toEqual(stock())
     s.players[t].stock = stock({ K: 9 })
     expect(validateAction(s, { type: 'rob', target: t, take: stock({ K: 4 }) })).toMatch(/höchstens 3/)
+    s.players[t].stock = stock({ K: 1, D: 3 })
+    expect(validateAction(s, { type: 'rob', target: t, take: stock({ D: 1 }) })).toMatch(/Diplomatie kann nicht geraubt/)
   })
   it('Sabotage: Reparatur bezahlt oder Siedlung geht verloren; Straßen und Sehenswürdigkeiten bleiben', () => {
     const base: GameState = { ...compass(), phase: 'effect', sector: 'sabotage', spun: true }
     const p = base.active
     const t = base.players.find((x) => x.id !== p)!.id
     const extra = capitals.find((c) => !base.settlements[c.id])!.id
-    base.settlements[extra] = { owner: t, level: 2, factory: true, institute: true }
+    base.settlements[extra] = { owner: t, level: 2 }
     base.roads[linksOf(extra)[0].id] = t
     base.landmarks['x'] = t
     // genug Ressourcen: Reparatur
     let s = structuredClone(base)
-    s.players[t].stock = stock({ K: 2, I: 1, W: 5 })
+    s.players[t].stock = stock({ K: 1, I: 1, W: 5 })
     s = applyAction(s, { type: 'sabotage', city: extra })
     expect(s.settlements[extra]).toBeTruthy()
     expect(s.players[t].stock).toEqual(stock({ W: 5 }))
-    // Ersatz aus anderen Vorräten
-    expect(repairPayment(stock({ K: 1, W: 4 }))).toEqual(stock({ K: 1, W: 2 }))
+    // Ersatz aus anderen Vorräten, nie Diplomatie
+    expect(repairPayment(stock({ K: 1, W: 4, D: 5 }))).toEqual(stock({ K: 1, W: 1 }))
     // zu wenig: Verlust
     s = structuredClone(base)
-    s.players[t].stock = stock({ K: 1, D: 1 })
+    s.players[t].stock = stock({ K: 1, D: 4 })
     s = applyAction(s, { type: 'sabotage', city: extra })
     expect(s.settlements[extra]).toBeUndefined()
     expect(s.roads[linksOf(extra)[0].id]).toBe(t)
@@ -434,7 +491,10 @@ describe('Europakompass', () => {
       const s = applyAction(s0, { type: 'spin' })
       if (s.sector !== 'aussetzen' && !s.log.some((e) => e.kind === 'skipTurn' && e.p === s0.active)) continue
       expect(s.active).not.toBe(s0.active)
-      expect(s.players[s0.active].stock).toEqual(s0.players[s0.active].stock)
+      // Diplomatie kann sich durch die Frage des nächsten Zuges ändern (alle antworten); Vorräte bleiben
+      const { D: _d, ...rest } = s.players[s0.active].stock
+      const { D: _d0, ...rest0 } = s0.players[s0.active].stock
+      expect(rest).toEqual(rest0)
       return
     }
     throw new Error('Kein Aussetzen gefunden')
@@ -536,9 +596,10 @@ describe('Determinismus und Spielstände', () => {
     tampered.state.players[0].points = 99
     expect(() => deserializeGame(JSON.stringify(tampered))).toThrow(/verändert/)
   })
-  it('erkennt alte EUROPA-Spielstände und EUROLITY-Regelversion 1', () => {
+  it('erkennt alte EUROPA-Spielstände und EUROLITY-Regelversionen 1 und 2', () => {
     expect(() => deserializeGame(JSON.stringify({ format: 'EUROPA', version: 4 }))).toThrow(LegacySaveError)
     expect(() => deserializeGame(JSON.stringify({ format: 'EUROLITY', rules: 1, actions: [] }))).toThrow(/gemeinsamen Straßen/)
+    expect(() => deserializeGame(JSON.stringify({ format: 'EUROLITY', rules: 2, actions: [] }))).toThrow(/Industrieanlagen/)
   })
   it('getLegalActions liefert nur gültige Aktionen', () => {
     const s = until(applyAction(afterSetup(4, 5, 0), { type: 'ack' }), (x) => x.phase === 'actions')
@@ -552,7 +613,7 @@ describe('Territorien (rein darstellend)', () => {
     const { computeTerritory } = await import('../src/rendering/territory')
     const c = capitals[0]
     const l = linksOf(c.id)[0]
-    const t = computeTerritory({ settlements: { [c.id]: { owner: 1, level: 1, factory: false, institute: false } }, roads: { [l.id]: 1 } })
+    const t = computeTerritory({ settlements: { [c.id]: { owner: 1, level: 1 } }, roads: { [l.id]: 1 } })
     expect(t.get(tileId(c.q, c.r))).toBe(1)
     for (const [dq, dr] of HEX_DIRS) {
       const n = tileMap.get(tileId(c.q + dq, c.r + dr))
@@ -569,7 +630,7 @@ describe('Territorien (rein darstellend)', () => {
     const l = links.find((x) => !x.ferry)!
     const a = capitalById.get(l.a)!, b = capitalById.get(l.b)!
     const t = computeTerritory({
-      settlements: { [l.a]: { owner: 0, level: 1, factory: false, institute: false }, [l.b]: { owner: 1, level: 1, factory: false, institute: false } },
+      settlements: { [l.a]: { owner: 0, level: 1 }, [l.b]: { owner: 1, level: 1 } },
       roads: { [l.id]: 1 },
     })
     expect(t.get(tileId(a.q, a.r))).toBe(0)

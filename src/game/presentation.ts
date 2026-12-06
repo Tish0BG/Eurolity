@@ -4,7 +4,7 @@
  * - Kritisch (needsAck): Raub gegen mich, Sabotage mit Reparatur, Verlust einer Siedlung, Aussetzen.
  *   Diese Fenster schließen sich nie von selbst; sie warten auf „Verstanden“.
  *   (Eingehende Handelsangebote haben bereits ein eigenes Fenster, das auf eine Antwort wartet.)
- * - Erfolg (schließt sich selbst): eigene Sehenswürdigkeit, Metropole, eigener Raub, Kompassbonus.
+ * - Erfolg (schließt sich selbst): eigene Sehenswürdigkeit, neue Siedlung oder Stadt, eigener Raub, Kompassbonus.
  * - Zugbeginn: eigener Zug groß, fremder Zug kompakt.
  * Solange eine Meldung läuft, hält `useGame` Computerzüge und das Aufdecken der Frage zurück (`hold`).
  * Die Spielregeln ändern sich dadurch nicht; Zeitstempel der Aktionen bleiben gültig.
@@ -15,7 +15,7 @@ import type { GameState, LogEntry } from '../core/model'
 import type { Stock } from '../core/balance'
 import { landmarkById } from '../data/landmarks'
 
-export type PresKind = 'rob' | 'repair' | 'loss' | 'skip' | 'landmark' | 'metropolis' | 'robbed' | 'bonus' | 'turnMine' | 'turnOther'
+export type PresKind = 'rob' | 'repair' | 'loss' | 'skip' | 'landmark' | 'city' | 'robbed' | 'bonus' | 'turnMine' | 'turnOther'
 export interface Presentation {
   id: number
   kind: PresKind
@@ -87,7 +87,10 @@ export function presentationsFor(s: GameState, entries: LogEntry[], me: number, 
         }
         break
       case 'upgrade':
-        if (e.p === me && e.level === 3) out.push({ id: nextId(), kind: 'metropolis', priority: 5, needsAck: false, minMs: 2400, title: 'Metropole', text: `${cityName(e.city)} ist jetzt eine Metropole.`, tone: 'good', city: e.city })
+        if (e.p === me) out.push({ id: nextId(), kind: 'city', priority: 5, needsAck: false, minMs: 2200, title: 'Neue Stadt', text: `${cityName(e.city)} ist jetzt eine Stadt. +1 Europapunkt.`, tone: 'good', city: e.city })
+        break
+      case 'settle':
+        if (e.p === me) out.push({ id: nextId(), kind: 'city', priority: 5, needsAck: false, minMs: 2000, title: 'Neue Siedlung', text: `${cityName(e.city)} gehört jetzt dir. +1 Europapunkt.`, tone: 'good', city: e.city })
         break
       case 'bonus':
         if (e.p === me) out.push({ id: nextId(), kind: 'bonus', priority: 3, needsAck: false, minMs: 1800, title: 'Kompassbonus', text: 'Der Europakompass bringt dir Ressourcen.', tone: 'good', amount: e.gain })

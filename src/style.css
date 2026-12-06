@@ -1791,7 +1791,7 @@ button.answer:hover:not(:disabled) {
   background: linear-gradient(180deg, #fffaf0, #f4ead2);
 }
 .pres-banner.landmark b,
-.pres-banner.metropolis b {
+.pres-banner.city b {
   font-size: 1.3rem;
 }
 @keyframes pres-banner {

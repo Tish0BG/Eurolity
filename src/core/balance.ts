@@ -1,5 +1,5 @@
 /**
- * Zentrale Spielwerte von EUROLITY (Regelversion 2).
+ * Zentrale Spielwerte von EUROLITY (Regelversion 3).
  * Alle Zahlen im Regelheft, in Vorschauen und in der Simulation stammen von hier.
  * Änderungen nur nach einer Simulation (npm run simulate), siehe docs/TESTBERICHT-EUROLITY.md.
  */
@@ -14,7 +14,7 @@ export const resName: Record<Res, string> = {
 }
 export const stock = (s: Partial<Stock> = {}): Stock => ({ K: 0, I: 0, W: 0, D: 0, ...s })
 
-export type SectorId = 'kapital' | 'industrie' | 'wissen' | 'diplomatie' | 'wahl' | 'raub' | 'sabotage' | 'aussetzen'
+export type SectorId = 'kapital' | 'industrie' | 'wissen' | 'wahl' | 'raub' | 'sabotage' | 'aussetzen'
 
 export const BALANCE = {
   rounds: 5,
@@ -22,47 +22,49 @@ export const BALANCE = {
   cost: {
     road: stock({ K: 1, I: 2 }),
     roadHard: stock({ K: 2, I: 3 }),
-    settle: stock({ K: 3, I: 2 }),
-    level2: stock({ K: 3, I: 1, W: 1 }),
-    level3: stock({ K: 4, I: 2, W: 2, D: 2 }),
-    factory: stock({ K: 2, I: 1 }),
-    institute: stock({ K: 1, I: 1, W: 2 }),
+    settle: stock({ K: 2, I: 2, W: 2 }),
+    /** Ausbau zur Stadt (Stufe 2): +1 Europapunkt, +1 in der Spezialisierung */
+    upgrade: stock({ K: 2, I: 2, W: 3 }),
   },
-  /** Produktion je eigener Siedlung zu Beginn des eigenen Zuges. */
-  production: {
-    capitalPerLevel: 1,
-    industryBase: 1,
-    mountainBonus: 1,
-    factory: 1,
-    knowledgeFromLevel: 2,
-    institute: 1,
-  },
-  instituteMinLevel: 2,
+  /**
+   * Produktion je eigener Siedlung zu Beginn des eigenen Zuges:
+   * 1 Kapital, 1 Industrie, 1 Wissen, dazu der Bonus der Spezialisierung (src/data/cityProfiles.ts).
+   * Stufe 2 erhöht den Bonus um 1. Siedlungen bringen nie Diplomatie.
+   */
+  production: { base: 1, levelBonus: 1 },
+  /** Europapunkte je Siedlung: Stufe 1 = 1, Stufe 2 = 2; die Startstadt zählt einen Punkt weniger. */
+  settlementPoints: { perLevel: 1, startMalus: 1 },
   landmark: {
-    klein: { cost: stock({ K: 3, I: 1, W: 1, D: 2 }), points: 2, minLevel: 1 },
-    bedeutend: { cost: stock({ K: 4, I: 2, W: 2, D: 4 }), points: 4, minLevel: 2 },
-    wahrzeichen: { cost: stock({ K: 5, I: 3, W: 3, D: 6 }), points: 6, minLevel: 3 },
+    klein: { cost: stock({ K: 2, I: 1, W: 3 }), points: 2, minLevel: 1 },
+    bedeutend: { cost: stock({ K: 3, I: 2, W: 4 }), points: 4, minLevel: 2 },
+    wahrzeichen: { cost: stock({ K: 4, I: 3, W: 5 }), points: 6, minLevel: 2 },
   },
   /** Jede Wissensfrage hat genau 30 Sekunden Antwortzeit. */
+  /** Jede richtige Antwort bringt 1 Diplomatie – die einzige Quelle für Diplomatie. */
   question: { reward: 1, seconds: 30 },
   knowledge: { einfach: 0.45, normal: 0.65, schwer: 0.8 },
   compass: {
     sectors: [
-      { id: 'kapital', weight: 17 },
-      { id: 'industrie', weight: 17 },
-      { id: 'wissen', weight: 16 },
-      { id: 'diplomatie', weight: 10 },
+      { id: 'kapital', weight: 20 },
+      { id: 'industrie', weight: 20 },
+      { id: 'wissen', weight: 20 },
       { id: 'wahl', weight: 17 },
       { id: 'raub', weight: 10 },
       { id: 'sabotage', weight: 8 },
       { id: 'aussetzen', weight: 5 },
     ] as { id: SectorId; weight: number }[],
-    bonus: { kapital: 2, industrie: 2, wissen: 2, diplomatie: 1, wahl: 2 },
+    bonus: { kapital: 2, industrie: 2, wissen: 2, wahl: 2 },
     robMax: 3,
-    /** bevorzugte Reparatur; fehlt etwas, zählt jede andere Ressource (insgesamt 3) */
-    repair: stock({ K: 2, I: 1 }),
+    /** bevorzugte Reparatur; fehlt etwas, zählt Kapital, Industrie oder Wissen (insgesamt 2, nie Diplomatie) */
+    repair: stock({ K: 1, I: 1 }),
   },
-  market: { rate: 4 },
+  /**
+   * Bank: 4 Diplomatie gegen 1 Kapital, Industrie oder Wissen – immer.
+   * 3:1 mit Kapital, Industrie oder Wissen erst ab 5 eigenen Siedlungen (Stufe egal).
+   */
+  market: { diplomacyRate: 4, rate: 3, minSettlements: 5 },
+  /** Handel mit Delegationen: Wer das Angebot macht, zahlt 1 Diplomatie je erhaltener Ressource an die Bank. */
+  tradeFee: 1,
   /** Nur noch eine kleine Nachfrist für Antworten; es gibt kein Gesamtzeitlimit. */
   time: {
     grace: 1.5,
@@ -73,7 +75,6 @@ export const sectorName: Record<SectorId, string> = {
   kapital: 'Kapitalbonus',
   industrie: 'Industriebonus',
   wissen: 'Wissensbonus',
-  diplomatie: 'Diplomatiebonus',
   wahl: 'Freie Wahl',
   raub: 'Ressourcenraub',
   sabotage: 'Sabotage',
@@ -83,7 +84,6 @@ export const sectorText: Record<SectorId, string> = {
   kapital: '+2 Kapital',
   industrie: '+2 Industrie',
   wissen: '+2 Wissen',
-  diplomatie: '+1 Diplomatie',
   wahl: '2 Kapital, Industrie oder Wissen nach Wahl',
   raub: 'Nimm einer Delegation bis zu 3 Ressourcen',
   sabotage: 'Beschädige eine gegnerische Siedlung',

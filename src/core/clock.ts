@@ -2,7 +2,7 @@ import { BALANCE } from './balance'
 import type { GameState } from './model'
 
 /**
- * Zeit in EUROLITY (Regelversion 2):
+ * Zeit in EUROLITY (seit Regelversion 2):
  * - Es gibt kein Gesamtzeitlimit. `clock.played` ist eine reine Stoppuhr.
  * - Nur die Wissensfrage hat eine Grenze: genau 30 Sekunden ab dem Moment, in dem sie sichtbar ist.
  */

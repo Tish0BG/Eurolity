@@ -22,7 +22,7 @@ export const linkName = (id: string) => {
   const l = linkById.get(id)
   return l ? `${cityName(l.a)}–${cityName(l.b)}` : id
 }
-const levelName = (n: number) => (n === 3 ? 'Metropole' : n === 2 ? 'Stadt' : 'Siedlung')
+const levelName = (n: number) => (n >= 2 ? 'Stadt' : 'Siedlung')
 
 /** Satzbausteine: „Du baust“ / „Clara baut“. */
 function who(s: GameState, p: number, me: number, du: string, er: string) {
@@ -68,10 +68,6 @@ export function describe(s: GameState, e: LogEntry, me: number): Message | null 
       return { text: `${who(s, e.p, me, 'gründest', 'gründet')} eine Siedlung in ${cityName(e.city)}.`, tone: 'info', city: e.city, mine: e.p === me }
     case 'upgrade':
       return { text: `${who(s, e.p, me, 'baust', 'baut')} ${cityName(e.city)} zur ${levelName(e.level)} aus.`, tone: 'info', city: e.city, mine: e.p === me }
-    case 'factory':
-      return { text: `${who(s, e.p, me, 'errichtest', 'errichtet')} eine Industrieanlage in ${cityName(e.city)}.`, tone: 'info', city: e.city, mine: e.p === me }
-    case 'institute':
-      return { text: `${who(s, e.p, me, 'gründest', 'gründet')} ein Institut in ${cityName(e.city)}.`, tone: 'info', city: e.city, mine: e.p === me }
     case 'invest': {
       const l = landmarkById(e.landmark)
       return { text: `${who(s, e.p, me, 'förderst', 'fördert')} ${l?.name ?? e.landmark} (+${e.points} Europapunkte).`, tone: 'good', city: l?.city, mine: e.p === me }
@@ -82,14 +78,14 @@ export function describe(s: GameState, e: LogEntry, me: number): Message | null 
       return null
     case 'trade':
       return {
-        text: `Handel: ${e.from === me ? 'Du' : s.players[e.from].name} gibt ${amount(e.give)} und erhält ${amount(e.get)} von ${e.to === me ? 'dir' : s.players[e.to].name}.`.replace('Du gibt', 'Du gibst').replace('und erhält', e.from === me ? 'und erhältst' : 'und erhält'),
+        text: `Handel: ${e.from === me ? 'Du' : s.players[e.from].name} gibt ${amount(e.give)} und erhält ${amount(e.get)} von ${e.to === me ? 'dir' : s.players[e.to].name} (Gebühr: ${e.fee} Diplomatie).`.replace('Du gibt', 'Du gibst').replace('und erhält', e.from === me ? 'und erhältst' : 'und erhält'),
         tone: 'trade',
         mine: e.from === me || e.to === me,
       }
     case 'decline':
       return { text: `${e.by === me ? 'Du lehnst' : s.players[e.by].name + ' lehnt'} das Angebot ab.`, tone: 'trade', mine: true }
     case 'market':
-      return { text: `${who(s, e.p, me, 'tauschst', 'tauscht')} am Markt ${e.amount} ${resName[e.give]} gegen 1 ${resName[e.get]}.`, tone: 'trade', mine: e.p === me }
+      return { text: `${who(s, e.p, me, 'tauschst', 'tauscht')} in der Bank ${e.amount} ${resName[e.give]} gegen 1 ${resName[e.get]}.`, tone: 'trade', mine: e.p === me }
     case 'end':
       return null
     case 'gameEnd':

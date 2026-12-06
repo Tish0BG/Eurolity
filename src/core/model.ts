@@ -60,11 +60,10 @@ export type Phase =
   | 'actions' //     FREE_ACTIONS
   | 'end' //         GAME_END
 
+/** Stufe 1 = Siedlung, Stufe 2 = Stadt (Regelversion 3: nur noch ein allgemeiner Ausbau). */
 export interface Settlement {
   owner: number
-  level: 1 | 2 | 3
-  factory: boolean
-  institute: boolean
+  level: 1 | 2
 }
 
 export interface PlayerState {
@@ -86,8 +85,6 @@ export interface PlayerStats {
   roads: number
   settlements: number
   upgrades: number
-  factories: number
-  institutes: number
   correct: number
   answered: number
   trades: number
@@ -107,10 +104,13 @@ export interface QuestionState {
   answers: (number | null)[]
   /** Anzeigezeit der Bot-Antworten in Millisekunden (nur Darstellung). */
   botDelay: number[]
+  /** Reihenfolge der Antworten: Anzeigeposition i zeigt die Originalantwort order[i] (mit dem Spiel-Seed gemischt). */
+  order: number[]
   /** Antwortzeit in Sekunden (fest 30). */
   limit: number
   /** Die Frage ist vollständig sichtbar; erst ab jetzt läuft die Antwortzeit. */
   shown: boolean
+  /** Anzeigeposition der richtigen Antwort */
   correct: number
   closed: boolean
 }
@@ -147,11 +147,9 @@ export type LogEntry =
   | { kind: 'road'; p: number; link: string }
   | { kind: 'settle'; p: number; city: string }
   | { kind: 'upgrade'; p: number; city: string; level: number }
-  | { kind: 'factory'; p: number; city: string }
-  | { kind: 'institute'; p: number; city: string }
   | { kind: 'invest'; p: number; landmark: string; points: number }
   | { kind: 'offer'; from: number; to: number; give: Stock; get: Stock; counter: boolean }
-  | { kind: 'trade'; from: number; to: number; give: Stock; get: Stock }
+  | { kind: 'trade'; from: number; to: number; give: Stock; get: Stock; fee: number }
   | { kind: 'decline'; by: number }
   | { kind: 'market'; p: number; give: Res; get: Res; amount: number }
   | { kind: 'end'; p: number }
@@ -166,8 +164,8 @@ export interface Clock {
 
 export interface GameState {
   format: 'EUROLITY'
-  /** Regelversion 2: exklusive Straßen, kein Gesamtzeitlimit. */
-  rules: 2
+  /** Regelversion 3: exklusive Straßen, kein Gesamtzeitlimit, Europapunkte aus Siedlungen, Spezialisierungen, Diplomatie als Handelswährung. */
+  rules: 3
   config: GameConfig
   seed: number
   rng: number
@@ -216,8 +214,6 @@ export type GameAction = Timed &
     | { type: 'road'; link: string }
     | { type: 'settle'; city: string }
     | { type: 'upgrade'; city: string }
-    | { type: 'factory'; city: string }
-    | { type: 'institute'; city: string }
     | { type: 'invest'; landmark: string }
     | { type: 'offer'; to: number; give: Stock; get: Stock }
     | { type: 'reply'; accept: boolean }

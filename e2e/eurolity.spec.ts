@@ -131,10 +131,10 @@ test('Speichern und Fortsetzen ohne doppelte Effekte', async ({ page }) => {
   await pickStart(page)
   // Im Testmodus ?schnell bestätigt sich die Epochenkarte selbst
   await expect(page.locator('.question')).toBeVisible({ timeout: 15000 })
-  const before = await page.evaluate(() => JSON.parse(localStorage.getItem('eurolity-autosave-2')!).state)
+  const before = await page.evaluate(() => JSON.parse(localStorage.getItem('eurolity-autosave-3')!).state)
   await page.reload()
   await page.getByRole('button', { name: /Spiel fortsetzen/ }).click()
-  const after = await page.evaluate(() => JSON.parse(localStorage.getItem('eurolity-autosave-2')!).state)
+  const after = await page.evaluate(() => JSON.parse(localStorage.getItem('eurolity-autosave-3')!).state)
   expect(after.players.map((p: { stock: unknown }) => p.stock)).toEqual(before.players.map((p: { stock: unknown }) => p.stock))
   expect(after.clock.played).toBeGreaterThanOrEqual(before.clock.played)
   await expect(page.locator('.question')).toBeVisible()
@@ -255,7 +255,7 @@ test('Gemessene Spieldauer', async ({ page }) => {
     await page.waitForTimeout(250)
   }
   const wall = (Date.now() - t0) / 1000
-  const played = await page.evaluate(() => JSON.parse(localStorage.getItem('eurolity-autosave-2')!).state.clock.played)
+  const played = await page.evaluate(() => JSON.parse(localStorage.getItem('eurolity-autosave-3')!).state.clock.played)
   console.log(`DAUER ${players} Delegationen: Echtzeit ${(wall / 60).toFixed(1)} min, Stoppuhr ${(played / 60).toFixed(1)} min`)
   // Kein Limit mehr: Stoppuhr und Echtzeit sollen übereinstimmen
   expect(Math.abs(played - wall)).toBeLessThan(30)

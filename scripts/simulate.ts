@@ -48,8 +48,6 @@ const stats = {
   settlements: 0,
   roads: 0,
   upgrades: 0,
-  factories: 0,
-  institutes: 0,
   diplomacy: 0,
   trades: 0,
   offers: 0,
@@ -182,8 +180,6 @@ for (let g = 0; g < games; g++) {
     stats.settlements += p.stats.settlements
     stats.roads += p.stats.roads
     stats.upgrades += p.stats.upgrades
-    stats.factories += p.stats.factories
-    stats.institutes += p.stats.institutes
     stats.diplomacy += p.stats.correct
     stats.trades += p.stats.trades / 2
     stats.investments += p.landmarks.length
@@ -216,7 +212,7 @@ const playerGames = Object.values(stats.gamesByPersonality).reduce((a, b) => a +
 const pct = (a: number, b: number) => ((100 * a) / b).toFixed(1) + ' %'
 const per = (x: number) => (x / playerGames).toFixed(2)
 console.log(`${stats.games} Partien, ${stats.turns} Delegationszüge, Schwierigkeit ${difficulties.join('/')}`)
-console.log(`je Delegation: Siedlungen ${per(stats.settlements)} · Straßen ${per(stats.roads)} · Ausbau ${per(stats.upgrades)} · Fabriken ${per(stats.factories)} · Institute ${per(stats.institutes)}`)
+console.log(`je Delegation: Siedlungen ${per(stats.settlements)} · Straßen ${per(stats.roads)} · Ausbau ${per(stats.upgrades)}`)
 console.log(`je Delegation: Diplomatie ${per(stats.diplomacy)} · Handel ${per(stats.trades * 2)} · Sehenswürdigkeiten ${per(stats.investments)} · Europapunkte ${per(stats.points)} · Restvorrat ${per(stats.endStock)}`)
 console.log(`ohne Punkte: ${pct(stats.zeroPointPlayers, playerGames)} · Züge ohne Aktion: ${pct(stats.idleTurns, stats.turns)}`)
 console.log(`Sabotage ${stats.sabotage} (repariert ${stats.repaired}, verloren ${stats.lost}, davon gegen Führende ${stats.sabotagedLeader}) · Raub ${stats.robs} (${stats.stolen} Ressourcen) · Aussetzen ${stats.skipped}`)

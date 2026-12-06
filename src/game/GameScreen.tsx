@@ -74,7 +74,7 @@ export function GameScreen({ session, prefs, setPrefs, onExit, onNewGame, onRule
         if (!big.length) msgs.push(t)
       }
       const n = ++counter.current
-      if (e.kind === 'settle' || e.kind === 'upgrade' || e.kind === 'factory' || e.kind === 'institute') setEffects((x) => [...x.slice(-6), { city: e.city, kind: 'build', n }])
+      if (e.kind === 'settle' || e.kind === 'upgrade') setEffects((x) => [...x.slice(-6), { city: e.city, kind: 'build', n }])
       if (e.kind === 'invest' && m?.city) setEffects((x) => [...x.slice(-6), { city: m.city!, kind: 'glow', n }])
       if (e.kind === 'sabotage') {
         setEffects((x) => [...x.slice(-6), { city: e.city, kind: 'shake', n }])
@@ -124,7 +124,7 @@ export function GameScreen({ session, prefs, setPrefs, onExit, onNewGame, onRule
     if (myTurn && panel === 'build') {
       links.forEach((l) => chk({ type: 'road', link: l.id }) && ls.add(l.id))
       capitals.forEach((c) => {
-        if ((['settle', 'upgrade', 'factory', 'institute'] as const).some((t) => chk({ type: t, city: c.id }))) cities.add(c.id)
+        if ((['settle', 'upgrade'] as const).some((t) => chk({ type: t, city: c.id }))) cities.add(c.id)
       })
     }
     return { cities, links: ls, selected: target?.kind === 'city' ? target.id : null, me, territory: prefs.territory }

@@ -81,7 +81,7 @@ export function MainMenu({ go, error }: { go: (t: MenuTarget) => void; error?: s
             </button>
           </div>
         )}
-        <p className="menu-foot">Version 2.0.0-beta.1 · Regelversion 2 · Historische Inhalte sind vorläufige Testinhalte</p>
+        <p className="menu-foot">Version 3.0.0-beta.1 · Regelversion 3 · Historische Inhalte sind vorläufige Testinhalte</p>
       </main>
     </div>
   )

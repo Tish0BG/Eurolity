@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { BALANCE, RES, resName, sectorName, sectorText, stock, type Res, type SectorId, type Stock } from '../core/balance'
 import { epochs, isTestContent, type QuizQuestion } from '../content'
 import { colorHex, type GameState } from '../core/model'
-import { robTargets, sabotageTargets, repairPayment, total, unlockEpoch } from '../core/rules'
+import { robTargets, sabotageTargets, repairPayment, total, tradeFee, unlockEpoch } from '../core/rules'
 import { landmarks } from '../data/landmarks'
 import { Avatar, ColorMark, ResAmount, ResIcon } from '../ui/brand'
 import { Emblem } from '../ui/emblems'
@@ -141,7 +141,7 @@ export function QuestionDialog({ g }: { g: Game }) {
         </header>
         <h2 className="question-text">{q.question}</h2>
         <div className="answers">
-          {q.answers.map((a, i) => (
+          {qs.order.map((o) => q.answers[o]).map((a, i) => (
             <button key={i} className={'answer' + ((mine ?? chosen) === i ? ' chosen' : '')} disabled={mine !== null || !revealed} onClick={() => answer(i)}>
               <span className="key">{i + 1}</span>
               {a}
@@ -184,7 +184,7 @@ export function QuestionResult({ g }: { g: Game }) {
         <span className="kicker">Auflösung</span>
         <h2 className="question-text">{q.question}</h2>
         <div className="answers">
-          {q.answers.map((a, i) => (
+          {qs.order.map((o) => q.answers[o]).map((a, i) => (
             <div key={i} className={'answer' + (i === qs.correct ? ' right' : mine === i ? ' wrong' : '')}>
               <span className="key">{i + 1}</span>
               {a}
@@ -322,7 +322,7 @@ export function EffectDialog({ g, pickCity, onPickCity }: { g: Game; pickCity: s
         </div>
         {t && (
           <div className="picker">
-            {RES.map((r) => (
+            {(['K', 'I', 'W'] as Res[]).map((r) => (
               <div key={r} className="stepper">
                 <ResIcon r={r} size={22} />
                 <span>{resName[r]}</span>
@@ -414,6 +414,9 @@ export function OfferDialog({ g }: { g: Game }) {
       {!counter ? (
         <>
           <TradeTable me={s.players[me]} partner={partner} give={iGive} get={iGet} before={fromMe && o.counter ? originalOffer(s, me, partner.id) : null} />
+          <p className="trade-fee">
+            <ResIcon r="D" size={18} /> Handelsgebühr: {fromMe ? 'du zahlst' : `${partner.name} zahlt`} <b>{tradeFee(o.get)} Diplomatie</b> an die Bank.
+          </p>
           {problem && <p className="error">{problem}</p>}
           <div className="row end">
             <button className="btn" onClick={() => g.act({ type: 'reply', accept: false })}>
@@ -433,9 +436,13 @@ export function OfferDialog({ g }: { g: Game }) {
         <>
           <p>Dein Gegenvorschlag an {partner.name}:</p>
           <div className="trade-grid">
-            <StockEditor title="Du gibst" value={cget} max={s.players[me].stock} onChange={setCget} />
-            <StockEditor title="Du bekommst" value={cg} max={partner.stock} onChange={setCg} />
+            <StockEditor title="Du gibst" value={cget} max={s.players[me].stock} onChange={setCget} only={['K', 'I', 'W']} />
+            <StockEditor title="Du bekommst" value={cg} max={partner.stock} onChange={setCg} only={['K', 'I', 'W']} />
           </div>
+          <p className="trade-fee">
+            <ResIcon r="D" size={18} /> {partner.name} zahlt dafür {tradeFee(cget)} Diplomatie Handelsgebühr (hat {partner.stock.D}).
+          </p>
+          {g.check({ type: 'counter', give: cg, get: cget }) && <p className="reason">{g.check({ type: 'counter', give: cg, get: cget })}</p>}
           <div className="row end">
             <button className="btn" onClick={() => setCounter(false)}>
               Zurück

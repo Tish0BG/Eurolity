@@ -17,7 +17,7 @@ import { colorHex, colorSymbol, type GameState } from '../core/model'
 import { landmarksIn } from '../data/landmarks'
 import { buildBoard, buildLights, type Mood } from './board'
 import { cityZones, corridorWidth, elev, metersAt, routes } from './geo'
-import { factoryModel, instituteModel, landmarkModel } from './models'
+import { landmarkModel } from './models'
 import { regionalSettlement } from './settlements'
 import { buildRoads } from './roads'
 import { blobShadow, waterNormal } from './textures'
@@ -292,7 +292,7 @@ export function createWorld(
     const x = s.settlements[id]
     const node = cityNodes.get(id)!
     const built = landmarksIn(id).filter((l) => s.landmarks[l.id] !== undefined)
-    const sig = x ? `${x.owner}|${x.level}|${x.level >= 3 && s.round >= 3}|${x.factory}|${x.institute}|${built.map((l) => l.id).join(',')}` : 'free|' + built.map((l) => l.id).join(',')
+    const sig = x ? `${x.owner}|${x.level}|${x.level >= 2 && s.round >= 3}|${built.map((l) => l.id).join(',')}` : 'free|' + built.map((l) => l.id).join(',')
     if (sig === node.sig) return false
     const fresh = node.sig !== ''
     node.sig = sig
@@ -301,10 +301,8 @@ export function createWorld(
     if (x) {
       const color = colorHex[s.players[x.owner].color]
       ;(node.border.material as T.MeshStandardMaterial).color.set(color)
-      const m = regionalSettlement(id, x.level, color, s.round)
+      const m = regionalSettlement(id, x.level >= 2 ? 3 : 1, color, s.round)
       node.content.add(...place(m, new T.Vector3(0, 0.004, 0), 0.82, null))
-      if (x.factory) node.content.add(...place(factoryModel(color), node.anchors.factory, 0.2, node.center, 0.48))
-      if (x.institute) node.content.add(...place(instituteModel(color), node.anchors.institute, 0.2, node.center, 0.48))
     }
     built.forEach((l, i) => {
       const anchor = node.anchors.landmarks.get(l.id) ?? new T.Vector3(Math.cos(i * 2.1 - 1.2) * 0.45, 0, Math.sin(i * 2.1 - 1.2) * 0.45)

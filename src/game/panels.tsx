@@ -3,19 +3,23 @@ import { useState, type ReactNode } from 'react'
 import { X } from 'lucide-react'
 import { BALANCE, RES, resName, stock, type Res, type Stock } from '../core/balance'
 import { capitalById, linkById, linksOf, otherEnd } from '../core/map'
-import { colorHex, type GameAction } from '../core/model'
+import { colorHex, type GameAction, type GameState } from '../core/model'
 import {
   canPay,
   landmarkCost,
   landmarkMinLevel,
   landmarkPoints,
   landmarkUnlocked,
+  marketRate,
   roadCost,
+  settlementPoints,
+  tradeFee,
   settlementsOf,
   unlockEpoch,
   upgradeCost,
 } from '../core/rules'
 import { landmarksIn, type Landmark } from '../data/landmarks'
+import { profileOf } from '../data/cityProfiles'
 import { terrainName } from '../core/map'
 import { Avatar, ResAmount, ResIcon } from '../ui/brand'
 import { play } from '../ui/settings'
@@ -138,14 +142,16 @@ export function TargetCard({ g, target, onClose, onInvest }: { g: Game; target: 
     <Panel title={c.name} onClose={onClose}>
       <p className="muted">
         {c.country} · {terrainName[c.terrain]}
-        {c.mountainBonus && ' · Gebirgsbonus: +1 Industrie'}
+      </p>
+      <p className="spec-line">
+        <ResIcon r={profileOf(c.id).spec} size={18} /> <b>{specName[profileOf(c.id).spec]}</b> · {profileOf(c.id).reason}
+        <br />
+        <span className="muted small">Ertrag je Runde: {incomeText(c.id, x?.level ?? 1)}</span>
       </p>
       <p>
         {owner ? (
           <>
-            {mine ? 'Deine' : owner.name + 's'} {x!.level === 3 ? 'Metropole' : x!.level === 2 ? 'Stadt' : 'Siedlung'}
-            {x!.factory && ' · Industrieanlage'}
-            {x!.institute && ' · Institut'}
+            {mine ? 'Deine' : owner.name + 's'} {x!.level === 2 ? 'Stadt' : 'Siedlung'} · {settlementPointsText(s, c.id)}
           </>
         ) : (
           'Freie Hauptstadt'
@@ -171,22 +177,18 @@ export function TargetCard({ g, target, onClose, onInvest }: { g: Game; target: 
             />
           ))}
       {myTurn && !x && (
-        <Option g={g} action={{ type: 'settle', city: c.id }} title="Siedlung gründen" cost={BALANCE.cost.settle} gain={<span>Siedlung in {c.name}: jede Runde +1 Kapital, +{1 + (c.mountainBonus ? 1 : 0)} Industrie</span>}>
+        <Option g={g} action={{ type: 'settle', city: c.id }} title="Siedlung gründen" cost={BALANCE.cost.settle} gain={<span>Siedlung in {c.name}: +1 Europapunkt, jede Runde {incomeText(c.id, 1)}</span>}>
           <ModelPreview kind="settlement" color={color} level={1} size={120} />
         </Option>
       )}
-      {myTurn && mine && x!.level < 3 && (
+      {myTurn && mine && x!.level < 2 && (
         <Option
           g={g}
           action={{ type: 'upgrade', city: c.id }}
-          title={x!.level === 1 ? 'Zur Stadt ausbauen' : 'Zur Metropole ausbauen'}
-          cost={upgradeCost(x!.level)}
-          gain={<span>{x!.level === 1 ? 'Stufe 2: +1 Kapital und ab jetzt +1 Wissen je Runde' : 'Stufe 3: +1 Kapital je Runde, große Wahrzeichen möglich'}</span>}
+          title="Zur Stadt ausbauen"
+          cost={upgradeCost()}
+          gain={<span>+1 Europapunkt, +1 {resName[profileOf(c.id).spec]} je Runde, große Sehenswürdigkeiten möglich</span>}
         />
-      )}
-      {myTurn && mine && !x!.factory && <Option g={g} action={{ type: 'factory', city: c.id }} title="Industrieanlage bauen" cost={BALANCE.cost.factory} gain={<span>+1 Industrie je Runde</span>} />}
-      {myTurn && mine && !x!.institute && (
-        <Option g={g} action={{ type: 'institute', city: c.id }} title="Institut gründen" cost={BALANCE.cost.institute} gain={<span>+1 Wissen je Runde (braucht Stufe 2)</span>} />
       )}
       {mine && landmarksIn(c.id).length > 0 && (
         <button className="btn" onClick={onInvest}>
@@ -206,7 +208,7 @@ export function InvestPanel({ g, onClose, onFocus }: { g: Game; onClose: () => v
   const myTurn = s.phase === 'actions' && s.active === me && !s.offer
   return (
     <Panel title="Investieren" onClose={onClose} className="wide">
-      <p className="muted">Sehenswürdigkeiten in deinen eigenen Hauptstädten sind die einzige Quelle für Europapunkte.</p>
+      <p className="muted">Sehenswürdigkeiten in deinen eigenen Hauptstädten bringen die meisten Europapunkte (2, 4 oder 6).</p>
       {list.length === 0 && <p>Du besitzt noch keine Hauptstadt mit Sehenswürdigkeiten.</p>}
       <div className="invest">
         <ul className="landmark-list">
@@ -267,12 +269,14 @@ export function TradePanel({ g, onClose }: { g: Game; onClose: () => void }) {
   const [to, setTo] = useState<number>(s.players.find((p) => p.id !== me)!.id)
   const [give, setGive] = useState<Stock>(stock())
   const [get, setGet] = useState<Stock>(stock())
-  const [mGive, setMGive] = useState<Res>('K')
+  const [mGive, setMGive] = useState<Res>('D')
   const [mGet, setMGet] = useState<Res>('I')
   const myTurn = s.phase === 'actions' && s.active === me && !s.offer
   const offer: GameAction = { type: 'offer', to, give, get }
   const problem = g.check(offer)
   const market: GameAction = { type: 'market', give: mGive, get: mGet }
+  const mySettlements = settlementsOf(s, me).length
+  const bankOpen = marketRate(s, me, 'K') !== null
   return (
     <Panel title="Handeln" onClose={onClose} className="wide">
       <div className="tabs" role="tablist">
@@ -280,7 +284,7 @@ export function TradePanel({ g, onClose }: { g: Game; onClose: () => void }) {
           Mit Delegationen
         </button>
         <button role="tab" aria-selected={tab === 'market'} className={tab === 'market' ? 'on' : ''} onClick={() => setTab('market')}>
-          Markt {BALANCE.market.rate}:1
+          Bank
         </button>
       </div>
       {!myTurn && <p className="muted">Handeln kannst du in deiner Aktionsphase.</p>}
@@ -302,9 +306,12 @@ export function TradePanel({ g, onClose }: { g: Game; onClose: () => void }) {
               ))}
           </div>
           <div className="trade-grid">
-            <StockEditor title="Du gibst" value={give} max={s.players[me].stock} onChange={setGive} />
-            <StockEditor title="Du bekommst" value={get} max={s.players[to].stock} onChange={setGet} />
+            <StockEditor title="Du gibst" value={give} max={s.players[me].stock} onChange={setGive} only={GOODS} />
+            <StockEditor title="Du bekommst" value={get} max={s.players[to].stock} onChange={setGet} only={GOODS} />
           </div>
+          <p className={'trade-fee' + (s.players[me].stock.D < tradeFee(get) ? ' short' : '')}>
+            <ResIcon r="D" size={18} /> Handelsgebühr: <b>{tradeFee(get)} Diplomatie</b> (1 je Ressource, die du bekommst) · du hast {s.players[me].stock.D}
+          </p>
           {problem && myTurn && <p className="reason">{problem}</p>}
           <button
             className="btn primary"
@@ -318,19 +325,33 @@ export function TradePanel({ g, onClose }: { g: Game; onClose: () => void }) {
           >
             Angebot senden
           </button>
-          <p className="muted small">Computer-Delegationen nehmen an, lehnen ab oder machen einen einfachen Gegenvorschlag.</p>
+          <p className="muted small">Diplomatie selbst ist keine Handelsware. Computer-Delegationen nehmen an, lehnen ab oder machen einen einfachen Gegenvorschlag.</p>
         </>
       )}
       {tab === 'market' && (
         <div className="market">
           <p>
-            Tausche {BALANCE.market.rate} gleiche Ressourcen gegen 1 andere. Diplomatie gibt es nicht auf dem Markt.
+            Die Bank tauscht <b>{BALANCE.market.diplomacyRate} Diplomatie</b> gegen 1 Kapital, Industrie oder Wissen.{' '}
+            {bankOpen ? (
+              <>
+                Mit deinen {mySettlements} Siedlungen tauscht sie auch <b>{BALANCE.market.rate} gleiche Ressourcen</b> gegen 1 andere.
+              </>
+            ) : (
+              <>
+                Ab {BALANCE.market.minSettlements} eigenen Siedlungen tauscht sie auch Kapital, Industrie und Wissen {BALANCE.market.rate}:1 (du hast {mySettlements}).
+              </>
+            )}
           </p>
           <div className="market-row">
             <div>
-              <h5>Du gibst {BALANCE.market.rate}</h5>
+              <h5>Du gibst {marketRate(s, me, mGive) ?? BALANCE.market.rate}</h5>
               {RES.map((r) => (
-                <button key={r} className={'res-pick' + (mGive === r ? ' on' : '')} onClick={() => setMGive(r)} aria-label={'Gib ' + resName[r]}>
+                <button
+                  key={r}
+                  className={'res-pick' + (mGive === r ? ' on' : '') + (marketRate(s, me, r) === null ? ' locked' : '')}
+                  onClick={() => setMGive(r)}
+                  aria-label={'Gib ' + resName[r] + (marketRate(s, me, r) === null ? ` (erst ab ${BALANCE.market.minSettlements} Siedlungen)` : '')}
+                >
                   <ResIcon r={r} size={26} />
                   <small>{s.players[me].stock[r]}</small>
                 </button>
@@ -367,15 +388,16 @@ export function StartCard({ g, city, onClose }: { g: Game; city: string; onClose
   return (
     <Panel title={c.name} onClose={onClose} className="start-card">
       <p className="muted">
-        {c.country} · {terrainName[c.terrain]}
-        {c.mountainBonus && ' · Gebirgsbonus'}
+        {c.country} · {terrainName[c.terrain]} · {profileOf(city).reason}
       </p>
       <div className="start-grid">
         <ModelPreview kind="settlement" color={color} level={1} size={130} />
         <dl>
           <dt>Grundertrag je Runde</dt>
           <dd>
-            <ResAmount r="K" n={1} size={16} /> <ResAmount r="I" n={1 + (c.mountainBonus ? 1 : 0)} size={16} />
+            {(['K', 'I', 'W'] as Res[]).map((r) => (
+              <ResAmount key={r} r={r} n={1 + (profileOf(city).spec === r ? profileOf(city).bonus : 0)} size={16} />
+            ))}
           </dd>
           <dt>Freie Ausbauwege</dt>
           <dd>
@@ -400,3 +422,19 @@ export function StartCard({ g, city, onClose }: { g: Game; city: string; onClose
     </Panel>
   )
 }
+
+const specName = { K: 'Kapital-Stadt', I: 'Industrie-Stadt', W: 'Wissens-Stadt' } as const
+/** „2 Kapital, 1 Industrie, 1 Wissen“ – Ertrag einer Siedlung auf Stufe level */
+export function incomeText(city: string, level: number) {
+  const p = profileOf(city)
+  const n = { K: 1, I: 1, W: 1 }
+  n[p.spec] += p.bonus + (level >= 2 ? 1 : 0)
+  return `${n.K} Kapital, ${n.I} Industrie, ${n.W} Wissen`
+}
+function settlementPointsText(s: GameState, city: string) {
+  const n = settlementPoints(s, city)
+  return n === 1 ? '1 Europapunkt' : `${n} Europapunkte`
+}
+
+/** Handelsware: Diplomatie bezahlt nur die Gebühr */
+const GOODS: Res[] = ['K', 'I', 'W']
