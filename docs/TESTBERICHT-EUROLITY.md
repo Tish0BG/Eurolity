@@ -1,6 +1,6 @@
-# Testbericht EUROLITY 3.0.0-beta.1
+# Testbericht EUROLITY 3.1.0
 
-Stand: 6. Dezember 2026, Regelversion 3: Europapunkte aus Siedlungen, Spezialisierungen der Städte, Diplomatie nur aus richtigen Antworten und als Handelsgebühr. Dazu kommen die endgültigen Inhalte für fünf Epochen und der Spieltisch aus Sicht der eigenen Delegation.
+Stand: 6. Dezember 2026, Version 3.1.0 (neue Oberfläche, Online-Modus, überarbeiteter Spieltisch, Regeln als PDF, Smartphone und Tablet). Regelversion 3 unverändert: Europapunkte aus Siedlungen, Spezialisierungen der Städte, Diplomatie nur aus richtigen Antworten und als Handelsgebühr. Dazu kommen die endgültigen Inhalte für fünf Epochen und der Spieltisch aus Sicht der eigenen Delegation.
 
 Alle Zahlen stammen aus automatischen Tests, Bot-Simulationen und Browser-Läufen dieses Standes. **Mit Menschen wurde nicht getestet.** Eine Vorlage für solche Tests liegt in [SPIELTEST-PROTOKOLL.md](SPIELTEST-PROTOKOLL.md).
 
@@ -9,10 +9,11 @@ Alle Zahlen stammen aus automatischen Tests, Bot-Simulationen und Browser-Läufe
 | Prüfung | Ergebnis |
 |---|---|
 | `npx tsc --noEmit` | ohne Fehler |
-| `npm test` (Vitest, `tests/eurolity.test.ts`) | 53 Tests bestanden |
-| `npm run build` | erfolgreich; 32 Dateien im Offline-Cache; Hinweis von Vite auf einen Teil über 500 kB (Three.js) |
-| Playwright `e2e/eurolity.spec.ts` | 10 Tests bestanden (4,2 min), die Echtzeitmessung „Gemessene Spieldauer“ nur auf Anforderung |
-| Playwright `e2e/screenshots.spec.ts` (`BILDER=1`) | 7 Tests bestanden (3,4 min); 77 Bilder in [bilder-eurolity](bilder-eurolity/) |
+| `npm test` (Vitest, `tests/eurolity.test.ts`, `tests/online.test.ts`) | 61 Tests bestanden (54 Regeltests, 7 Online-Tests) |
+| `npm run build` | erfolgreich; 45 Dateien im Offline-Cache; Hinweis von Vite auf Teile über 500 kB (Anwendung, Three.js) |
+| Playwright `e2e/eurolity.spec.ts` + `e2e/online.spec.ts` | 11 Tests bestanden (3,3 min), 1 übersprungen: die Echtzeitmessung „Gemessene Spieldauer“ läuft nur auf Anforderung |
+| Playwright `e2e/screenshots.spec.ts` (`BILDER=1`) | 10 Tests bestanden (3,6 min); 90 Bilder in [bilder-eurolity](bilder-eurolity/) |
+| `npm run regeln-pdf` | `public/eurolity-spielregeln.pdf`, 5 Seiten A4, 2,0 MB; Seiten in der Druckansicht `?druck=regeln` ohne Überlauf geprüft |
 
 **Regeltests (Vitest)**
 - **Einkommen:** Jede Siedlung bringt je 1 Kapital, Industrie und Wissen plus ihre Spezialisierung. Der Ausbau zur Stadt gibt +1 auf die Spezialisierung. Siedlungen bringen nie Diplomatie. Alle 31 Hauptstädte haben eine Spezialisierung mit Bonus 1 oder 2.
@@ -54,6 +55,35 @@ Alle Zahlen stammen aus automatischen Tests, Bot-Simulationen und Browser-Läufe
 - Territorien und „Besitz anzeigen“
 
 Die Tests mit vollständigen Partien bedienen die Oberfläche wie ein Mensch: Startstadt, Fragen, Kompass, Effekte, Zug beenden.
+
+## Online-Modus (neu in 3.1)
+
+**Was geprüft ist**
+- **Vitest, `tests/online.test.ts`:**
+  - Raum-Code (nur eindeutige Zeichen, Normalisierung der Eingabe)
+  - Platzvergabe im Warteraum, eindeutige Farben, Start erst bei bereiten und verbundenen Gästen
+  - Berechtigung: Nur der Platz am Zug darf handeln; Systemaktionen (`ack`, `tick`, `showQuestion`) nie von Gästen
+  - Verdeckung: richtige Antwort, Seed und fremde Antworten sind im veröffentlichten Zustand nicht enthalten
+  - Durchlauf Gastgeber ↔ Gast über die lokale Datenschicht: Beitritt mit Fehlermeldungen, Bereitschaft, Start, Aktion des Gastes, Abweisen einer fremden Aktion, Fortsetzen des Gastgebers aus den gespeicherten Aktionen mit identischem Zustand
+- **Playwright, `e2e/online.spec.ts`** (zwei Tabs, lokale Datenschicht `?netz=lokal`): Raum erstellen, QR-Code, Beitritt über den Link, vergebene Wunschfarbe, bereit, Start, Startstädte, Warten auf die Bestätigung der anderen, gleiche Frage bei beiden, verdeckte Antwort, Auflösung, Trennung des Gastes mit Wartebanner.
+- **Von Hand im Browser** (lokale Datenschicht, zwei Tabs, auch in Smartphone-Größe): Neuladen des Gastes und Wiedereinstieg; Neuladen des Gastgebers („Gastgeber getrennt“ beim Gast, danach geht es weiter); Gast verlässt die Partie → 60 s Countdown → ein Computer übernimmt den Platz.
+
+**Was nicht geprüft ist**
+- **Kein Test gegen einen echten Firebase-Server oder den Firebase-Emulator.** In der Entwicklungsumgebung fehlte Java für den Emulator, und es gab keine Firebase-Zugangsdaten. Die Firebase-Anbindung (`src/net/firebaseBackend.ts`) und die Sicherheitsregeln (`firebase/database.rules.json`) sind nur geschrieben und typgeprüft. Vor der Veröffentlichung muss eine Partie über zwei Geräte mit echtem Firebase-Projekt gespielt werden.
+- Keine Messung über echte Mobilfunknetze (Verzögerung, Verbindungsabbrüche).
+- Kein Gastgeberwechsel: Verlässt der Gastgeber die Partie endgültig, endet sie für alle nach 5 Minuten.
+
+## Smartphone und Tablet (3.1)
+
+Geprüft in Chrome mit Gerätesimulation (375 × 812, 390 × 844, 768 × 1024, 820 × 1180), nicht auf echten Geräten.
+- Hauptmenü, Spielen, Spielvorbereitung, Regeln, Einstellungen, Online-Übersicht, Beitreten, Warteraum (Gastgeber und Gast), Partie mit Frage, Kompass, Bauen, Investieren, Handeln.
+- **Bei dieser Durchsicht behoben:**
+  - Grüne und rote Schaltflächen wurden nach dem Antippen hell (Hover-Zustand blieb auf Touch-Geräten hängen); Hover gilt jetzt nur für Geräte mit Maus.
+  - Bis zu vier Meldungen lagen übereinander auf der Karte; auf dem Telefon sind es jetzt höchstens zwei (alle stehen in der Chronik).
+  - Die Startansicht zeigt im Hochformat einen steileren Blick (Tablet) bzw. nur das Brett (Telefon); vorher nutzte der Tisch nur das mittlere Drittel des Bildschirms.
+  - Kleinere Stadtnamen auf dem Telefon, kompakteres Hauptmenü, gestapelte Karte „Laufende Partie fortsetzen“.
+  - Statuskarte am Tisch: Die Beschriftung „Europapunkte“ war abgeschnitten.
+- **Bleibt:** Auf dem Telefon überdecken sich die Stadtnamen in Mitteleuropa, bis man hineinzoomt. Der Kompass dreht dort im Fenster statt am Tisch.
 
 ## Simulation
 
@@ -166,20 +196,19 @@ Die letzte Echtzeitmessung (13,4 min bei 6 Delegationen) stammt aus Version 1.0 
 
 ## Bildschirmfotos und Sichtprüfung
 
-Die 77 Bilder in [bilder-eurolity](bilder-eurolity/) wurden am 6. Dezember 2026 mit diesem Stand aufgenommen (`BILDER=1 npx playwright test -c playwright.local.config.ts e2e/screenshots.spec.ts`). Angesehen wurden Frage, Kompass, Bauen, der neue Spieltisch (`13-spieltisch` bei 1920 × 1080, 1366 × 768, 1280 × 800 und Tablet), das Smartphone und das Epochenarchiv.
+Die 90 Bilder in [bilder-eurolity](bilder-eurolity/) wurden am 6. Dezember 2026 mit Version 3.1.0 aufgenommen (`BILDER=1 npx playwright test e2e/screenshots.spec.ts`). Neu sind die Online-Bilder (`online-01` bis `online-04` bei 1366 × 768 und Smartphone), `01b-spielen` und der Tisch mit 4 bzw. 6 Delegationen (`spieltisch-4-delegationen`, `spieltisch-6-delegationen`). Angesehen wurden zuletzt der Spieltisch bei 1920 × 1080 und Tablet, der Tisch mit 6 Delegationen (keine Aufsteller im Brett), die Warteräume und die Smartphone-Partie.
 
 **Bei dieser Durchsicht behoben**
 - In der Tischansicht wurden die hinteren Gegnerstandbilder vom oberen Rand abgeschnitten. Die Kamera der „Übersicht“ steht jetzt etwas höher und weiter hinten.
 - Der Testhelfer erkannte das Kompassergebnis am Tisch (`.compass-dock`) nicht als offenen Dialog. Dadurch brachen drei Bildläufe ab.
 - Fünf Bilder vom 3. Dezember, die noch die alte Oberfläche zeigten, wurden entfernt.
 
-**Bei der Durchsicht sichtbar, nicht behoben**
-- 1366 × 768: Der Hinweis zur Aktionsphase liegt über den Köpfen der hinteren Gegner.
-- Tablet hochkant: Die Tischansicht ist eng; die seitlichen Gegner liegen außerhalb des Bildes.
-- Smartphone: Die Kompasskarte verdeckt die unteren Meldungen.
+**Bei der Durchsicht von 3.0 sichtbar, in 3.1 bearbeitet**
+- Tablet hochkant: Die Tischansicht war eng; jetzt steilerer Blick, alle Aufsteller im Bild.
+- Smartphone: Der Kompass dreht im Fenster; Meldungen sind auf zwei begrenzt.
 
 **Lücken der Bildschirmfotos**
-- Die Bilder laufen im Testmodus `?schnell` mit reduzierter Bewegung. Die Kamerafahrt zum Kompass und die Drehung sind deshalb auf keinem Bild zu sehen; geprüft sind sie im Browser-Test.
+- Die Bilder laufen im Testmodus `?schnell` mit reduzierter Bewegung. Die Kamerafahrt zum Kompass, die Drehung und der Flug der Figur vom Vorrat aufs Brett sind deshalb auf keinem Bild zu sehen. Kompass und Drehung prüft der Browser-Test. Den Figurenflug habe ich im Browser an einem angehaltenen Bild eines eigenen Straßenbaus geprüft: Die Figur flog vom Vorrat zum Ziel, war aber sehr klein. Sie startet jetzt in Vorratsgröße; diese Änderung ist nicht erneut im Bild geprüft. Baut ein Computer direkt nach seiner Kompassdrehung, steht die Kamera bei schnellen Computern noch am Kompass, und der Flug ist nicht zu sehen.
 - Das Foto `04-epoche` entsteht nur, wenn die Epochenkarte beim Aufnehmen noch steht.
 - Raub- und Sabotage-Meldungen sind auf keinem Bild zu sehen.
 
@@ -211,4 +240,7 @@ Die 77 Bilder in [bilder-eurolity](bilder-eurolity/) wurden am 6. Dezember 2026 
   - Welt, Figuren, Gegnerstandbilder, Karten und Kompass sind stilisierte Modelle aus Grundkörpern und prozeduralen Texturen. Es sind keine hochwertigen 3D-Modelle.
   - Die Epochenbilder sind gezeichnete, animierte Vektorillustrationen und keine historischen Fotos.
   - Dialoge haben eine Einblendung, aber keine Ausblendanimation.
+  - Die 60 Modelle der Sehenswürdigkeiten wurden in 3.1 nicht überarbeitet. Die Stadtstufe nutzt das größere Modell der früheren Stufe 3.
+- **Online:** nur mit der lokalen Datenschicht getestet, nicht mit Firebase (siehe oben).
+- **Mobilgeräte:** nur mit der Gerätesimulation von Chrome geprüft, nicht auf echten Telefonen oder Tablets (Safari auf iOS ungeprüft).
 - **Raub und Sabotage im Browser:** Die großen Meldungen sind nur über Regeltests geprüft.

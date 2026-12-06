@@ -1,13 +1,13 @@
 # EUROLITY – Entdecke Europa. Baue Geschichte.
 
-EUROLITY ist ein deutschsprachiges digitales Brettspiel für den Browser. Du spielst gegen 3 bis 5 Computer-Delegationen auf einer hexagonalen Europakarte:
+EUROLITY ist ein deutschsprachiges digitales Brettspiel für den Browser. Du spielst offline gegen 3 bis 5 Computer-Delegationen oder online mit Freunden (freie Plätze übernehmen Computer) auf einer hexagonalen Europakarte:
 - Baue Straßen zwischen Hauptstädten, gründe Siedlungen und baue sie zu Städten aus. Jede Hauptstadt hat eine Spezialisierung (Kapital, Industrie oder Wissen).
 - Beantworte in jedem Zug eine Geschichtsfrage. Nur richtige Antworten bringen Diplomatie, die Währung für Handel und Bank.
 - Sammle Europapunkte mit Siedlungen, Städten und Sehenswürdigkeiten.
 
 Eine Partie hat 5 Runden, eine je Epoche. Es gibt kein Zeitlimit; nur jede Geschichtsfrage hat 30 Sekunden. Jede Straße gehört genau einer Delegation.
 
-Das Spiel läuft vollständig im Browser. Es braucht keinen Server, kein Konto und keine kostenpflichtigen Dienste.
+Das Spiel läuft vollständig im Browser. Offline-Partien brauchen keinen Server und kein Konto. Für Online-Partien nutzt es ein eigenes Firebase-Projekt im kostenlosen Tarif (siehe unten); die Spielerinnen und Spieler brauchen auch dort kein Konto.
 
 ## Lokal starten
 
@@ -18,7 +18,34 @@ npm ci
 npm run dev
 ```
 
-Die im Terminal angezeigte Adresse im Browser öffnen. **Spielen** führt zur Spielvorbereitung mit Name, Farbe, Avatar, Spielerzahl und Schwierigkeit. **Tutorial** erklärt die ersten Schritte. **Spielregeln** öffnet das Regelheft mit Schnellstart und 20 Kapiteln.
+Die im Terminal angezeigte Adresse im Browser öffnen. Das Hauptmenü hat fünf Einträge:
+- **Spielen**: „Gegen Computer“ (offline, mit Name, Farbe, Porträt, Spielerzahl und Schwierigkeit) oder „Mit Freunden“ (online). Eine laufende Offline-Partie lässt sich hier fortsetzen.
+- **Tutorial**: geführte erste Partie.
+- **Spielregeln**: Regelheft mit Schnellstart und 20 Kapiteln.
+- **Geschichte entdecken**: Archiv der Epochen und Sehenswürdigkeiten.
+- **Einstellungen**: Ton, Grafik, Spiel, Spielstände (Datei laden, alte Stände exportieren) und „Über“ mit Mitwirkenden und Quellen.
+
+## Online spielen
+
+Ablauf: **Spielen → Mit Freunden → Spiel erstellen**. Der Gastgeber sieht einen sechsstelligen Raum-Code und einen QR-Code (Link `?join=CODE`). Mitspieler wählen **Spiel beitreten** und geben den Code ein oder scannen den QR-Code. Alle Gäste melden sich bereit, dann startet der Gastgeber. Plätze: 4 bis 6, freie Plätze spielen Computer.
+
+Technik:
+- **Gastgeber-Prinzip.** Nur der Browser des Gastgebers führt die Spielregeln aus (dieselbe Engine wie offline). Gäste senden ihre Aktionen; der Gastgeber prüft, ob der Absender sie ausführen darf.
+- **Geheimes bleibt geheim.** Der veröffentlichte Zustand enthält weder die richtige Antwort noch fremde Antworten vor der Auflösung, noch den Zufallsstartwert.
+- **Verbindungsabbruch.** Trennt sich ein Gast, wartet die Partie 60 Sekunden. Danach spielt der Computer für ihn, bis er über „Online-Partie fortsetzen“ zurückkommt.
+- **Gastgeber getrennt.** Ist der Gastgeber weg, wartet die Partie. Er setzt sie im selben Tab fort (der Spielstand liegt im Raum). Nach 5 Minuten gilt der Raum für die Gäste als geschlossen. Einen Wechsel des Gastgebers gibt es nicht.
+- **Kennung je Tab.** Die anonyme Kennung gilt je Browser-Tab und übersteht ein Neuladen, nicht aber das Schließen des Tabs.
+
+Einrichtung (einmalig, durch die Betreiberin oder den Betreiber der Seite):
+1. In der [Firebase-Konsole](https://console.firebase.google.com/) ein Projekt anlegen (Spark-Tarif, kostenlos).
+2. **Authentication → Anmeldemethode → Anonym** aktivieren.
+3. **Realtime Database** anlegen und unter **Regeln** den Inhalt von [`firebase/database.rules.json`](firebase/database.rules.json) einfügen und veröffentlichen.
+4. Eine **Web-App** registrieren und deren Werte in `.env.local` eintragen (Vorlage: [`.env.example`](.env.example)). Beim Hosting (z. B. Vercel) dieselben Variablen als Umgebungsvariablen setzen.
+5. Neu bauen (`npm run build`). Ohne diese Werte zeigt „Mit Freunden“ einen Hinweis, alles andere funktioniert.
+
+Zum Ausprobieren ohne Firebase: `?netz=lokal` an die Adresse hängen. Dann teilen sich alle Tabs desselben Browsers die Räume (so laufen auch die automatischen Tests).
+
+Grenzen: Abgeschlossene Räume werden nicht automatisch gelöscht. Sie sind klein (Zustand als Text), lassen sich aber in der Firebase-Konsole unter `rooms` entfernen. Getestet wurde der Online-Modus mit der lokalen Datenschicht (Unit- und Browser-Tests). Gegen einen echten Firebase-Server wurde er in dieser Entwicklungsumgebung nicht getestet.
 
 ## Prüfen und bauen
 
@@ -30,6 +57,7 @@ Die im Terminal angezeigte Adresse im Browser öffnen. **Spielen** führt zur Sp
 | `npm run test:e2e` | Browser-Tests (Playwright); startet Entwicklungs- und Vorschauserver selbst |
 | `npm run simulate -- --games 1200` | Bot-Simulation, siehe `scripts/simulate.ts` |
 | `BILDER=1 npx playwright test screenshots` | Bildschirmfotos nach `docs/bilder-eurolity/` |
+| `npx playwright test online` | Online-Modus mit zwei Tabs (lokale Datenschicht) |
 | `?debug=routes` an der Adresse (Entwicklungsserver) | Prüfansicht der Straßenverläufe, Brücken, Tunnel und Stadtzonen |
 | `DAUER=6 npx playwright test -g "Gemessene"` | Echtzeitmessung einer Partie mit 6 Delegationen (etwa 15–25 Minuten) |
 
@@ -42,13 +70,14 @@ Die Browser-Tests verwenden standardmäßig das installierte Google Chrome. Mit 
 Auf Vercel:
 1. Projektordner importieren.
 2. Buildbefehl `npm run build` und Ausgabeverzeichnis `dist` eintragen. Die Datei `vercel.json` setzt das bereits.
+3. Für den Online-Modus die fünf Variablen `VITE_FIREBASE_*` unter „Environment Variables“ eintragen.
 
 Nach dem ersten Besuch funktioniert das Spiel auch offline.
 
 ## Spielstände
 
 - Die laufende Partie wird automatisch im Browser gespeichert (`localStorage`, Schlüssel `eurolity-autosave-2`).
-- Über das Pausenmenü lässt sie sich als JSON-Datei exportieren und im Hauptmenü wieder laden.
+- Über das Pausenmenü lässt sie sich als JSON-Datei exportieren und unter Einstellungen → Spielstände wieder laden.
 - Beim Laden werden alle Aktionen erneut abgespielt und mit dem gespeicherten Zustand verglichen. Einnahmen, Antworten und Kompass zählen dadurch nie doppelt.
 - Spielstände des Vorgängers EUROPA 4.0 werden erkannt und nur als Datei zum Herunterladen angeboten. Sie lassen sich nicht weiterspielen.
 
@@ -66,7 +95,7 @@ Nach dem ersten Besuch funktioniert das Spiel auch offline.
 
 ## Stand
 
-Version 3.0.0-beta.1 (Regelversion 3).
+Version 3.1.0 (Regelversion 3): neue Oberfläche, Online-Modus mit Raum-Code und QR-Code, überarbeiteter Spieltisch, Regeln als PDF, Bedienung auf Smartphone und Tablet.
 
 **Regeln:** Europapunkte aus Siedlungen (Startsiedlung 0, weitere 1, Stadt 2) und Sehenswürdigkeiten; ein gemeinsamer Ausbau zur Stadt; jede Hauptstadt hat eine Spezialisierung; Diplomatie gibt es nur für richtige Antworten und sie dient als Handelsgebühr und in der Bank (4:1). Einzelheiten in [GAME_DESIGN.md](GAME_DESIGN.md).
 

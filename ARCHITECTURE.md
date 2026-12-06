@@ -1,6 +1,6 @@
 # Architektur
 
-EUROLITY ist eine statische Single-Page-App mit React 19, TypeScript und Vite. Die 3D-Karte nutzt Three.js. Es gibt keinen Server: Spielstände liegen im Browser oder in exportierten JSON-Dateien.
+EUROLITY ist eine statische Single-Page-App mit React 19, TypeScript und Vite. Die 3D-Karte nutzt Three.js. Offline gibt es keinen Server: Spielstände liegen im Browser oder in exportierten JSON-Dateien. Online-Partien nutzen eine Firebase Realtime Database als gemeinsamen Datenbaum; die Regeln laufen dabei im Browser des Gastgebers.
 
 ## Programmteile
 
@@ -17,9 +17,11 @@ EUROLITY ist eine statische Single-Page-App mit React 19, TypeScript und Vite. D
 | `src/data/` | Hexkarte (erzeugt), Sehenswürdigkeiten mit Quellen, Spezialisierungen der Städte (`cityProfiles.ts`), Zeitleiste |
 | `src/rendering/` | Three.js: Hexwelt (`hexWorld.ts`), prozedurale Modelle (`models.ts`, `miniatures.ts`) |
 | `src/game/` | Spielansicht: Zustand und Automatik (`useGame.ts`), Karte 3D/2D, Dialoge, Panels, Tutorial, Ereignistexte |
-| `src/ui/` | Menü, Spielvorbereitung, Einstellungen, Regelheft, Geschichtsarchiv, Marke, Speichern, Klang |
-| `scripts/` | Kartengenerator (Python), Inhaltswerkzeuge, Simulation, Offline-Cache |
-| `tests/` | Regeltests (Vitest) |
+| `src/ui/` | Menü, Spielen (Offline/Online), Spielvorbereitung, Online-Räume (`Online.tsx`), Einstellungen, Regelheft, Druckansicht der Kurzregeln (`RulesPrint.tsx`), Geschichtsarchiv, Marke, Speichern, Klang |
+| `src/net/` | Online-Modus: Datenschicht (`backend.ts`, `firebaseBackend.ts`, `localBackend.ts`), Raumregeln ohne Netzwerk (`room.ts`), Gastgeber und Gast (`online.ts`) |
+| `scripts/` | Kartengenerator (Python), Inhaltswerkzeuge, Simulation, Offline-Cache, Regel-PDF (`regeln-pdf.ts`) |
+| `firebase/` | Sicherheitsregeln der Realtime Database |
+| `tests/` | Regeltests und Online-Regeln (Vitest) |
 | `e2e/` | Browser-Tests, Bildschirmfotos und Zeitmessung (Playwright) |
 
 ## Aktionsweg
@@ -132,11 +134,37 @@ Es ist immer höchstens ein Dialog offen. Die Reihenfolge ist:
 
 `scripts/offline.mjs` schreibt nach dem Build einen Service Worker, der alle Dateien aus `dist/` vorhält (Cache-Präfix `eurolity-`).
 
-## Späterer Mehrspielermodus
+## Online-Modus (`src/net/`)
 
-Die Regeln sind bereits als reine Funktionen über serialisierbare Aktionen gebaut. Ein Server müsste:
-- Aktionen mit `validateAction` prüfen,
-- sie in fester Reihenfolge verteilen,
-- Zeitüberschreitungen selbst auslösen.
+**Gastgeber-Prinzip.** Der Browser des Gastgebers führt `useGame` wie offline aus: Bots, Fragezeit, Kompass und Zeitüberschreitungen laufen nur dort. Gäste führen keine Regeln aus. Sie zeigen den veröffentlichten Zustand und senden ihre Aktionen als Absichten.
 
-Online-Mehrspieler ist nicht umgesetzt.
+**Datenbaum je Raum** (`rooms/CODE`, Code aus 6 Zeichen ohne 0/O/1/I):
+
+| Knoten | Inhalt | schreibt |
+|---|---|---|
+| `meta` | Gastgeber, Status (`lobby`, `playing`, `ended`, `closed`), Plätze, Schwierigkeit, Platzzuordnung, Warten/Vertretung, Herzschlag des Gastgebers | Gastgeber |
+| `members/{uid}` | Name, Farbe, Porträt, Wappen, bereit, online, Herzschlag | jeder sich selbst |
+| `lobby` | vom Gastgeber berechnete Plätze (JSON) | Gastgeber |
+| `intents/{uid}` | gesendete Aktionen (JSON); der Gastgeber verarbeitet und löscht sie | Gast |
+| `pub/state`, `pub/log/{n}` | öffentlicher Zustand ohne Geheimnisse; Protokoll Eintrag für Eintrag | Gastgeber |
+| `priv/start`, `priv/actions/{n}` | Konfiguration, Seed und alle Aktionen zum Fortsetzen | Gastgeber (nur er liest) |
+
+Zustand, Protokoll und Aktionen werden in **einer** Schreiboperation veröffentlicht. `priv` und `pub` passen deshalb immer zusammen. Werte liegen als JSON-Text vor, weil die Datenbank `null` in Listen verliert.
+
+**Prüfung der Absender** (`actionAllowed`): `ack`, `tick` und `showQuestion` darf nur der Gastgeber auslösen. Eine Antwort gilt nur für den eigenen Platz. Alle anderen Aktionen nur, wenn `actorOf` den Platz des Absenders ergibt. Danach prüft `validateAction` wie offline.
+
+**Geheimnisse** (`maskState`): Seed und Zufallszustand werden 0. Die richtige Antwort wird −1, solange die Frage offen ist. Abgegebene Antworten erscheinen nur als „hat geantwortet“ (−2). Die eigene Antwort behält der Gast lokal (`composeState`).
+
+**Anwesenheit**
+- Jeder Teilnehmer zählt alle 3 s einen Herzschlag hoch. Beim Trennen setzt die Datenbank `online = false` (`onDisconnect`).
+- Der Gastgeber hält die Partie für eine getrennte Delegation 60 s an und zeigt allen einen Hinweis.
+- Danach vertritt der Computer diesen Platz (`takeover`), bis die Person zurück ist.
+- Gäste erkennen am stehenden Herzschlag, dass der Gastgeber weg ist. Nach 5 Minuten gilt der Raum für sie als geschlossen.
+
+**Bestätigungen:** Epoche und Auswertung gehen weiter, sobald alle anwesenden Menschen „Weiter“ gedrückt haben, spätestens nach 9 s. Offen gebliebene Handelsangebote an Menschen gelten nach 30 s als abgelehnt.
+
+**Datenschichten**
+- `firebase`: Realtime Database mit anonymer Anmeldung. Die Kennung gilt je Tab (`browserSessionPersistence`). Der Code wird erst beim Öffnen des Online-Modus geladen.
+- `lokal` (`?netz=lokal`): gemeinsamer Baum im `localStorage`, Benachrichtigung über `BroadcastChannel`, Kennung je Tab. Für Tests und zum Ausprobieren.
+
+**Grenzen:** Es gibt keinen Gastgeberwechsel; verlässt der Gastgeber die Partie endgültig, endet sie. Die Sicherheitsregeln verhindern Fremdschreiben, prüfen aber keine Spielregeln, denn das tut der Gastgeber. Ein manipulierter Gastgeber-Browser könnte also falsch spielen.

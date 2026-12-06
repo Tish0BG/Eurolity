@@ -1,6 +1,6 @@
 # Weiterentwicklung
 
-Stand: EUROLITY 3.0.0-beta.1 (Regelversion 3, Spieltisch aus Sicht der eigenen Delegation).
+Stand: EUROLITY 3.1.0 (Regelversion 3, Spieltisch aus Sicht der eigenen Delegation, Online-Modus).
 
 ## Inhalte
 
@@ -32,7 +32,8 @@ Stand: EUROLITY 3.0.0-beta.1 (Regelversion 3, Spieltisch aus Sicht der eigenen D
     - Leuchten bei Sehenswürdigkeiten, Erschütterung bei Sabotage
     - fliegende Ressourcen bei Einnahmen und Raub
     - Autos auf Landstraßen (nicht in der Grafikstufe niedrig)
-    - Kompass am Spieltisch mit Kamerafahrt, Ratschenklicks und federndem Zeiger
+    - Kompass am Spieltisch mit Kamerafahrt, Ratschenklicks, federndem Zeiger und Schild mit Name und Ergebnis
+    - Bauen: Die Figur fliegt vom eigenen Vorrat bzw. vom Platz der anderen Delegation auf das Brett
     - animierte Epochenillustrationen, Zugbanner mit Porträt, schaukelnde Boote
     - Kamerafahrt zum Spielende vor der Rangliste
   - Noch nicht umgesetzt:
@@ -42,17 +43,26 @@ Stand: EUROLITY 3.0.0-beta.1 (Regelversion 3, Spieltisch aus Sicht der eigenen D
     - eigene Bausequenzen je Gebäudetyp (heute ein gemeinsames Wachstum)
 - **Darstellung, noch offen**
   - Die Modelle sind stilisierte Miniaturen aus Grundkörpern, keine detaillierten 3D-Modelle. Die Figuren am Tisch sind einfache Spielsteine.
-  - Die Aufsteller ganz im Norden liegen bei kleinen Fenstern teilweise unter der Delegationsleiste; die Karten und der Vorrat vor dir unter dem Kompassfenster, solange es offen ist.
-  - Die Stadtstufe nutzt das Modell der früheren Stufe 3 (große Stadt); eigene Bausequenzen je Stufe fehlen.
+  - Die Aufsteller ganz im Norden liegen bei kleinen Fenstern teilweise unter der Delegationsleiste.
+  - Die Stadtstufe nutzt bewusst das größere Modell (früher Stufe 3), damit der Ausbau auf der Karte deutlich sichtbar ist. Das kleinere Stufe-2-Modell wird nicht verwendet.
+  - Die 60 Sehenswürdigkeiten-Modelle wurden in Version 3.1 nicht überarbeitet; Häuser, Gärten und Plätze der Siedlungen haben mehr Details erhalten.
   - Umkämpfte Felder zeigen eine neutrale Kontur statt getrennter Konturen je Delegation.
   - Archiv und Regelheft sind nicht als illustriertes Buch mit Blätteranimation gestaltet.
   - Das Logo wurde nicht neu entworfen.
   - Lichtstimmungen (Abendsonne, Abend) fehlen.
 - **Mehr Browser-Abdeckung:** Raub- und Sabotage-Meldungen sind nur in Regeltests (Vitest) geprüft, nicht in einem Browser-Test. Die Kamerafahrt der Siegerehrung wurde nicht in einem Bildschirmfoto geprüft.
-- **Smartphone:** spielbar im Hochformat. Auf sehr kleinen Bildschirmen verdecken Dialoge die Karte.
+- **Smartphone und Tablet:** spielbar im Hochformat, geprüft nur mit der Gerätesimulation von Chrome (nicht auf echten Geräten, Safari auf iOS ungeprüft).
+  - Auf dem Telefon zeigt die Startansicht nur das Brett; der Kompass dreht im Fenster statt am Tischrand.
+  - Die Stadtnamen in Mitteleuropa überdecken sich auf dem Telefon, bis man hineinzoomt. Eine automatische Ausdünnung der Beschriftungen fehlt.
+  - Dialoge verdecken die Karte, solange sie offen sind.
 
 ## Technik
 
-- **Online-Mehrspieler:** im Hauptmenü als „In Entwicklung“ gekennzeichnet. Die Engine ist dafür vorbereitet (reine Funktionen, serialisierbare Aktionen). Server, Lobby und Synchronisierung fehlen.
+- **Online-Mehrspieler:** umgesetzt mit Firebase (Gastgeber-Prinzip, siehe [ARCHITECTURE.md](ARCHITECTURE.md)). Offen:
+  - Test gegen einen echten Firebase-Server bzw. den Firebase-Emulator (in der Entwicklungsumgebung fehlte Java für den Emulator).
+  - Gastgeberwechsel, wenn der Gastgeber die Partie endgültig verlässt.
+  - Automatisches Löschen alter Räume (heute manuell in der Firebase-Konsole).
+  - Chat oder Schnellnachrichten zwischen den Spielern.
+  - Prüfung der Spielregeln auf dem Server (heute vertrauen alle dem Gastgeber-Browser).
 - **Bots im Web Worker:** Die Bots rechnen heute im Hauptthread. Bei schwacher Hardware könnten sie in einen Worker verlegt werden.
 - **Wiederholung:** Eine Partie lässt sich aus den gespeicherten Aktionen nachspielen. Eine Ansicht dafür fehlt noch.

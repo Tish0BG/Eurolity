@@ -61,7 +61,8 @@ for (const size of sizes) {
     await prepare(page, size.width < 500 ? 'low' : 'high')
     await page.goto('/?schnell')
     await shot(page, size.name, '01-hauptmenue')
-    await page.getByRole('button', { name: 'Spielen' }).click()
+    await page.locator('.menu-item', { hasText: 'Spielen' }).click()
+  await page.getByRole('button', { name: /Gegen Computer/ }).click()
     await shot(page, size.name, '02-spielvorbereitung')
     await page.getByRole('button', { name: 'Partie starten' }).click()
     await expect(page.locator('.world-label.target').first()).toBeVisible({ timeout: 20000 })
@@ -147,7 +148,8 @@ test('Bildschirmfotos Regelheft, Archiv, 2D-Karte und Spielende', async ({ page 
   await shot(page, 'tutorial', 'schritt-1')
   await page.getByRole('button', { name: 'Menü' }).click()
   await page.getByRole('button', { name: /Zum Hauptmenü/ }).click()
-  await page.getByRole('button', { name: 'Spielen' }).click()
+  await page.locator('.menu-item', { hasText: 'Spielen' }).click()
+  await page.getByRole('button', { name: /Gegen Computer/ }).click()
   await page.getByRole('button', { name: 'Partie starten' }).click()
   await page.locator('.b2-city.target').first().waitFor()
   await shot(page, '2d', 'karte')
@@ -189,7 +191,8 @@ test('Bildschirmfotos Diorama-Motive', async ({ page }) => {
   await page.waitForTimeout(5000)
   await shot(page, 'diorama', '01-hauptmenue-karte')
   await page.goto('/?schnell')
-  await page.getByRole('button', { name: 'Spielen' }).click()
+  await page.locator('.menu-item', { hasText: 'Spielen' }).click()
+  await page.getByRole('button', { name: /Gegen Computer/ }).click()
   await page.getByRole('button', { name: 'Partie starten' }).click()
   await expect(page.locator('.world-label.target').first()).toBeAttached({ timeout: 20000 })
   await page.waitForTimeout(2500)
@@ -228,4 +231,61 @@ test('Bildschirmfotos Diorama-Motive', async ({ page }) => {
   await shot(page, 'diorama', '05-kueste-westen')
   await look(6, 2.5, 5, 5.2, 0.1, 2.6)
   await shot(page, 'diorama', '06-strasse-nah')
+})
+
+/** Online: Übersicht, Warteraum mit Code und QR-Code, Beitreten – Desktop und Smartphone (lokale Datenschicht) */
+for (const size of [sizes[1], sizes[4]]) {
+  test(`Bildschirmfotos Online ${size.name}`, async ({ browser }) => {
+    test.skip(!process.env.BILDER, 'nur auf Anforderung')
+    test.setTimeout(120000)
+    const ctx = await browser.newContext({ viewport: { width: size.width, height: size.height } })
+    const host = await ctx.newPage()
+    await prepare(host, 'low')
+    await host.goto('/?netz=lokal')
+    await host.locator('.menu-item', { hasText: 'Spielen' }).click()
+    await host.getByRole('button', { name: /Mit Freunden/ }).click()
+    await shot(host, size.name, 'online-01-uebersicht')
+    await host.getByRole('button', { name: /Spiel erstellen/ }).click()
+    const code = (await host.locator('.room-code').getAttribute('aria-label'))!.replace('Raum-Code ', '').replace(/ /g, '')
+    const guest = await ctx.newPage()
+    await guest.addInitScript(() => {
+      if (!sessionStorage.getItem('prepared')) {
+        localStorage.setItem('eurolity-setup', JSON.stringify({ name: 'Ben', color: 'rot', avatar: 6, players: 5, difficulty: 'normal' }))
+        sessionStorage.setItem('prepared', '1')
+      }
+    })
+    await guest.goto(`/?join=${code}&netz=lokal`)
+    await expect(guest.getByText(/Raum von/)).toBeVisible()
+    await shot(guest, size.name, 'online-02-beitreten')
+    await guest.getByRole('button', { name: 'Beitreten', exact: true }).click()
+    await guest.getByRole('button', { name: 'Ich bin bereit' }).click()
+    await expect(host.locator('.seat-list li', { hasText: 'Ben' })).toContainText('Bereit')
+    await host.bringToFront()
+    await shot(host, size.name, 'online-03-warteraum-gastgeber')
+    await guest.bringToFront()
+    await shot(guest, size.name, 'online-04-warteraum-gast')
+    await ctx.close()
+  })
+}
+
+/** Spieltisch mit 4, 5 und 6 Delegationen (Sitzordnung der Gegner) */
+test('Bildschirmfotos Spieltisch 4–6 Delegationen', async ({ page }) => {
+  test.skip(!process.env.BILDER, 'nur auf Anforderung')
+  test.setTimeout(180000)
+  await page.setViewportSize({ width: 1920, height: 1080 })
+  for (const n of [4, 6]) {
+    await page.addInitScript((k) => {
+      localStorage.clear()
+      localStorage.setItem('eurolity-prefs', JSON.stringify({ music: 0, effects: 0, graphics: 'high', botSpeed: 'fast', reduceMotion: true }))
+      localStorage.setItem('eurolity-setup', JSON.stringify({ name: 'Anna', color: 'blau', avatar: 1, players: k, difficulty: 'normal' }))
+    }, n)
+    await page.goto('/?schnell')
+    await page.locator('.menu-item', { hasText: 'Spielen' }).click()
+    await page.getByRole('button', { name: /Gegen Computer/ }).click()
+    await page.getByRole('button', { name: 'Partie starten' }).click()
+    await expect(page.locator('.world-label.target').first()).toBeVisible({ timeout: 20000 })
+    await page.getByRole('button', { name: 'Übersicht' }).click()
+    await page.waitForTimeout(2600)
+    await shot(page, 'spieltisch', `${n}-delegationen`)
+  }
 })
