@@ -15,7 +15,7 @@ export interface MapProps {
   view: WorldView
   onPick: (kind: 'city' | 'link' | 'supply', id: string) => void
   /** Kompassdrehung am Tisch (nur 3D): neuer key startet die Drehung */
-  compass?: { key: number; sector: SectorId; angle: number } | null
+  compass?: { key: number; sector: SectorId; angle: number; player?: number } | null
   /** Meldet den Stillstand des Tischkompasses */
   onCompassStop?: (key: number) => void
   graphics: 'low' | 'medium' | 'high' | '2d'
@@ -70,7 +70,7 @@ function World3D({ s, view, onPick, graphics, reduceMotion, focus, effects, onFa
   const runSpin = (w: World, c: NonNullable<MapProps['compass']>) => {
     if (c.key <= spun.current) return
     spun.current = c.key
-    w.spinCompass({ sector: c.sector, angle: c.angle }, () => stopRef.current?.(c.key))
+    w.spinCompass({ sector: c.sector, angle: c.angle, player: c.player }, () => stopRef.current?.(c.key))
   }
   const [mode, setMode] = useState<CameraMode>('perspective')
   const [failed, setFailed] = useState(false)

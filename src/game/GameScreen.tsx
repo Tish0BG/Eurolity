@@ -234,7 +234,7 @@ export function GameScreen({ session, prefs, setPrefs, onExit, onNewGame, onRule
     for (const d of ready) onLog(d.entries, d.s, true)
   }, [tableStopped, onLog])
   // In 3D dreht der Kompass am Tischrand; das Fenster zeigt dann nur Knopf und Ergebnis.
-  const tableSpin = onTable && anySpin && anySpin.e.kind === 'spin' && anySpin.i > firstSpin.current ? { key: anySpin.i, sector: anySpin.e.sector, angle: anySpin.e.angle } : null
+  const tableSpin = onTable && anySpin && anySpin.e.kind === 'spin' && anySpin.i > firstSpin.current ? { key: anySpin.i, sector: anySpin.e.sector, angle: anySpin.e.angle, player: anySpin.e.p } : null
   // Fremde Drehung: Anzeige bis zum Stillstand, danach solange der Zug dieser Delegation läuft
   const botSpin =
     !!anySpin && anySpin.e.kind === 'spin' && (anySpin.e.p !== me || (spinningNow && s.active !== me)) && s.phase !== 'end' && (spinningNow || (s.active === anySpin.e.p && !!spin && s.phase !== 'question' && s.phase !== 'questionResult' && s.phase !== 'epoch'))

@@ -21,10 +21,10 @@ import { landmarkModel } from './models'
 import { regionalSettlement } from './settlements'
 import { buildRoads } from './roads'
 import { blobShadow, waterNormal } from './textures'
-import { boardRadius, buildTerrain, type Quality } from './terrain'
+import { boardRadius, buildTerrain, insideBoard, type Quality } from './terrain'
 import { buildVegetation } from './vegetation'
 import { territoryCells, type TerritoryMode } from './territory'
-import { buildTable } from './table'
+import { buildTable, type SupplyKind } from './table'
 import { nextRotation, SPIN_MS } from '../game/Compass'
 import type { SectorId } from '../core/balance'
 
@@ -51,7 +51,7 @@ export interface World {
   /** Langsame Kamerafahrt (Hauptmenü, Siegerehrung); Bedienung ist dabei gesperrt. */
   cinematic(on: boolean): void
   /** Kompass am Tischrand drehen: Kamera fährt hin, onStop beim Stillstand, danach zurück. */
-  spinCompass(result: { sector: SectorId; angle: number }, onStop: () => void): void
+  spinCompass(result: { sector: SectorId; angle: number; player?: number }, onStop: () => void): void
   /** Kurzer Effekt an einer Stadt: Bau, Sabotage, Gewinn. */
   effect(city: string, kind: 'build' | 'shake' | 'glow'): void
   dispose(): void
@@ -87,8 +87,9 @@ export function createWorld(
   })
 
   const scene = new T.Scene()
-  scene.background = new T.Color('#b9ab97')
-  scene.fog = new T.Fog('#b9ab97', 150, 330)
+  // Warmer, gedämpfter Raum hinter dem Tisch (Kartenzimmer), kein greller Hintergrund
+  scene.background = new T.Color('#4b3b2e')
+  scene.fog = new T.Fog('#4b3b2e', 160, 340)
   const lights = buildLights(scene, renderer, opts.quality)
   if (opts.mood) lights.setMood(opts.mood)
 
@@ -153,7 +154,7 @@ export function createWorld(
     for (let tries = 0; spots.length < n && tries < n * 60; tries++) {
       const x = (rnd() * 2 - 1) * boardRadius * 0.95,
         z = (rnd() * 2 - 1) * boardRadius * 0.82
-      if (terrain.heightAt(x, z) > -0.12) continue
+      if (!insideBoard(x, z, boardRadius - 1.5) || terrain.heightAt(x, z) > -0.12) continue
       if (spots.some((p) => Math.hypot(p.x - x, p.z - z) < 2.2)) continue
       spots.push({ x, z, yaw: rnd() * Math.PI * 2, ph: rnd() * 6 })
     }
@@ -369,13 +370,16 @@ export function createWorld(
     g.position.set(0.34, 0.02, -0.3)
     return g
   }
-  function cityContent(s: GameState, id: string) {
+  function cityContent(s: GameState, id: string, me: number) {
     const x = s.settlements[id]
     const node = cityNodes.get(id)!
     const built = landmarksIn(id).filter((l) => s.landmarks[l.id] !== undefined)
     const sig = x ? `${x.owner}|${x.level}|${x.level >= 2 && s.round >= 3}|${built.map((l) => l.id).join(',')}` : 'free|' + built.map((l) => l.id).join(',')
     if (sig === node.sig) return false
     const fresh = node.sig !== ''
+    // Neue Siedlung oder Ausbau: Figur fliegt erst vom Vorrat (bzw. vom Platz der Delegation) aufs Brett
+    const prev = node.sig.split('|')
+    const flight: SupplyKind | null = !fresh || !x ? null : prev[0] !== String(x.owner) ? 'settle' : prev[1] === '1' && x.level === 2 ? 'upgrade' : null
     node.sig = sig
     node.content.clear()
     node.border.visible = !!x
@@ -403,8 +407,41 @@ export function createWorld(
         o.receiveShadow = true
       }
     })
-    if (fresh) growStaggered(node.content)
+    if (fresh && flight && x) {
+      node.content.visible = false
+      flyPiece(flight, x.owner, colorHex[s.players[x.owner].color], me, node.center.clone().setY(node.y + 0.05), () => {
+        node.content.visible = true
+        growStaggered(node.content)
+      })
+    } else if (fresh) growStaggered(node.content)
     return true
+  }
+
+  /** Spielfigur fliegt in einem Bogen vom Vorrat vor dir bzw. vom Aufsteller einer anderen Delegation zum Ziel. */
+  function flyPiece(kind: SupplyKind, owner: number, color: string, me: number, to: T.Vector3, done: () => void) {
+    if (opts.reducedMotion || mode !== 'perspective') return done()
+    const from = owner === me ? table.supplyAt(kind) : (table.seatAt(owner) ?? new T.Vector3(0, 6, -boardRadius))
+    const piece = table.pieceModel(kind, color)
+    const big = kind === 'road' ? 0.55 : 0.5
+    piece.scale.setScalar(big)
+    piece.position.copy(from)
+    scene.add(piece)
+    const peak = Math.max(from.y, to.y) + 7 + from.distanceTo(to) * 0.12
+    const spinY = (Math.random() - 0.5) * 2
+    animate(
+      760,
+      (k) => {
+        const e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2
+        piece.position.lerpVectors(from, to, e)
+        piece.position.y = (1 - e) * (1 - e) * from.y + 2 * (1 - e) * e * peak + e * e * to.y
+        piece.rotation.y = spinY * (1 - e)
+        piece.scale.setScalar(big * (1 - 0.55 * e))
+      },
+      () => {
+        scene.remove(piece)
+        done()
+      }
+    )
   }
 
   // ---------------------------------------------------------------- Animationen
@@ -512,9 +549,16 @@ export function createWorld(
       const owners: Record<string, string> = {}
       for (const [id, o] of Object.entries(s.roads)) owners[id] = colorHex[s.players[o].color]
       const fresh = roads.setOwners(owners)
-      if (!first) for (const f of fresh) reveal(f.node)
+      if (!first)
+        for (const f of fresh) {
+          const to = roads.midpoint(f.id)
+          const owner = s.roads[f.id]
+          f.node.visible = false
+          if (to && owner !== undefined) flyPiece('road', owner, colorHex[s.players[owner].color], v.me, to.clone().setY(to.y + 0.1), () => reveal(f.node))
+          else reveal(f.node)
+        }
     }
-    for (const c of capitals) cityContent(s, c.id)
+    for (const c of capitals) cityContent(s, c.id, v.me)
     table.update(s, v.me)
     roads.highlight(v.links)
     for (const [id, n] of cityNodes) {
@@ -583,6 +627,9 @@ export function createWorld(
       h = host.clientHeight
     renderer.setSize(w, h, false)
     persp.aspect = aspect()
+    // Schmale Bildschirme (Tablet hochkant, Telefon): waagerechten Bildwinkel halten, damit der ganze Tisch sichtbar bleibt
+    persp.fov = persp.aspect >= 1.6 ? 34 : (2 * Math.atan(Math.tan((17 * Math.PI) / 180) * (1.6 / persp.aspect)) * 180) / Math.PI
+    persp.fov = Math.min(persp.fov, 78)
     persp.updateProjectionMatrix()
     const half = boardRadius * 1.02
     const a = aspect()
@@ -676,20 +723,28 @@ export function createWorld(
     }
 
   let compassBusy = 0
-  function spinCompass(result: { sector: SectorId; angle: number }, onStop: () => void) {
+  function spinCompass(result: { sector: SectorId; angle: number; player?: number }, onStop: () => void) {
     const id = ++compassBusy
     const to = nextRotation(table.compass.angle, result, opts.reducedMotion)
+    const who = result.player ?? -1
+    const stop = () => {
+      if (who >= 0) table.compassSign({ player: who, sector: result.sector })
+      onStop()
+      // Schild bleibt eine Weile stehen und verschwindet dann wieder
+      setTimeout(() => id === compassBusy && table.compassSign(null), 6000)
+    }
     if (opts.reducedMotion || mode !== 'perspective' || frozen) {
-      table.compass.spinTo(to, 0, onStop)
+      table.compass.spinTo(to, 0, stop)
       return
     }
+    if (who >= 0) table.compassSign({ player: who })
     // Kamera zum Kompass, nach dem Stillstand zurück zur vorherigen Ansicht
     const backT = controls.target.clone(),
       backP = persp.position.clone()
     const at = table.compassAt.clone()
     const fromT = controls.target.clone(),
       fromP = persp.position.clone()
-    const toP = at.clone().add(new T.Vector3(-4, 17, 15))
+    const toP = at.clone().add(new T.Vector3(-5, 24, 22))
     animate(650, (k) => {
       const e = k * k * (3 - 2 * k)
       controls.target.lerpVectors(fromT, at, e)
@@ -697,7 +752,7 @@ export function createWorld(
     })
     setTimeout(() => {
       table.compass.spinTo(to, SPIN_MS, () => {
-        onStop()
+        stop()
         setTimeout(() => {
           if (id !== compassBusy) return
           const cT = controls.target.clone(),
@@ -707,7 +762,7 @@ export function createWorld(
             controls.target.lerpVectors(cT, backT, e)
             persp.position.lerpVectors(cP, backP, e)
           })
-        }, 1300)
+        }, 1700)
       })
     }, 420)
   }

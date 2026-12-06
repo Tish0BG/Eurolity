@@ -707,3 +707,30 @@ describe('Präsentationswarteschlange', () => {
     expect(q[1].actor).toBe(2)
   })
 })
+
+describe('Spieltisch (Sitzordnung)', () => {
+  it('Aufsteller der anderen Delegationen stehen nie auf Rahmen oder Brett und überlappen nicht', async () => {
+    const { seatLayout, SEAT_INWARD, SEAT_HALF_WIDTH } = await import('../src/rendering/seats')
+    const frame = Math.sqrt(3) * mapRadius + 0.95 + 2.1
+    const apo = (frame * Math.sqrt(3)) / 2
+    for (let n = 1; n <= 5; n++) {
+      const seats = seatLayout(n, frame)
+      expect(seats).toHaveLength(n)
+      for (const p of seats) {
+        // Vordere Ecken des Aufstellers (lokal ±Halbbreite, SEAT_INWARD zur Brettseite) müssen außerhalb des Rahmens liegen
+        for (const lx of [-SEAT_HALF_WIDTH, SEAT_HALF_WIDTH]) {
+          const lz = SEAT_INWARD
+          const wx = p.x + (lx * Math.cos(p.yaw) + lz * Math.sin(p.yaw)) * p.scale
+          const wz = p.z + (-lx * Math.sin(p.yaw) + lz * Math.cos(p.yaw)) * p.scale
+          const ax = Math.abs(wx),
+            az = Math.abs(wz)
+          expect(Math.max(az, ax * (Math.sqrt(3) / 2) + az * 0.5)).toBeGreaterThan(apo)
+        }
+        // nur im Norden (dem eigenen Platz gegenüber)
+        expect(p.z).toBeLessThan(0)
+      }
+      for (let i = 0; i < n; i++)
+        for (let j = i + 1; j < n; j++) expect(Math.hypot(seats[i].x - seats[j].x, seats[i].z - seats[j].z)).toBeGreaterThan(2 * SEAT_HALF_WIDTH * seats[i].scale)
+    }
+  })
+})

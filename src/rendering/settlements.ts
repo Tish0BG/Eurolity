@@ -96,7 +96,31 @@ function house(p: Workshop, st: Style, x: number, z: number, yaw: number, floors
       p.block(x + fx + ox, 0.03 + f * 0.07, z + fz + oz, 0.016, 0.022, 0.004, glass, yaw)
     }
   }
-  if (st === STYLE.westen || st === STYLE.norden) p.block(x + Math.cos(yaw) * w * 0.3, h + 0.02, z - Math.sin(yaw) * w * 0.3, 0.014, 0.06, 0.014, brick, yaw)
+  // Fensterbänke im unteren Geschoss und eine Haustür in der Mitte
+  for (const o of [-0.026, 0.026]) {
+    const ox = Math.cos(yaw) * o,
+      oz = -Math.sin(yaw) * o
+    p.block(x + fx * 1.02 + ox, 0.026, z + fz * 1.02 + oz, 0.02, 0.004, 0.006, '#f4f1ea', yaw)
+  }
+  if (floors === 1 || r() < 0.6) p.block(x + fx, 0, z + fz, 0.016, 0.03, 0.005, '#5a3b25', yaw)
+  // Schornstein (außer bei flachen Dächern im Süden)
+  if (st.rise >= 0.07 && r() < 0.75) p.block(x + Math.cos(yaw) * w * 0.3, h + 0.02, z - Math.sin(yaw) * w * 0.3, 0.014, 0.06, 0.014, st === STYLE.osten ? '#8b6b55' : brick, yaw)
+}
+
+/** Kleiner Garten mit niedrigem Zaun hinter einem Haus (Siedlungsstufe 1) */
+function garden(p: Workshop, x: number, z: number, yaw: number, r: () => number) {
+  const c = Math.cos(yaw),
+    s = Math.sin(yaw)
+  const gx = x - s * 0.08,
+    gz = z - c * 0.08
+  p.block(gx, 0, gz, 0.09, 0.004, 0.06, r() < 0.5 ? '#6f8f4a' : '#8a9a52', yaw)
+  for (const [dx, dz, w, d] of [
+    [0, 0.03, 0.09, 0.004],
+    [0, -0.03, 0.09, 0.004],
+    [0.045, 0, 0.004, 0.06],
+    [-0.045, 0, 0.004, 0.06],
+  ])
+    p.block(gx + dx * c + dz * s, 0, gz - dx * s + dz * c, w, 0.014, d, '#e8dcc0', yaw)
 }
 
 function church(p: Workshop, st: Style, x: number, z: number, size: number) {
@@ -202,7 +226,14 @@ export function regionalSettlement(city: string, level: number, color: string, e
         if (Math.hypot(x + 0.25, z + 0.04) < 0.14) continue
         const yaw = Math.atan2(-x, -z) // zum Platz gewandt
         house(p, st, x, z, yaw, ring.floors - (r() < 0.25 ? 1 : 0) || 1, r, 0.085 + r() * 0.03, 0.075 + r() * 0.02)
+        if (level === 1 && r() < 0.6) garden(p, x, z, yaw, r)
       }
+    // Pflaster: Ring aus hellen Steinen um den Platz
+    for (let i = 0; i < 16; i++) {
+      const a = (i / 16) * Math.PI * 2
+      const rr = 0.12 + level * 0.025
+      p.block(Math.cos(a) * rr, 0.012, Math.sin(a) * rr, 0.028, 0.004, 0.014, i % 2 ? '#bfb39c' : '#e2d8c4', -a)
+    }
     // Bäume und Markisen in Spielerfarbe am Markt
     const trees = level === 1 ? 3 : level === 2 ? 5 : 4
     for (let i = 0; i < trees; i++) {

@@ -71,8 +71,11 @@ export function buildBoard(radius: number, quality: Quality) {
     g.add(m)
   }
   // Boden des Bretts (unter dem Meer)
-  const floor = new T.Mesh(new T.CylinderGeometry(radius + 0.1, radius + 0.1, 0.2, 6), new T.MeshStandardMaterial({ color: '#25343b', roughness: 1 }))
-  floor.position.y = -0.95
+  // Gleiche Ausrichtung wie der Rahmen (Ecken auf der x-Achse) und knapp innerhalb – sonst ragen Ecken über den Rahmen hinaus
+  const floorGeo = new T.ExtrudeGeometry(hexShape(radius + 0.02), { depth: 0.2, bevelEnabled: false })
+  floorGeo.rotateX(-Math.PI / 2)
+  const floor = new T.Mesh(floorGeo, new T.MeshStandardMaterial({ color: '#25343b', roughness: 1 }))
+  floor.position.y = -1.05
   g.add(floor)
   // Der Tisch selbst kommt aus table.ts
   return g

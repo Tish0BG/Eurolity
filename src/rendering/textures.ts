@@ -283,3 +283,58 @@ export const blobShadow = () =>
     g.fillRect(0, 0, 64, 64)
     return finish(c, true, false)
   })
+
+/** Tischplatte aus Dielen: Maserung je Diele leicht versetzt, dunkle Fugen dazwischen. */
+export const plankTexture = (base = '#94663f', seed = 21) =>
+  once('planks-' + base + seed, () => {
+    const W = 1024,
+      H = 512,
+      rows = 6
+    const { c, g } = canvas(W, H)
+    const n = tileableNoise(128, 4, 3, seed)
+    const r = rng(seed)
+    const col = new T.Color(base)
+    const img = g.createImageData(W, H)
+    const shade = Array.from({ length: rows }, () => 0.9 + r() * 0.16)
+    const off = Array.from({ length: rows }, () => Math.floor(r() * W))
+    for (let y = 0; y < H; y++) {
+      const row = Math.floor((y / H) * rows)
+      const yy = y - (row * H) / rows
+      for (let x = 0; x < W; x++) {
+        const xx = (x + off[row]) % W
+        const warp = n[(yy % 128) * 128 + ((xx >> 3) % 128)] * 8
+        const ring = Math.sin((yy + warp * 3) * 0.42 + Math.sin(xx * 0.006 + row) * 2.4) * 0.5 + 0.5
+        let k = shade[row] * (0.84 + ring * 0.14 + (n[((y * 5) % 128) * 128 + (x % 128)] - 0.5) * 0.08)
+        if (yy < 2 || yy > H / rows - 2) k *= 0.55 // Fuge
+        if (xx % (W / 2) < 2) k *= 0.6 // Stoß
+        const i = (y * W + x) * 4
+        img.data[i] = Math.min(255, col.r * 255 * k)
+        img.data[i + 1] = Math.min(255, col.g * 255 * k)
+        img.data[i + 2] = Math.min(255, col.b * 255 * k)
+        img.data[i + 3] = 255
+      }
+    }
+    g.putImageData(img, 0, 0)
+    return finish(c)
+  })
+
+/** Leinen: feines Kreuzgewebe auf warmem Papierton. */
+export const linenTexture = (base = '#e7dcc3') =>
+  once('linen-' + base, () => {
+    const S = 256
+    const { c, g } = canvas(S)
+    const r = rng(5)
+    g.fillStyle = base
+    g.fillRect(0, 0, S, S)
+    for (let i = 0; i < S; i += 2) {
+      g.fillStyle = `rgba(90,70,40,${0.025 + r() * 0.04})`
+      g.fillRect(0, i, S, 1)
+      g.fillStyle = `rgba(255,250,235,${0.03 + r() * 0.05})`
+      g.fillRect(i, 0, 1, S)
+    }
+    for (let i = 0; i < 900; i++) {
+      g.fillStyle = `rgba(${r() < 0.5 ? '120,95,60' : '255,248,230'},${0.04 + r() * 0.05})`
+      g.fillRect(r() * S, r() * S, 1 + r() * 6, 1)
+    }
+    return finish(c)
+  })
