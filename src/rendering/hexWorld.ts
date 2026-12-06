@@ -131,6 +131,53 @@ export function createWorld(
   scene.add(table.group)
   const veg = buildVegetation({ quality: opts.quality, heightAt: terrain.heightAt, isLand: terrain.isLand })
   scene.add(veg.group)
+  // Kleine Segel- und Fischerboote auf offenem Wasser (stilisiert), schaukeln leicht
+  const boats = (() => {
+    const n = opts.quality === 'low' ? 0 : opts.quality === 'medium' ? 36 : 64
+    const hullShape = new T.Shape()
+    hullShape.moveTo(-0.16, 0)
+    hullShape.quadraticCurveTo(0, -0.07, 0.2, 0.02)
+    hullShape.lineTo(0.16, 0.05)
+    hullShape.lineTo(-0.16, 0.05)
+    hullShape.closePath()
+    const hullGeo = new T.ExtrudeGeometry(hullShape, { depth: 0.08, bevelEnabled: false })
+    hullGeo.translate(0, 0, -0.04)
+    const sailGeo = new T.BufferGeometry()
+    sailGeo.setAttribute('position', new T.Float32BufferAttribute([0, 0.05, 0, 0, 0.3, 0, 0.14, 0.06, 0], 3))
+    sailGeo.computeVertexNormals()
+    const hulls = new T.InstancedMesh(hullGeo, new T.MeshStandardMaterial({ color: '#7a4b2c', roughness: 0.6 }), n)
+    const sails = new T.InstancedMesh(sailGeo, new T.MeshStandardMaterial({ color: '#f3efe4', roughness: 0.8, side: T.DoubleSide }), n)
+    const spots: { x: number; z: number; yaw: number; ph: number }[] = []
+    let seed = 7
+    const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647)
+    for (let tries = 0; spots.length < n && tries < n * 60; tries++) {
+      const x = (rnd() * 2 - 1) * boardRadius * 0.95,
+        z = (rnd() * 2 - 1) * boardRadius * 0.82
+      if (terrain.heightAt(x, z) > -0.12) continue
+      if (spots.some((p) => Math.hypot(p.x - x, p.z - z) < 2.2)) continue
+      spots.push({ x, z, yaw: rnd() * Math.PI * 2, ph: rnd() * 6 })
+    }
+    hulls.count = sails.count = spots.length
+    const m = new T.Matrix4(),
+      q = new T.Quaternion(),
+      e = new T.Euler()
+    const set = (t: number) => {
+      spots.forEach((p, i) => {
+        e.set(Math.sin(t / 900 + p.ph) * 0.06, p.yaw, Math.cos(t / 1100 + p.ph) * 0.05)
+        q.setFromEuler(e)
+        m.compose(new T.Vector3(p.x, 0.01 + Math.sin(t / 700 + p.ph) * 0.006, p.z), q, new T.Vector3(1.4, 1.4, 1.4))
+        hulls.setMatrixAt(i, m)
+        sails.setMatrixAt(i, m)
+      })
+      hulls.instanceMatrix.needsUpdate = sails.instanceMatrix.needsUpdate = true
+    }
+    set(0)
+    const g = new T.Group()
+    g.name = 'boats'
+    g.add(hulls, sails)
+    return { group: g, tick: (t: number) => spots.length && set(t) }
+  })()
+  scene.add(boats.group)
 
   // Flüsse: Bänder im eingeschnittenen Tal, Breite nach Bedeutung
   const big = new Set(['Donau', 'Rhein', 'Wolga', 'Dnepr', 'Weichsel', 'Elbe', 'Loire', 'Rhone', 'Rhône', 'Po', 'Oder', 'Seine', 'Düna', 'Don'])
@@ -221,7 +268,7 @@ export function createWorld(
     sig: string
     y: number
     center: T.Vector3
-    anchors: { factory: T.Vector3; institute: T.Vector3; landmarks: Map<string, T.Vector3> }
+    anchors: { landmarks: Map<string, T.Vector3> }
   }
   const cityNodes = new Map<string, CityNode>()
   for (const c of capitals) {
@@ -236,7 +283,7 @@ export function createWorld(
     const plaza = new T.Mesh(new T.CylinderGeometry(0.2, 0.24, 0.03, 18), plazaMat)
     plaza.position.y = 0.0
     plaza.receiveShadow = true
-    const border = new T.Mesh(new T.TorusGeometry(0.44, 0.01, 4, 48), new T.MeshStandardMaterial({ color: '#f4f0e5', roughness: 0.5 }))
+    const border = new T.Mesh(new T.TorusGeometry(0.45, 0.032, 8, 56), new T.MeshStandardMaterial({ color: '#f4f0e5', roughness: 0.4, emissive: '#000000' }))
     border.rotation.x = -Math.PI / 2
     border.position.y = 0.012
     border.visible = false
@@ -257,8 +304,6 @@ export function createWorld(
       return v
     }
     const anchors = {
-      factory: rel(z?.factory, [cx - 0.3, cz + 0.2]),
-      institute: rel(z?.institute, [cx + 0.3, cz + 0.2]),
       landmarks: new Map((z?.landmarks ?? []).map((l) => [l.id, rel(l.pos)])),
     }
     cityNodes.set(c.id, { root, ring, border, content, sig: '', y, center: root.position.clone(), anchors })
@@ -301,6 +346,29 @@ export function createWorld(
     sh.position.set(p.x, p.y + 0.004, p.z)
     return [obj, sh]
   }
+  const ownerPlateGeo = new T.CylinderGeometry(0.43, 0.45, 0.024, 48)
+  const poleGeo = new T.CylinderGeometry(0.012, 0.014, 1, 8)
+  const poleMat = new T.MeshStandardMaterial({ color: '#d9c18a', metalness: 0.7, roughness: 0.35 })
+  function ownerBanner(color: string, big: boolean) {
+    const g = new T.Group()
+    const h = big ? 0.95 : 0.75
+    const pole = new T.Mesh(poleGeo, poleMat)
+    pole.scale.y = h
+    pole.position.y = h / 2
+    const w = big ? 0.34 : 0.28
+    const flagGeo = new T.PlaneGeometry(w, w * 0.62, 6, 1)
+    // leicht gewellt
+    const p = flagGeo.getAttribute('position')
+    for (let i = 0; i < p.count; i++) p.setZ(i, Math.sin((p.getX(i) / w + 0.5) * Math.PI * 1.6) * 0.025)
+    flagGeo.translate(w / 2 + 0.012, 0, 0)
+    const flag = new T.Mesh(flagGeo, new T.MeshStandardMaterial({ color, roughness: 0.6, side: T.DoubleSide, emissive: color, emissiveIntensity: 0.12 }))
+    flag.position.y = h - w * 0.36
+    const knob = new T.Mesh(new T.SphereGeometry(0.025, 10, 8), poleMat)
+    knob.position.y = h + 0.01
+    g.add(pole, flag, knob)
+    g.position.set(0.34, 0.02, -0.3)
+    return g
+  }
   function cityContent(s: GameState, id: string) {
     const x = s.settlements[id]
     const node = cityNodes.get(id)!
@@ -313,9 +381,17 @@ export function createWorld(
     node.border.visible = !!x
     if (x) {
       const color = colorHex[s.players[x.owner].color]
-      ;(node.border.material as T.MeshStandardMaterial).color.set(color)
+      const bm = node.border.material as T.MeshStandardMaterial
+      bm.color.set(color)
+      bm.emissive.set(color).multiplyScalar(0.25)
+      // Besitzplatte in der Farbe der Delegation (wie ein Spielstein-Sockel)
+      const plate = new T.Mesh(ownerPlateGeo, new T.MeshStandardMaterial({ color, roughness: 0.55 }))
+      plate.position.y = 0.006
+      node.content.add(plate)
       const m = regionalSettlement(id, x.level >= 2 ? 3 : 1, color, s.round)
-      node.content.add(...place(m, new T.Vector3(0, 0.004, 0), 0.82, null))
+      node.content.add(...place(m, new T.Vector3(0, 0.03, 0), 0.82, null))
+      // großes Banner am Platzrand
+      node.content.add(ownerBanner(color, x.level >= 2))
     }
     built.forEach((l, i) => {
       const anchor = node.anchors.landmarks.get(l.id) ?? new T.Vector3(Math.cos(i * 2.1 - 1.2) * 0.45, 0, Math.sin(i * 2.1 - 1.2) * 0.45)
@@ -427,7 +503,7 @@ export function createWorld(
     const tsig = JSON.stringify([s.roads, s.settlements, v.me, mode, s.players.map((p) => p.color)])
     if (tsig !== terrSig) {
       terrSig = tsig
-      terrain.setTerritory(territoryCells(s, v.me, mode), mode === 'grenzen' ? 0 : mode === 'eigene' ? 0.26 : 0.16, mode === 'grenzen' ? 1.2 : 1)
+      terrain.setTerritory(territoryCells(s, v.me, mode), mode === 'grenzen' ? 0 : mode === 'eigene' ? 0.46 : 0.34, mode === 'grenzen' ? 1.3 : 1.15)
     }
     const sig = JSON.stringify(s.roads)
     if (sig !== roadSig) {
@@ -549,6 +625,7 @@ export function createWorld(
     if (!opts.reducedMotion) {
       terrain.tick(t)
       riverNormal.offset.y = -(t / 9000) % 1
+      boats.tick(t)
       for (const n of cityNodes.values()) if (n.ring.visible) n.ring.scale.setScalar(1 + Math.sin(t / 260) * 0.05)
     }
     roads.tick(t, opts.reducedMotion)

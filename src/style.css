@@ -825,9 +825,18 @@ legend,
   font-size: 0.62rem;
   opacity: 0.85;
 }
+/* Besitz: Etikett in der Farbe der Delegation, eigene Städte mit goldenem Rand */
+.world-label.owned {
+  background: var(--owner);
+  color: #fff;
+  font-weight: 700;
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.35);
+  box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.85), 0 2px 6px rgba(0, 0, 0, 0.3);
+}
 .world-label.mine {
-  background: var(--navy);
-  color: var(--cream);
+  background: var(--owner, var(--navy));
+  color: #fff;
+  box-shadow: 0 0 0 2px #e8c983, 0 2px 8px rgba(0, 0, 0, 0.35);
 }
 .world-label.target {
   background: #f2c94c;

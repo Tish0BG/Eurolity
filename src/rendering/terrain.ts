@@ -65,6 +65,15 @@ function ridged(x: number, y: number, oct = 5) {
 
 /** Radius der Kartenfläche (großes Sechseck mit Ecken bei 0°, 60°, …). */
 export const boardRadius = Math.sqrt(3) * mapRadius + 0.95
+/** Innenkante des Rahmens (board.ts: hexRing(radius + 2.1, radius - 0.02)); bis hierhin wird Gelände gezeichnet */
+const EDGE = boardRadius - 0.02
+const BOARD_GLSL = `bool inBoard(vec2 p) {
+  // genaues Sechseck der Spielfläche (Ecken auf der x-Achse), passt an die Innenkante des Rahmens
+  float apo = ${(EDGE * 0.8660254).toFixed(5)};
+  vec2 a = abs(p);
+  return a.y <= apo && a.x * 0.8660254 + a.y * 0.5 <= apo;
+}
+`
 export function insideBoard(x: number, y: number, r = boardRadius) {
   // Sechseck mit Ecken auf der x-Achse: Kanten senkrecht zu 30°, 90°, 150°
   const ax = Math.abs(x),
@@ -280,7 +289,8 @@ export function buildTerrain(quality: Quality, grid = 0.5): Terrain {
         d = at(i + 1, j + 1)
       const cx = x0 + (i + 0.5) * step,
         cz = z0 + (j + 0.5) * step
-      if (!insideBoard(cx, cz)) continue
+      // großzügig einschließen; der genaue Schnitt an der Brettkante passiert im Fragment-Shader
+      if (!insideBoard(cx, cz, R + step * 1.5)) continue
       if ((i + j) % 2) idx.push(a, cc, b, b, cc, d)
       else idx.push(a, cc, d, a, d, b)
     }
@@ -357,6 +367,7 @@ vec3 hexCube(vec2 p) {
   if (d.x > d.y && d.x > d.z) rc.x = -rc.y - rc.z; else if (d.y > d.z) rc.y = -rc.x - rc.z; else rc.z = -rc.x - rc.y;
   return rc;
 }
+${BOARD_GLSL}
 vec2 hexMid(vec3 rc) { return vec2(1.7320508 * (rc.x + rc.z * 0.5), 1.5 * rc.z); }
 vec4 terrAt(vec2 qr) {
   vec2 i = qr + (uTerrN - 1.0) * 0.5;
@@ -374,6 +385,7 @@ float hexEdge(vec2 p) {
       .replace(
         '#include <color_fragment>',
         `#include <color_fragment>
+if (!inBoard(vW.xz)) discard;
 vec4 detail = texture2D(map, vMapUv);
 vec3 base = diffuseColor.rgb;
 // Ackerparzellen
@@ -399,7 +411,7 @@ base += lip * 0.03;
 // Territorien: Füllung und leuchtende Kontur entlang der Hexkanten (nur an Land)
 vec3 tc = hexCube(vW.xz);
 vec4 own = terrAt(tc.xz);
-if (own.a > 0.01 && vW.y > 0.02) {
+if (own.a > 0.01 && vW.y > -0.03) {
   vec2 o = vW.xz - hexMid(tc);
   float d0 = o.x, d1 = 0.5 * o.x + 0.8660254 * o.y, d2 = -0.5 * o.x + 0.8660254 * o.y;
   vec2 dir = abs(d0) >= abs(d1) && abs(d0) >= abs(d2) ? vec2(sign(d0), 0.0) : abs(d1) >= abs(d2) ? vec2(0.0, sign(d1)) : vec2(-sign(d2), sign(d2));
@@ -408,7 +420,7 @@ if (own.a > 0.01 && vW.y > 0.02) {
   float contested = 1.0 - step(0.4, own.a);
   base = mix(base, own.rgb, uTerrFill * strong);
   if (distance(nb, own) > 0.02) {
-    float bw = min(0.06 + fwidth(e) * 1.5, 0.1); // begrenzt: bei flachem Blickwinkel wird fwidth groß
+    float bw = min(0.1 + fwidth(e) * 1.5, 0.15); // begrenzt: bei flachem Blickwinkel wird fwidth groß
     float k = uTerrLine * (strong > 0.5 ? 1.0 : contested > 0.5 ? 0.75 : 0.45);
     float line = 1.0 - smoothstep(bw * 0.5, bw, e);
     float glow = (1.0 - smoothstep(bw, bw * 2.8, e)) * (contested > 0.5 ? 0.2 : 0.4);
@@ -460,7 +472,7 @@ diffuseColor.rgb = base;`
         d = cc + 1
       const cx = x0 + (i + 0.5) * wstep,
         cz = z0 + (j + 0.5) * wstep
-      if (!insideBoard(cx, cz)) continue
+      if (!insideBoard(cx, cz, R + wstep * 1.5)) continue
       // Nur dort, wo Wasser sein kann (mindestens eine Ecke unter dem Meeresspiegel)
       if (Math.max(wdepth[a], wdepth[b], wdepth[cc], wdepth[d]) <= 0) continue
       widx.push(a, cc, b, b, cc, d)
@@ -489,10 +501,11 @@ diffuseColor.rgb = base;`
       .replace('#include <common>', '#include <common>\nattribute float aDepth;\nvarying float vDepth;\nvarying vec2 vWxz;')
       .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvDepth = aDepth;\nvWxz = (modelMatrix * vec4(transformed, 1.0)).xz;')
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform float uTime;\nuniform sampler2D uNormal2;\nvarying float vDepth;\nvarying vec2 vWxz;')
+      .replace('#include <common>', `#include <common>\nuniform float uTime;\nuniform sampler2D uNormal2;\nvarying float vDepth;\nvarying vec2 vWxz;\n${BOARD_GLSL}`)
       .replace(
         '#include <color_fragment>',
         `#include <color_fragment>
+if (!inBoard(vWxz)) discard;
 float dd = clamp(vDepth / 0.3, 0.0, 1.0);
 vec3 shallow = vec3(0.1, 0.42, 0.48);
 vec3 mid = vec3(0.05, 0.25, 0.38);
@@ -520,6 +533,45 @@ normal = normalize(tbn * mapN);`
   water.renderOrder = 2
 
   const heightAt = (x: number, z: number) => sample(x, z)
+
+  // ---------------------------------------------------------------- Schnittkante (Erde und Fels) entlang des Rahmens
+  // Wo das Gelände höher als die Rahmenoberkante (y = 0.2) liegt, schließt eine senkrechte Wand den Schnitt.
+  {
+    const corners = Array.from({ length: 7 }, (_, k) => [Math.cos((k * Math.PI) / 3) * EDGE, Math.sin((k * Math.PI) / 3) * EDGE])
+    const sp: number[] = [],
+      sc: number[] = [],
+      si: number[] = []
+    const soilTop = new T.Color('#6b5a43'),
+      soilLow = new T.Color('#3e3326'),
+      rockC = new T.Color('#8a8478')
+    let n = 0
+    for (let k = 0; k < 6; k++) {
+      const [ax, az] = corners[k],
+        [bx, bz] = corners[k + 1]
+      const len = Math.hypot(bx - ax, bz - az)
+      const cnt = Math.ceil(len / (step * 0.8))
+      for (let t = 0; t <= cnt; t++) {
+        const f = t / cnt
+        const x = ax + (bx - ax) * f,
+          z = az + (bz - az) * f
+        // leicht nach innen versetzt abtasten, damit die Wand bündig mit dem geschnittenen Gelände ist
+        const h = Math.max(0.19, heightAt(x * 0.999, z * 0.999))
+        const top = h > 0.9 ? rockC : soilTop
+        sp.push(x, 0.18, z, x, h, z)
+        sc.push(soilLow.r, soilLow.g, soilLow.b, top.r, top.g, top.b)
+        if (t < cnt) si.push(n, n + 2, n + 1, n + 1, n + 2, n + 3)
+        n += 2
+      }
+    }
+    const sg = new T.BufferGeometry()
+    sg.setAttribute('position', new T.Float32BufferAttribute(sp, 3))
+    sg.setAttribute('color', new T.Float32BufferAttribute(sc, 3))
+    sg.setIndex(si)
+    sg.computeVertexNormals()
+    const skirt = new T.Mesh(sg, new T.MeshStandardMaterial({ vertexColors: true, roughness: 1, side: T.DoubleSide }))
+    skirt.name = 'board-edge'
+    mesh.add(skirt)
+  }
   const isLand = (x: number, z: number) => {
     const i = Math.round((x - x0) / step),
       j = Math.round((z - z0) / step)

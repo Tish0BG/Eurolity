@@ -1,7 +1,7 @@
 /** Drehbare 3D-Vorschau einer Miniatur (eigener kleiner Renderer, wird beim Schließen freigegeben). */
 import { useEffect, useRef } from 'react'
 
-export function ModelPreview({ kind, id, color = '#2349b5', level = 1, size = 180 }: { kind: 'landmark' | 'settlement' | 'factory' | 'institute'; id?: string; color?: string; level?: number; size?: number }) {
+export function ModelPreview({ kind, id, color = '#2349b5', level = 1, size = 180 }: { kind: 'landmark' | 'settlement'; id?: string; color?: string; level?: number; size?: number }) {
   const host = useRef<HTMLDivElement>(null)
   useEffect(() => {
     let stop = () => {}
@@ -27,7 +27,7 @@ export function ModelPreview({ kind, id, color = '#2349b5', level = 1, size = 18
       cam.position.set(0, 1.6, 3.4)
       cam.lookAt(0, 0.6, 0)
       const model =
-        kind === 'landmark' ? M.landmarkModel(id!) : kind === 'settlement' ? M.settlementModel(level, color) : kind === 'factory' ? M.factoryModel(color) : M.instituteModel(color)
+        kind === 'landmark' ? M.landmarkModel(id!) : M.settlementModel(level, color)
       model.scale.setScalar(1.2)
       const base = new T.Mesh(new T.CylinderGeometry(0.95, 1, 0.08, 6), new T.MeshStandardMaterial({ color: '#A7BE7C' }))
       base.position.y = -0.04

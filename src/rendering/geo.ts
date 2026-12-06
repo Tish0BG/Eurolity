@@ -14,8 +14,6 @@ interface Zone {
   center: [number, number, number]
   radius: number
   edge: number
-  factory: [number, number, number]
-  institute: [number, number, number]
   landmarks: { id: string; pos: [number, number, number] }[]
   connections: { link: string; angle: number; pos: [number, number, number] }[]
 }

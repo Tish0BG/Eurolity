@@ -1,5 +1,5 @@
 /**
- * Spielfiguren von EUROLITY: Siedlungsstufen, Industrieanlage, Institut und
+ * Spielfiguren von EUROLITY: Siedlungsstufen und
  * ein eigenes Modell für jede Sehenswürdigkeit. Alle Modelle entstehen prozedural
  * aus einfachen Grundkörpern (keine fremden Modelle, keine Bilddateien).
  * Die Modelle sind stilisierte Miniaturen und keine maßstäblichen Nachbildungen.
@@ -519,24 +519,6 @@ export function settlementModel(level: number, color: string, damaged = false): 
     p.wire([0.34, 0.08, 0.2], [0.34, 0.48, 0.2], 0.01, iron)
     p.block(0.4, 0.38, 0.2, 0.12, 0.09, 0.01, color)
     if (damaged) for (let i = 0; i < 4; i++) p.block(-0.2 + i * 0.12, 0.08, 0.33, 0.06, 0.04, 0.05, dark, i)
-  })
-}
-export function factoryModel(color: string): THREE.Group {
-  return toy('Industrieanlage ' + color, (p) => {
-    p.block(0, 0, 0, 0.7, 0.04, 0.5, concrete)
-    p.block(0, 0.04, 0, 0.6, 0.22, 0.36, brick)
-    for (let i = 0; i < 3; i++) p.gable(-0.2 + i * 0.2, 0.26, 0, 0.2, 0.1, 0.36, color, 0)
-    p.drum(0.22, 0.04, -0.12, 0.05, 0.04, 0.55, brick, 10)
-    p.drum(0.22, 0.59, -0.12, 0.05, 0.05, 0.03, dark, 10)
-  })
-}
-export function instituteModel(color: string): THREE.Group {
-  return toy('Institut ' + color, (p) => {
-    p.block(0, 0, 0, 0.6, 0.04, 0.5, pale)
-    p.block(0, 0.04, -0.04, 0.5, 0.22, 0.3, stone)
-    portico(p, 0, 0.14, 0.3, 0.26, 4, color)
-    p.drum(0, 0.26, -0.04, 0.09, 0.09, 0.05, pale, 12)
-    p.dome(0, 0.31, -0.04, 0.09, 0.09, color)
   })
 }
 /** Fähnchen für Straßenbesitz. */
