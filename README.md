@@ -1,9 +1,9 @@
 # EUROLITY – Entdecke Europa. Baue Geschichte.
 
 EUROLITY ist ein deutschsprachiges digitales Brettspiel für den Browser. Du spielst gegen 3 bis 5 Computer-Delegationen auf einer hexagonalen Europakarte:
-- Baue Straßen zwischen Hauptstädten, gründe Siedlungen und entwickle sie zu Metropolen.
-- Beantworte in jedem Zug eine Geschichtsfrage.
-- Fördere Sehenswürdigkeiten, die einzige Quelle von Europapunkten.
+- Baue Straßen zwischen Hauptstädten, gründe Siedlungen und baue sie zu Städten aus. Jede Hauptstadt hat eine Spezialisierung (Kapital, Industrie oder Wissen).
+- Beantworte in jedem Zug eine Geschichtsfrage. Nur richtige Antworten bringen Diplomatie, die Währung für Handel und Bank.
+- Sammle Europapunkte mit Siedlungen, Städten und Sehenswürdigkeiten.
 
 Eine Partie hat 5 Runden, eine je Epoche. Es gibt kein Zeitlimit; nur jede Geschichtsfrage hat 30 Sekunden. Jede Straße gehört genau einer Delegation.
 
@@ -66,10 +66,12 @@ Nach dem ersten Besuch funktioniert das Spiel auch offline.
 
 ## Stand
 
-Version 2.0.0-beta.1 (Regelversion 2, Diorama-Darstellung).
+Version 3.0.0-beta.1 (Regelversion 3).
 
-**Darstellung:** Die 3D-Karte ist eine stilisierte Miniaturlandschaft. Gelände, Texturen, Modelle, Avatare, Wappen und Klang werden zur Laufzeit erzeugt. Es gibt keine fotorealistischen Modelle und keine Bild- oder Audiodateien für die Welt.
+**Regeln:** Europapunkte aus Siedlungen (Startsiedlung 0, weitere 1, Stadt 2) und Sehenswürdigkeiten; ein gemeinsamer Ausbau zur Stadt; jede Hauptstadt hat eine Spezialisierung; Diplomatie gibt es nur für richtige Antworten und sie dient als Handelsgebühr und in der Bank (4:1). Einzelheiten in [GAME_DESIGN.md](GAME_DESIGN.md).
 
-**Testinhalte:** Die fünf Epochen enthalten vorläufige Archivtexte und 38 Fragen aus EUROPA 4.0. Sie sind im Spiel als „Testinhalt“ gekennzeichnet. Die endgültigen Epochen werden später geliefert.
+**Inhalte:** Fünf endgültige Epochen von 1945 bis heute mit 40 Fragen (6, 6, 10, 10, 8) und Archivtexten aus der gelieferten Inhaltsvorgabe. Je Zug wird eine Frage der laufenden Epoche zufällig gezogen. Jede Epoche hat eine gezeichnete, animierte Illustration (SVG, `src/ui/epochArt.tsx`).
 
-**Älterer Stand:** EUROPA 4.0 liegt im Git-Tag `v4.0.0-beta.1`.
+**Darstellung:** Die 3D-Karte ist eine stilisierte Miniaturlandschaft auf einem Spieltisch aus Sicht der eigenen Delegation: Aufsteller der anderen Delegationen, eigene Ressourcenkarten, Figurenvorrat und der Europakompass am Tischrand. Gelände, Texturen, Modelle, Avatare, Wappen und Klang werden zur Laufzeit erzeugt. Es gibt keine fotorealistischen Modelle und keine Bild- oder Audiodateien für die Welt.
+
+**Ältere Stände:** EUROLITY 2.0 (Regelversion 2) im Git-Verlauf vor Commit „Regelversion 3“; EUROPA 4.0 im Git-Tag `v4.0.0-beta.1`.

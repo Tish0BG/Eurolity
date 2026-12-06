@@ -14,11 +14,11 @@ EUROLITY ist eine statische Single-Page-App mit React 19, TypeScript und Vite. D
 | `src/core/map.ts` | lädt `src/data/hexmap.json`; Hexgeometrie, Hauptstädte, Verbindungen, Flüsse |
 | `src/core/bots.ts` | Computer-Delegationen (`decide`) |
 | `src/content/` | Epochen als JSON und Prüfung `validateContent` |
-| `src/data/` | Hexkarte (erzeugt), Sehenswürdigkeiten mit Quellen, Ausgangstexte für die Testinhalte |
+| `src/data/` | Hexkarte (erzeugt), Sehenswürdigkeiten mit Quellen, Spezialisierungen der Städte (`cityProfiles.ts`), Zeitleiste |
 | `src/rendering/` | Three.js: Hexwelt (`hexWorld.ts`), prozedurale Modelle (`models.ts`, `miniatures.ts`) |
 | `src/game/` | Spielansicht: Zustand und Automatik (`useGame.ts`), Karte 3D/2D, Dialoge, Panels, Tutorial, Ereignistexte |
 | `src/ui/` | Menü, Spielvorbereitung, Einstellungen, Regelheft, Geschichtsarchiv, Marke, Speichern, Klang |
-| `scripts/` | Kartengenerator (Python), Umwandlung der Testinhalte, Simulation, Offline-Cache |
+| `scripts/` | Kartengenerator (Python), Inhaltswerkzeuge, Simulation, Offline-Cache |
 | `tests/` | Regeltests (Vitest) |
 | `e2e/` | Browser-Tests, Bildschirmfotos und Zeitmessung (Playwright) |
 
@@ -76,8 +76,8 @@ Es ist immer höchstens ein Dialog offen. Die Reihenfolge ist:
 ## Präsentationswarteschlange (`src/game/presentation.ts`)
 - Neue Logeinträge werden zu Meldungen mit Priorität, Mindestdauer und Bestätigungspflicht.
 - Kritisch und mit „Verstanden“ zu bestätigen: Raub gegen dich, Sabotage mit Reparatur, Verlust einer Siedlung, Aussetzen. Diese Fenster schließen sich nie von selbst, auch nicht im Schnellmodus.
-- Selbstschließend: eigener Zugbeginn (groß), fremder Zugbeginn (kompakt), Sehenswürdigkeit, Metropole, eigener Raub, Kompassbonus.
-- Solange eine Meldung läuft, hält `useGame` über `hold` Computerzüge und das Aufdecken der Frage zurück. Die Regeln und Zeitstempel bleiben unverändert.
+- Selbstschließend: eigener Zugbeginn (groß, mit Porträt, etwa 1,25 s), fremder Zugbeginn (kompakt), Sehenswürdigkeit, neue Siedlung, neue Stadt, eigener Raub, Kompassbonus.
+- Solange eine Meldung läuft, hält `useGame` über `hold` Computerzüge und das Aufdecken der Frage zurück. Die Fragekarte wird erst eingeblendet, wenn keine Meldung mehr läuft; sie deckt sich danach in etwa 0,5 s auf. Die Regeln und Zeitstempel bleiben unverändert.
 - Eingehende Handelsangebote haben ihr eigenes Fenster und warten ebenfalls auf eine Antwort.
 
 ## Darstellung
@@ -89,7 +89,10 @@ Es ist immer höchstens ein Dialog offen. Die Reihenfolge ist:
 - `roads.ts`: geplante Routen aus den Kartendaten als Feldweg, Fährlinie, Brücke oder Tunnelportal; gebaute Straßen mit Asphalt, Randstreifen in Spielerfarbe, Leitplanken, Meilensteinen und Fahne.
 - `settlements.ts`: Siedlungen in 5 stilistischen Regionalfamilien mit 3 Ausbaustufen.
 - `territory.ts`: berechnet die sichtbaren Gebiete (Siedlungsfeld 3, Nachbarfelder 2, Straßenfelder 1; gleich starke fremde Ansprüche sind „umstritten“). Die 3D-Karte liest sie als kleine Datentextur je Axialkoordinate, die 2D-Karte zeichnet dieselben Felder als SVG. Einstellung „Besitz anzeigen“: Gebiete, Eigene hervorheben, Nur Grenzen.
-- `board.ts`: Holzrahmen mit Messing, Tisch, Licht mit drei Lichtstimmungen.
+- `board.ts`: Holzrahmen mit Messing, Licht mit drei Lichtstimmungen.
+- `table.ts`: Spieltisch aus Sicht der eigenen Delegation (Kamera im Süden). Holzplatte mit Filzbahn; Aufsteller der anderen Delegationen (Porträt als `CanvasTexture`, gezeichnet aus dem SVG-Porträt über `react-dom/server`), Name, Europapunkte, Zahl der Handkarten und ein Stapel verdeckter Karten; die Delegation am Zug leuchtet. Vor dir die Ressourcen als Kartenfächer und der Vorrat an Siedlung, Stadt und Straße – ein Klick meldet `onPick('supply', art)`, die Oberfläche öffnet den Baumodus nur für diese Art. Rechts am Tischrand der Europakompass.
+- `compassModel.ts`: gemeinsames 3D-Modell des Kompasses (drehende Scheibe, feste Zeigerzunge, Messingstege) für das Kompassfenster und den Tisch.
+- Brettkante: Gelände und Wasser werden großzügig vernetzt und im Fragment-Shader exakt an der Innenkante des Rahmens verworfen (`inBoard`). Wo das Gelände höher als der Rahmen liegt, schließt eine senkrechte Erdkante den Schnitt.
 - Bei einer Zustandsänderung werden nur die betroffenen Teile über Signaturen neu aufgebaut (Straßen, Städte, Territorien, Hervorhebungen).
 - Die Beschriftung ist eine HTML-Ebene über der Karte. Ist das Fenster verborgen, wird nicht gezeichnet.
 - Steht WebGL nicht zur Verfügung oder geht der Kontext verloren, bietet die Ansicht mit einem Klick die 2D-Karte an.
@@ -99,10 +102,13 @@ Es ist immer höchstens ein Dialog offen. Die Reihenfolge ist:
 - Eine SVG-Karte aus denselben Daten (Felder, Routen, Territorien). Sie ist als Grafikstufe „2D“ wählbar und dient als Ersatz.
 
 **Modelle**
-- Siedlungen (Stufe 1–3, beschädigt), Industrieanlage, Institut und alle 65 Sehenswürdigkeiten werden prozedural aus einfachen Grundkörpern gebaut. Es gibt keine Modelldateien.
+- Siedlungen, Städte (gezeigt mit dem großen Stadtmodell der Regionalfamilie), beschädigte Siedlungen und alle 65 Sehenswürdigkeiten werden prozedural aus einfachen Grundkörpern gebaut. Besitz zeigt eine Platte und ein Banner in der Delegationsfarbe. Es gibt keine Modelldateien. Die Figuren am Tisch und die Boote auf dem Meer sind schlichte Spielsteine aus wenigen Formen.
 
-**Europakompass (`src/game/Compass3D.tsx`)**
-- Eigenes kleines 3D-Objekt: Holzsockel, Zifferblatt als Leinwandtextur mit Feldern in der Größe ihrer Gewichte, Messingrand und erhabene Messingstege, Zeiger mit Trägheit (3 s) und Ratschenklick an jedem Steg. Ohne WebGL erscheint die gezeichnete Scheibe aus `Compass.tsx`.
+**Europakompass (`src/rendering/compassModel.ts`, `src/game/Compass3D.tsx`, `src/game/Compass.tsx`)**
+- Drehende Scheibe mit Feldern in der Größe ihrer Gewichte und Feldnamen, fester roter Zeiger oben, Messingstege mit Ratschenklick, Auslaufen über 3,2 s.
+- In 3D dreht der Kompass am Tisch (`World.spinCompass`): Die Kamera fährt hin, `onStop` meldet den Stillstand, danach fährt sie zurück. Das Kompassfenster liegt dann unten und zeigt nur Knopf und Ergebnis.
+- In 2D oder ohne WebGL zeigt das Fenster den Kompass selbst (3D-Objekt oder gezeichnete Scheibe); fremde Drehungen erscheinen als kleines Bild.
+- `GameScreen` merkt sich die zuletzt beendete Drehung. Solange eine Drehung läuft, halten Bots an (`useGame`-Option `holdIf`, ausgewertet am aktuellen Zustand), Meldungen ab dem Kompasseintrag warten, und die nächste Frage erscheint nicht. Eine Sicherung gibt nach 7,2 s frei, falls kein Stillstand gemeldet wird.
 
 **Animationen**
 - Neue Straßen entstehen vom Start zum Ziel (wachsender Zeichenbereich der Bänder), Kleinteile erscheinen danach.

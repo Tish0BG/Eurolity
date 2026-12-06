@@ -1,6 +1,6 @@
-# Testbericht EUROLITY 2.0.0-beta.1
+# Testbericht EUROLITY 3.0.0-beta.1
 
-Stand: 3. Dezember 2026, Regelversion 2 (exklusive Straßen, kein Gesamtzeitlimit, 30 s je Frage) mit Diorama-Darstellung.
+Stand: 6. Dezember 2026, Regelversion 3: Europapunkte aus Siedlungen, Spezialisierungen der Städte, Diplomatie nur aus richtigen Antworten und als Handelsgebühr. Dazu kommen die endgültigen Inhalte für fünf Epochen und der Spieltisch aus Sicht der eigenen Delegation.
 
 Alle Zahlen stammen aus automatischen Tests, Bot-Simulationen und Browser-Läufen dieses Standes. **Mit Menschen wurde nicht getestet.** Eine Vorlage für solche Tests liegt in [SPIELTEST-PROTOKOLL.md](SPIELTEST-PROTOKOLL.md).
 
@@ -9,40 +9,49 @@ Alle Zahlen stammen aus automatischen Tests, Bot-Simulationen und Browser-Läufe
 | Prüfung | Ergebnis |
 |---|---|
 | `npx tsc --noEmit` | ohne Fehler |
-| `npm test` (Vitest, `tests/eurolity.test.ts`) | 49 Tests bestanden |
-| `npm run build` | erfolgreich; Offline-Cache mit 37 Dateien; Hinweis von Vite auf einen Teil über 500 kB (Three.js) |
-| Playwright `e2e/eurolity.spec.ts` | 9 Tests bestanden, die Echtzeitmessung nur auf Anforderung (Details unten) |
-| Playwright `e2e/screenshots.spec.ts` (`BILDER=1`) | 7 Tests bestanden (2,9 min); 76 Bilder in [bilder-eurolity](bilder-eurolity/) |
+| `npm test` (Vitest, `tests/eurolity.test.ts`) | 53 Tests bestanden |
+| `npm run build` | erfolgreich; 32 Dateien im Offline-Cache; Hinweis von Vite auf einen Teil über 500 kB (Three.js) |
+| Playwright `e2e/eurolity.spec.ts` | 10 Tests bestanden (4,2 min), die Echtzeitmessung „Gemessene Spieldauer“ nur auf Anforderung |
+| Playwright `e2e/screenshots.spec.ts` (`BILDER=1`) | 7 Tests bestanden (3,4 min); 77 Bilder in [bilder-eurolity](bilder-eurolity/) |
 
 **Regeltests (Vitest)**
-- Kosten, Einnahmen und der Zeitpunkt der Einnahmen
-- Straßennetz und Siedlungsregeln; jede Hauptstadt und jede Straße hat höchstens einen Besitzer
-- fremde Straßen gesperrt („Diese Straße gehört …“), kein Weg über fremde Straßen, fremd besetzte Hauptstädte kein Durchgang, isolierte eigene Straßen ohne Ausbauwirkung
-- Ausbau, Industrieanlage und Institut
-- Sehenswürdigkeiten mit Freischaltung und Punkten
-- Kompassgewichte
-- Raub (höchstens 3), Sabotage mit Reparatur und Verlust, Schutz der letzten Siedlung, Aussetzen
-- Handel nur mit vorhandenen Ressourcen und Zustimmung, Markt 4:1
-- Gleichstand
-- Fragezeit fest 30 s ab dem Aufdecken (`showQuestion`), kein Gesamtzeitlimit (Partie läuft auch nach 3 Stunden Spielzeit normal weiter), Stoppuhr-Format
-- Speichern und Laden ohne doppelte Einnahmen, Antworten oder Kompassdrehungen; Spielstände der Regelversion 1 werden erkannt
-- Inhaltsprüfung, auch ob die Jahre der Fragen zur Epoche passen
-- Hexgeometrie und Zusammenhang der Karte
-- Startwahl, Fragenablauf ohne Wiederholung, nur gültige Aktionen aus `getLegalActions`
-- Territorien: Siedlungsfeld, Nachbarfelder und Felder entlang eigener Straßen; Gleichstand zweier Delegationen ergibt ein umkämpftes Feld
-- Präsentationswarteschlange: Raub, Sabotage mit Reparatur, Verlust und Aussetzen verlangen „Verstanden“; Reihenfolge nach Dringlichkeit; im Schnellmodus entfallen nur Banner, nie kritische Meldungen
+- **Einkommen:** Jede Siedlung bringt je 1 Kapital, Industrie und Wissen plus ihre Spezialisierung. Der Ausbau zur Stadt gibt +1 auf die Spezialisierung. Siedlungen bringen nie Diplomatie. Alle 31 Hauptstädte haben eine Spezialisierung mit Bonus 1 oder 2.
+- **Europapunkte:** Die Startstadt zählt 0 Punkte, nach dem Ausbau 1. Eine neue Siedlung zählt 1 Punkt, als Stadt 2. Bei einem Verlust gehen die Punkte weg.
+- **Diplomatie:**
+  - kommt nur aus richtigen Antworten, genau 1 je Frage
+  - Handelsgebühr: Wer anbietet, zahlt 1 Diplomatie je erhaltener Ressource
+  - Diplomatie ist keine Handelsware
+- **Bank:** Diplomatie tauscht immer 4:1. Andere Ressourcen tauschen 3:1, aber erst ab 5 Siedlungen. Diplomatie kann man nicht kaufen.
+- **Inhalte:**
+  - fünf Epochen mit 6, 6, 10, 10 und 8 Fragen
+  - jede Frage hat vier verschiedene Antworten
+  - die Antworten werden pro Partie gemischt
+  - die Fragen stammen aus der laufenden Epoche und wiederholen sich nicht
+- **Straßennetz und Siedlungsregeln:** Jede Hauptstadt und jede Straße hat höchstens einen Besitzer. Fremde Straßen und fremd besetzte Hauptstädte sind gesperrt.
+- **Sehenswürdigkeiten:** Freischaltung und Punkte.
+- **Kompass:**
+  - Gewichte
+  - Raub: höchstens 3 Ressourcen
+  - Sabotage: Reparatur oder Verlust
+  - die letzte Siedlung ist geschützt
+  - Aussetzen
+- **Ablauf:** fünf Runden; Fragezeit fest 30 s ab dem Aufdecken; kein Gesamtzeitlimit; Gleichstand.
+- **Spielstände:** Speichern und Laden wiederholt keine Einnahmen, Antworten oder Drehungen. Spielstände der Regelversionen 1 und 2 werden erkannt und nur exportiert.
+- **Territorien und Präsentationswarteschlange:** Raub, Sabotage, Verlust und Aussetzen gegen mich verlangen „Verstanden“. Der Zugbeginn ist ein Banner.
 
 **Browser-Tests (Playwright, Google Chrome)**
 - Hauptmenü
-- Regelheft mit Schnellstart und 20 Kapiteln
-- Alte Spielstände (EUROPA und EUROLITY-Regelversion 1) werden erkannt und nur exportiert
-- Vollständige Partie mit 4 Delegationen auf der 3D-Karte: 12 s mit schnellen Bots (`?schnell`)
+- Regelheft mit Schnellstart und Kapiteln
+- Alte Spielstände werden erkannt und nur exportiert
+- Vollständige Partie mit 4 Delegationen auf der 3D-Karte (mit Spieltisch und Kompass am Tisch)
 - Vollständige Partie mit 6 Delegationen auf der 2D-Karte
 - Speichern und Fortsetzen ohne doppelte Effekte
-- Nichts läuft von selbst weiter: Die Epochenkarte wartet auf „Epoche beginnen“, die Stoppuhr zählt hoch, die Fragezeit beginnt erst nach dem Aufdecken bei 30, der Kompass dreht sich nach 22 s nicht von allein, „Zug beenden“ ist nach 65 s noch aktiv
+- Nichts läuft von selbst weiter: Epochenkarte, Fragezeit ab dem Aufdecken, Kompass, „Zug beenden“
+- **Neu – Zugbeginn:**
+  - Erst erscheint das Banner „Du bist am Zug“, danach die Frage. Der Test prüft, dass beide nie gleichzeitig sichtbar sind.
+  - Das Kompassergebnis erscheint erst, wenn die Scheibe stillsteht. Während der Drehung steht der Feldname weder im Ergebnis noch im `aria-label`.
 - Tutorial
-- Territorien: Die Startstadt erzeugt ein Gebiet auf der 2D- und 3D-Karte, „Besitz anzeigen“ schaltet zwischen Gebieten, eigenen Gebieten und Grenzen
-- Startstadt mit Infokarte und „Hier starten“; Zugbeginn-Banner erscheint
+- Territorien und „Besitz anzeigen“
 
 Die Tests mit vollständigen Partien bedienen die Oberfläche wie ein Mensch: Startstadt, Fragen, Kompass, Effekte, Zug beenden.
 
@@ -58,86 +67,82 @@ Befehle und Rohdaten liegen in [simulation/](simulation/). Alle Läufe sind übe
 | ohne Raub und Sabotage | 600 | `ohne-raub-sabotage` |
 | simulierter Mensch mit 5 / 15 / 30 s Antwortzeit | je 300 | `mensch-5`, `mensch-15`, `mensch-30` |
 
-### Ergebnisse des Standardlaufs (1.200 Partien)
+### Ergebnisse des Standardlaufs (1.200 Partien, Regelversion 3)
 
 **Je Delegation**
 
-| Kennzahl | Wert |
-|---|---|
-| Siedlungen | 2,54 |
-| Straßen | 2,37 |
-| Ausbaustufen | 1,35 |
-| Industrieanlagen | 0,26 |
-| Institute | 0,11 |
-| Diplomatie | 16,7 |
-| Handelsabschlüsse | 2,62 |
-| Sehenswürdigkeiten | 2,03 |
-| Europapunkte | 6,06 |
-| Restvorrat am Ende | 12,1 |
+| Kennzahl | Regelversion 3 | zum Vergleich Version 2 |
+|---|---|---|
+| Siedlungen | 3,53 | 2,54 |
+| Straßen | 3,98 | 2,37 |
+| Ausbauten zur Stadt | 0,83 | 1,35 (Stufen) |
+| Diplomatie (verdient) | 16,7 | 16,7 |
+| Handelsabschlüsse | 4,23 | 2,62 |
+| Sehenswürdigkeiten | 3,33 | 2,03 |
+| Europapunkte | 12,91 | 6,06 |
+| Restvorrat am Ende | 14,9 | 12,1 |
 
 **Spielverlauf**
-- Sieger mit durchschnittlich 8,1 EP. Der Abstand zum Zweiten beträgt durchschnittlich 1,2 EP.
-- 3,4 % der Delegationen enden ohne Punkte.
-- 1,4 % der Züge haben keine mögliche Aktion.
+- Der Sieger hat im Durchschnitt 17,3 EP, 2,0 EP vor dem Zweiten.
+- Keine Delegation endet ohne Punkte.
+- 1,6 % der Züge bieten keine mögliche Aktion.
 
 **Raub, Sabotage und Aussetzen**
-- 2.068 Sabotagen: 1.900 repariert, 168 Siedlungen verloren, 648 gegen Führende.
-- 3.037 Raubzüge mit 9.108 Ressourcen.
-- 1.495-mal Aussetzen.
+- 2.202 Sabotagen: 1.109 repariert, 1.093 Siedlungen verloren, 1.366 gegen Führende.
+  - Die Verlustquote ist deutlich höher als in Version 2 (8 %).
+  - Grund: Die Reparatur kostet Kapital, Industrie und Wissen, und die Bots geben diese Ressourcen öfter für Siedlungen aus.
+- 3.016 Raubzüge mit 8.974 Ressourcen.
+- 1.440-mal Aussetzen.
 
 **Siegquote nach Persönlichkeit**
 
 | Alexander | Clara | Emil | Sofia | Helena |
 |---|---|---|---|---|
-| 20,1 % | 21,2 % | 15,2 % | 21,2 % | 22,3 % |
+| 21,4 % | 19,7 % | 18,6 % | 19,1 % | 21,3 % |
 
 **Weitere Werte**
-- Bot-Rechenzeit: etwa 0,02 ms je Entscheidung.
+- Die Bots rechnen etwa 0,05 ms je Entscheidung.
 - Reine Bot-Partien dauern im Modell 3,6 / 4,4 / 5,3 Minuten bei 4 / 5 / 6 Delegationen (Bots ohne Bedenkzeit, Fragen werden nach 2,5 s aufgedeckt).
 
-### Exklusive Straßen und Blockaden
+### Blockaden
 
-Neu gemessen wird, ob Delegationen eingeschlossen werden. Gezählt werden Züge ab Runde 2, in denen eine Delegation weder eine freie Hauptstadt in ihrem Netz noch eine baubare Straße hat.
+Gezählt werden Züge ab Runde 2, in denen eine Delegation weder eine freie Hauptstadt in ihrem Netz noch eine baubare Straße hat.
 
 | Lauf | Züge mit Blockade | am Ende eingeschlossen | fremde Straße an der Startstadt |
 |---|---|---|---|
-| Standard | 0,0 % | 0,0 % | 0,1 % der Züge |
-| Startstädte zufällig | 0,1 % | 0,2 % | 0,1 % der Züge |
+| Standard | 0,0 % | 0,0 % | 2,0 % der Züge |
+| Startstädte zufällig | 0,1 % | 0,1 % | 1,0 % der Züge |
 
-**Einordnung**
-- Die Bots bauen nur etwa 2,4 Straßen je Partie, das Netz hat 57 Verbindungen. Blockaden sind deshalb selten.
-- Die Bots blockieren nicht gezielt; sie bewerten umkämpfte Ziele nur etwas höher. Ein Mensch, der gezielt Wege abschneidet, wird nicht simuliert. Ob sich exklusive Straßen dann unfair anfühlen, müssen menschliche Spieltests zeigen.
-- Im Vergleich zu Version 1.0 (gemeinsame Straßen) haben sich die Wirtschaftswerte kaum verändert (6,17 → 6,06 EP je Delegation). Die Wirtschaft wurde deshalb nicht angepasst.
+Die Bots bauen mehr Straßen als in Version 2 (4,0 statt 2,4). Blockaden bleiben trotzdem selten. Ein Mensch, der gezielt Wege abschneidet, wird nicht simuliert.
 
 ### Raub und Sabotage
 
-Ohne Raub und Sabotage steigen die Werte nur leicht:
-
 | Kennzahl | mit | ohne |
 |---|---|---|
-| EP je Delegation | 6,06 | 6,61 |
-| EP des Siegers | 8,1 | 8,8 |
+| EP je Delegation | 12,9 | 14,3 |
+| EP des Siegers | 17,3 | 18,0 |
 
-Die beiden Felder bremsen also, entscheiden aber nicht das Spiel. Verloren gehen Siedlungen selten: Etwa 8 % der Sabotagen enden mit einem Verlust.
+Die beiden Felder bremsen stärker als in Version 2, weil eine verlorene Siedlung jetzt ihre Europapunkte mitnimmt. Das Spiel entscheiden sie aber nicht.
 
-### Startstädte (bekannte Schwäche)
+### Startstädte (bekannte Schwäche, verschärft)
 
-**Zufällige Startstädte** (1.200 Partien)
-- Die Siegquote je Startstadt streut um 5,6 Prozentpunkte. Die Spanne reicht von 5 bis 33 %, gezählt über Städte mit mindestens 30 Starts. Der Erwartungswert liegt bei 19,8 %.
-- Am stärksten sind Sofia (33 %), Bukarest (30 %) und Belgrad (29 %).
-- Am schwächsten sind Berlin (5 %, Ø 4,2 EP), Minsk (10 %) und Brüssel (12 %).
+**Gewählte Startstädte (Standardlauf)**
+- Die Bots wählen ihre Startstadt nach Wert. Paris wird in jeder Partie genommen und gewinnt 46 % (Ø 15,4 EP). Wien hat 1.027 Starts und gewinnt nur 5 % (Ø 11,1 EP).
+- Streuung: 10,6 Prozentpunkte, Spanne 5–46 % (Städte mit mindestens 30 Starts).
 
-**Warum zentrale Städte schwächer sind**
-- Zentrale Städte mit vielen Nachbarn sind schwächer, obwohl ihre Delegationen im Schnitt nicht weniger Städte gründen (Berlin 2,8).
-- In der Mitte konkurrieren mehr Delegationen um dieselben freien Hauptstädte und Sehenswürdigkeiten. Außerdem werden diese Städte öfter Ziel von Raub und Sabotage.
-- Die Bots wählen ihre Startstadt gezielt. Im Standardlauf ist die Streuung ähnlich (6,8 Prozentpunkte), betrifft aber weniger Starts.
-- Der Ausgleich steht in der [ROADMAP](../ROADMAP.md).
+**Zufällige Startstädte (1.200 Partien)**
+- Streuung: 12,1 Prozentpunkte, Spanne 4–51 %.
+- Am stärksten: London 51 %, Brüssel 44 %, Madrid 41 %, Paris 41 %.
+- Am schwächsten: Oslo 4 %, Sofia 5 %, Chișinău 5 %, Stockholm 8 %, Vilnius 8 %.
+
+**Einordnung**
+- Starke Spezialisierungen (London, Paris mit +2) und ein Rand mit wenig Konkurrenz helfen.
+- Nordische und östliche Randstädte haben weniger erreichbare freie Hauptstädte und Sehenswürdigkeiten.
+- Die Spezialisierungstabelle ist noch nicht durch die Simulation ausgeglichen. Der Ausgleich steht in der [ROADMAP](../ROADMAP.md).
 
 ### Schwierigkeit
 
-Gemischte Schwierigkeiten (600 Partien) ergeben durchschnittlich 6,0 EP je Delegation und 8,1 EP beim Sieger.
-
-Die Schwierigkeit wirkt vor allem über die Wissensquote (45 / 65 / 80 %) und die Rücklage für Sehenswürdigkeiten. Die Siegquote je Schwierigkeitsstufe weist die Simulation nicht getrennt aus. Das ist eine offene Messlücke.
+Gemischte Schwierigkeiten (600 Partien) ergeben durchschnittlich 13,1 EP je Delegation und 17,6 EP beim Sieger. Die Siegquote je Schwierigkeitsstufe weist die Simulation nicht getrennt aus; das ist eine offene Messlücke.
 
 ## Spieldauer
 
@@ -149,37 +154,34 @@ Sitz 0 spielt als „Mensch“ mit fester Antwortzeit (nach dem Aufdecken der Fr
 
 | Antwortzeit | 4 Delegationen | 5 Delegationen | 6 Delegationen | längste Partie |
 |---|---|---|---|---|
-| 5 s | 7,0 min | 8,2 min | 9,8 min | 10,8 min |
-| 15 s | 10,3 min | 12,4 min | 14,8 min | 15,8 min |
-| 30 s (immer bis zum Ablauf) | 15,1 min | 18,3 min | 21,8 min | 22,8 min |
+| 5 s | 7,5 min | 8,4 min | 10,0 min | 11,4 min |
+| 15 s | 10,8 min | 12,6 min | 15,0 min | 16,4 min |
+| 30 s (immer bis zum Ablauf) | 15,2 min | 18,1 min | 21,6 min | 22,8 min |
 
 Wer jede Frage bis zum Ende ausreizt, spielt bei 6 Delegationen also gut 20 Minuten. Das ist gewollt: Die Fragen behalten ihre vollen 30 Sekunden.
 
 ### Echtzeitmessung im Browser
 
-Die letzte Echtzeitmessung (13,4 min bei 6 Delegationen) stammt aus Version 1.0 mit Zeitlimit und automatischem Weiterschalten. **Für Regelversion 2 wurde noch nicht neu gemessen.** Der Test `DAUER=6 npx playwright test -c playwright.local.config.ts -g "Gemessene"` prüft jetzt, dass Stoppuhr und Echtzeit übereinstimmen.
+Die letzte Echtzeitmessung (13,4 min bei 6 Delegationen) stammt aus Version 1.0 mit Zeitlimit und automatischem Weiterschalten. **Für die Regelversionen 2 und 3 wurde noch nicht neu gemessen.** Der Test `DAUER=6 npx playwright test -c playwright.local.config.ts -g "Gemessene"` prüft jetzt, dass Stoppuhr und Echtzeit übereinstimmen.
 
 ## Bildschirmfotos und Sichtprüfung
 
-Die 76 Bilder in [bilder-eurolity](bilder-eurolity/) wurden am 3. Dezember 2026 mit diesem Stand aufgenommen (`BILDER=1 npx playwright test -c playwright.local.config.ts e2e/screenshots.spec.ts`). Eine Auswahl wurde angesehen: Startstadt mit Infokarte, Bauen mit Gebietskontur, Kompass, Handel, Siegerehrung, Smartphone und die Diorama-Motive.
+Die 77 Bilder in [bilder-eurolity](bilder-eurolity/) wurden am 6. Dezember 2026 mit diesem Stand aufgenommen (`BILDER=1 npx playwright test -c playwright.local.config.ts e2e/screenshots.spec.ts`). Angesehen wurden Frage, Kompass, Bauen, der neue Spieltisch (`13-spieltisch` bei 1920 × 1080, 1366 × 768, 1280 × 800 und Tablet), das Smartphone und das Epochenarchiv.
 
-**Geprüfte Ansichten**
-- Bildschirmgrößen 1920 × 1080, 1366 × 768, 1280 × 800, Tablet und Smartphone.
-- Regelheft, Archiv, 2D-Karte, Tutorial und Siegerehrung.
-- Diorama-Motive (`diorama-01` bis `06`): Hauptmenükarte, Übersicht mit Territorien, Alpen, Mitteleuropa, Westküste, Straße aus der Nähe. Diese Bilder zeigen auf der Karte einen von Bots gespielten Spielstand. Die Seitenleisten gehören dagegen zur frisch begonnenen Partie und passen nicht zur Karte.
+**Bei dieser Durchsicht behoben**
+- In der Tischansicht wurden die hinteren Gegnerstandbilder vom oberen Rand abgeschnitten. Die Kamera der „Übersicht“ steht jetzt etwas höher und weiter hinten.
+- Der Testhelfer erkannte das Kompassergebnis am Tisch (`.compass-dock`) nicht als offenen Dialog. Dadurch brachen drei Bildläufe ab.
+- Fünf Bilder vom 3. Dezember, die noch die alte Oberfläche zeigten, wurden entfernt.
+
+**Bei der Durchsicht sichtbar, nicht behoben**
+- 1366 × 768: Der Hinweis zur Aktionsphase liegt über den Köpfen der hinteren Gegner.
+- Tablet hochkant: Die Tischansicht ist eng; die seitlichen Gegner liegen außerhalb des Bildes.
+- Smartphone: Die Kompasskarte verdeckt die unteren Meldungen.
 
 **Lücken der Bildschirmfotos**
-- Die Bilder laufen im Testmodus `?schnell`. Dort bestätigt sich die Epochenkarte nach 100 ms selbst. Das Foto `04-epoche` entsteht nur, wenn die Karte beim Aufnehmen noch steht. Für das Tablet fehlt es deshalb in diesem Lauf.
-- Die Kamerafahrt der Siegerehrung entfällt im Testmodus. Sie ist auf keinem Bild zu sehen.
+- Die Bilder laufen im Testmodus `?schnell` mit reduzierter Bewegung. Die Kamerafahrt zum Kompass und die Drehung sind deshalb auf keinem Bild zu sehen; geprüft sind sie im Browser-Test.
+- Das Foto `04-epoche` entsteht nur, wenn die Epochenkarte beim Aufnehmen noch steht.
 - Raub- und Sabotage-Meldungen sind auf keinem Bild zu sehen.
-
-**Bei der Durchsicht der Diorama-Darstellung behoben**
-- Der Schnee in den Alpen war unsichtbar, weil die Vertexfarben ihn überdeckten.
-- Umkämpfte Felder wirkten bei flachem Blickwinkel ganz blass.
-- An Stadtzonen entstanden Geländestufen.
-- Flüsse hatten an Hängen Lücken.
-- Die Diorama-Karte im Hauptmenü war durch einen Unschärfefilter unsichtbar.
-- Die Infokarte der Startstadt verdeckte das Ende des Hinweistexts. Der Hinweis wird jetzt ausgeblendet, solange die Karte offen ist.
 
 **Frühere Durchsicht (Version 1.0), weiterhin gültige Korrekturen**
 - **Fehler in der Spielautomatik**
@@ -198,10 +200,15 @@ Die 76 Bilder in [bilder-eurolity](bilder-eurolity/) wurden am 3. Dezember 2026 
 ## Ehrliche Grenzen
 
 - **Keine menschlichen Spieltests.** Verständlichkeit, Spaß und gefühlte Fairness sind ungeprüft.
-- **Testinhalte:** 38 Fragen aus EUROPA 4.0 auf 6–10 je Epoche. Bei 6 Delegationen wird jede Frage einer Epoche fast vollständig verbraucht. Über mehrere Partien wiederholen sich die Fragen.
-- **Sehenswürdigkeiten:** 61 von 65 sind schon in Epoche 1 verfügbar. Die Freischaltung nach Baujahr staffelt kaum.
-- **Simulationsmodell:** Die Spieldauer in der Simulation stammt aus angenommenen Bedienzeiten, nicht aus gemessener Bedienzeit. Die Bots spielen mit- und gegeneinander. Wie gut ein menschlicher Spieler abschneidet, sagt die Simulation nicht.
-- **3D-Leistung:** nur auf einem Mac mit Chrome geprüft, nicht auf schwachen Geräten oder anderen Browsern. Für solche Geräte gibt es die Grafikstufen „niedrig“ und „2D“.
-- **Barrierefreiheit:** Fragen und Dialoge lassen sich mit der Tastatur bedienen. Ziele auf der Karte nicht. Eine Prüfung mit Screenreadern fand nicht statt.
-- **Darstellung:** Die Welt ist eine stilisierte Miniatur aus Grundkörpern und prozeduralen Texturen, keine fotorealistische Karte. Umkämpfte Felder haben eine neutrale Kontur statt getrennter Konturen je Delegation.
-- **Raub und Sabotage im Browser:** Die großen Meldungen sind nur über Regeltests geprüft. Kein Browser-Test erzwingt einen Raub gegen den Menschen.
+- **Inhalte:**
+  - Die 40 Fragen und richtigen Antworten stammen aus den gelieferten Inhalten. Die je drei falschen Antworten wurden ergänzt und sollten fachlich gegengelesen werden.
+  - Bei 6 Delegationen wird eine Epoche mit 6 Fragen vollständig verbraucht. Über mehrere Partien wiederholen sich die Fragen.
+- **Balance:** Die Startstädte streuen stark (siehe oben). Paris ist für die Bots die klar beste Wahl.
+- **Simulationsmodell:** Die Spieldauer stammt aus angenommenen Bedienzeiten. Die Bots spielen gegeneinander; über menschliche Spieler sagt die Simulation nichts.
+- **3D-Leistung:** nur auf einem Mac mit Chrome geprüft. Für schwache Geräte gibt es die Grafikstufen „niedrig“ und „2D“.
+- **Barrierefreiheit:** Fragen und Dialoge lassen sich mit der Tastatur bedienen, Ziele auf der Karte und Figuren am Tisch nicht. Mit Screenreadern wurde nicht geprüft.
+- **Darstellung:**
+  - Welt, Figuren, Gegnerstandbilder, Karten und Kompass sind stilisierte Modelle aus Grundkörpern und prozeduralen Texturen. Es sind keine hochwertigen 3D-Modelle.
+  - Die Epochenbilder sind gezeichnete, animierte Vektorillustrationen und keine historischen Fotos.
+  - Dialoge haben eine Einblendung, aber keine Ausblendanimation.
+- **Raub und Sabotage im Browser:** Die großen Meldungen sind nur über Regeltests geprüft.

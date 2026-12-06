@@ -2,11 +2,9 @@
 
 EUROLITY braucht genau **5 Epochen**. Jede Epoche ist eine JSON-Datei in `src/content/epochs/`, von `epoch-01.json` bis `epoch-05.json`.
 
-Die heutigen Dateien sind Testinhalte. Daran erkennt man sie:
-- Sie haben `"status": "test"`.
-- Das Spiel zeigt die Abzeichen „Testinhalt“ und „Testfrage“.
+Seit Version 3.0 sind alle fünf Epochen endgültig (`"status": "final"`). Sie enthalten 6, 6, 10, 10 und 8 Fragen aus den gelieferten Inhalten. Neue oder geänderte Dateien ersetzen die heutigen einfach; Programmcode muss dafür nicht geändert werden. Eine Epoche mit `"status": "test"` zeigt im Spiel das Abzeichen „Testinhalt“.
 
-Mit den gelieferten Dateien werden die heutigen einfach ersetzt. Programmcode muss dafür nicht geändert werden.
+Die drei falschen Antworten je Frage wurden ergänzt, die richtige Antwort steht so in den gelieferten Inhalten. Die falschen Antworten sollten fachlich gegengelesen werden.
 
 ## Aufbau einer Epoche
 
@@ -70,9 +68,10 @@ Mit den gelieferten Dateien werden die heutigen einfach ersetzt. Programmcode mu
 ```
 
 Regeln für Fragen:
-- **Antworten:** genau 4. `correctAnswerIndex` zählt ab 0. Das Spiel mischt die Antworten nicht; die richtige Antwort sollte deshalb nicht immer an derselben Stelle stehen.
-- **Länge:** Eine Frage sollte in höchstens 15 Sekunden lesbar sein. Bei 6 Delegationen sinkt die Fragezeit auf bis zu 15 Sekunden.
-- **`year`:** das Jahr, auf das sich die Frage bezieht. Es muss im Zeitraum der Epoche liegen. Das Feld ist optional, wird aber geprüft, wenn es vorhanden ist.
+- **Antworten:** genau 4, alle verschieden. `correctAnswerIndex` zählt ab 0. Das Spiel mischt die Antworten in jeder Partie mit dem Seed der Partie; die Reihenfolge in der Datei spielt deshalb keine Rolle.
+- **Auswahl:** Jeder Zug zieht zufällig eine noch nicht gestellte Frage der laufenden Epoche.
+- **Länge:** Die Fragezeit beträgt immer 30 Sekunden ab dem Aufdecken. Frage und Antworten sollten in etwa 15 Sekunden lesbar sein.
+- **`year`:** das Jahr, auf das sich die Frage bezieht (optional, nur zur Anzeige). Es muss nicht im Zeitraum der Epoche liegen, weil sich die Epochen thematisch überschneiden – etwa der Mauerbau 1961 als Vorgeschichte in Epoche 3.
 - **`archiveEntryId`:** verweist auf einen Archiveintrag derselben Epoche oder ist `null`.
 - **Wiederholungen:** Innerhalb einer Partie wiederholt sich keine Frage, solange die Epoche genug Fragen hat. Mit 6 Delegationen braucht eine Epoche 6 Fragen, eine je Zug.
 
@@ -87,7 +86,6 @@ npm test
 - doppelte IDs
 - falsche Antwortzahl
 - fehlende Archiveinträge
-- ein Fragejahr außerhalb der Epoche
 
 ## Sehenswürdigkeiten und Epochen
 

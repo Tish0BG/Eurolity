@@ -5,7 +5,7 @@
   "--seed",
   "50001",
   "--out",
-  "standard.json"
+  "docs/simulation/standard.json"
  ],
  "seed": 50001,
  "balance": {
@@ -30,75 +30,56 @@
     "D": 0
    },
    "settle": {
-    "K": 3,
-    "I": 2,
-    "W": 0,
-    "D": 0
-   },
-   "level2": {
-    "K": 3,
-    "I": 1,
-    "W": 1,
-    "D": 0
-   },
-   "level3": {
-    "K": 4,
-    "I": 2,
-    "W": 2,
-    "D": 2
-   },
-   "factory": {
     "K": 2,
-    "I": 1,
-    "W": 0,
+    "I": 2,
+    "W": 2,
     "D": 0
    },
-   "institute": {
-    "K": 1,
-    "I": 1,
-    "W": 2,
+   "upgrade": {
+    "K": 2,
+    "I": 2,
+    "W": 3,
     "D": 0
    }
   },
   "production": {
-   "capitalPerLevel": 1,
-   "industryBase": 1,
-   "mountainBonus": 1,
-   "factory": 1,
-   "knowledgeFromLevel": 2,
-   "institute": 1
+   "base": 1,
+   "levelBonus": 1
   },
-  "instituteMinLevel": 2,
+  "settlementPoints": {
+   "perLevel": 1,
+   "startMalus": 1
+  },
   "landmark": {
    "klein": {
     "cost": {
-     "K": 3,
+     "K": 2,
      "I": 1,
-     "W": 1,
-     "D": 2
+     "W": 3,
+     "D": 0
     },
     "points": 2,
     "minLevel": 1
    },
    "bedeutend": {
     "cost": {
-     "K": 4,
+     "K": 3,
      "I": 2,
-     "W": 2,
-     "D": 4
+     "W": 4,
+     "D": 0
     },
     "points": 4,
     "minLevel": 2
    },
    "wahrzeichen": {
     "cost": {
-     "K": 5,
+     "K": 4,
      "I": 3,
-     "W": 3,
-     "D": 6
+     "W": 5,
+     "D": 0
     },
     "points": 6,
-    "minLevel": 3
+    "minLevel": 2
    }
   },
   "question": {
@@ -114,19 +95,15 @@
    "sectors": [
     {
      "id": "kapital",
-     "weight": 17
+     "weight": 20
     },
     {
      "id": "industrie",
-     "weight": 17
+     "weight": 20
     },
     {
      "id": "wissen",
-     "weight": 16
-    },
-    {
-     "id": "diplomatie",
-     "weight": 10
+     "weight": 20
     },
     {
      "id": "wahl",
@@ -149,20 +126,22 @@
     "kapital": 2,
     "industrie": 2,
     "wissen": 2,
-    "diplomatie": 1,
     "wahl": 2
    },
    "robMax": 3,
    "repair": {
-    "K": 2,
+    "K": 1,
     "I": 1,
     "W": 0,
     "D": 0
    }
   },
   "market": {
-   "rate": 4
+   "diplomacyRate": 4,
+   "rate": 3,
+   "minSettlements": 5
   },
+  "tradeFee": 1,
   "time": {
    "grace": 1.5
   }
@@ -180,136 +159,126 @@
   "5-normal": 400,
   "6-normal": 400
  },
- "settlements": 15250,
- "roads": 14191,
- "upgrades": 8079,
- "factories": 1536,
- "institutes": 668,
- "diplomacy": 100110,
- "trades": 7863,
- "offers": 32301,
- "investments": 12201,
- "points": 36348,
+ "settlements": 21206,
+ "roads": 23860,
+ "upgrades": 5009,
+ "diplomacy": 99978,
+ "trades": 12685,
+ "offers": 23527,
+ "investments": 19976,
+ "points": 77456,
  "pointsBySize": {
-  "2": 6230,
-  "4": 5969,
-  "6": 2
+  "2": 14443,
+  "4": 1914,
+  "6": 3619
  },
- "sabotage": 2068,
- "repaired": 1900,
- "lost": 168,
- "stolen": 9108,
- "robs": 3037,
- "skipped": 1495,
- "idleTurns": 426,
- "endStock": 72764,
- "zeroPointPlayers": 202,
+ "sabotage": 2202,
+ "repaired": 1109,
+ "lost": 1093,
+ "stolen": 8974,
+ "robs": 3016,
+ "skipped": 1440,
+ "idleTurns": 467,
+ "endStock": 89431,
+ "zeroPointPlayers": 0,
  "winsByStart": {
-  "Paris": 205.6333333333335,
-  "Warschau": 182.61666666666673,
-  "Sofia": 157.75,
-  "Wien": 192.25000000000009,
-  "Belgrad": 16.833333333333336,
-  "Athen": 67.98333333333333,
-  "Minsk": 16.033333333333335,
-  "Prag": 20.449999999999996,
-  "Kopenhagen": 24.549999999999997,
-  "Rom": 106.63333333333333,
-  "Ljubljana": 31.399999999999995,
-  "Stockholm": 75.11666666666667,
-  "Zagreb": 22.03333333333333,
-  "Moskau": 50.50000000000001,
-  "Budapest": 10.033333333333333,
-  "Tallinn": 11.616666666666667,
-  "Bukarest": 3.583333333333333,
-  "Berlin": 1,
-  "Riga": 1.5333333333333332,
-  "Kyjiw": 0.2,
-  "Bern": 1,
-  "Chișinău": 1.25,
-  "Amsterdam": 0
+  "Paris": 553.5833333333334,
+  "Warschau": 158.75,
+  "Rom": 210.91666666666669,
+  "Wien": 49.75,
+  "Moskau": 106.5,
+  "Prag": 20.833333333333332,
+  "Kopenhagen": 26.833333333333336,
+  "Belgrad": 16,
+  "Minsk": 7.5,
+  "Zagreb": 13.5,
+  "Bukarest": 1,
+  "Stockholm": 12,
+  "Budapest": 3.833333333333333,
+  "Berlin": 4,
+  "Chișinău": 0,
+  "Sofia": 1,
+  "Tallinn": 9,
+  "Riga": 1,
+  "Amsterdam": 3,
+  "Kyjiw": 1,
+  "Helsinki": 0
  },
  "pointsByStart": {
-  "Paris": 7136,
-  "Warschau": 6278,
-  "Sofia": 3740,
-  "Wien": 5552,
-  "Belgrad": 544,
-  "Athen": 2148,
-  "Minsk": 632,
-  "Prag": 728,
-  "Kopenhagen": 1392,
-  "Rom": 2484,
-  "Ljubljana": 940,
-  "Stockholm": 1438,
-  "Zagreb": 668,
-  "Moskau": 1578,
-  "Budapest": 242,
-  "Tallinn": 436,
-  "Bukarest": 194,
-  "Berlin": 38,
-  "Riga": 96,
-  "Kyjiw": 18,
-  "Bern": 30,
-  "Chișinău": 32,
-  "Amsterdam": 4
+  "Paris": 18532,
+  "Warschau": 14109,
+  "Rom": 13561,
+  "Wien": 11410,
+  "Moskau": 9104,
+  "Prag": 1229,
+  "Kopenhagen": 2509,
+  "Belgrad": 1341,
+  "Minsk": 828,
+  "Zagreb": 930,
+  "Bukarest": 175,
+  "Stockholm": 2187,
+  "Budapest": 354,
+  "Berlin": 263,
+  "Chișinău": 115,
+  "Sofia": 87,
+  "Tallinn": 408,
+  "Riga": 164,
+  "Amsterdam": 113,
+  "Kyjiw": 24,
+  "Helsinki": 13
  },
  "citiesByStart": {
-  "Paris": 3112,
-  "Warschau": 2470,
-  "Sofia": 1681,
-  "Wien": 1929,
-  "Belgrad": 193,
-  "Athen": 1158,
-  "Minsk": 329,
-  "Prag": 387,
-  "Kopenhagen": 433,
-  "Rom": 1113,
-  "Ljubljana": 449,
-  "Stockholm": 385,
-  "Zagreb": 287,
-  "Moskau": 709,
-  "Budapest": 90,
-  "Tallinn": 182,
-  "Bukarest": 78,
-  "Berlin": 20,
-  "Riga": 39,
-  "Kyjiw": 11,
-  "Bern": 11,
-  "Chișinău": 13,
-  "Amsterdam": 3
+  "Paris": 2616,
+  "Warschau": 4882,
+  "Rom": 3631,
+  "Wien": 1986,
+  "Moskau": 3516,
+  "Prag": 343,
+  "Kopenhagen": 864,
+  "Belgrad": 454,
+  "Minsk": 315,
+  "Zagreb": 185,
+  "Bukarest": 63,
+  "Stockholm": 819,
+  "Budapest": 78,
+  "Berlin": 82,
+  "Chișinău": 45,
+  "Sofia": 30,
+  "Tallinn": 110,
+  "Riga": 48,
+  "Amsterdam": 33,
+  "Kyjiw": 10,
+  "Helsinki": 3
  },
  "gamesByStart": {
-  "Paris": 1196,
-  "Warschau": 1050,
-  "Sofia": 596,
-  "Wien": 876,
-  "Belgrad": 84,
-  "Athen": 393,
-  "Minsk": 119,
-  "Prag": 141,
-  "Kopenhagen": 235,
-  "Rom": 411,
-  "Ljubljana": 163,
-  "Stockholm": 188,
-  "Zagreb": 109,
-  "Moskau": 261,
-  "Budapest": 38,
-  "Tallinn": 69,
-  "Bukarest": 31,
-  "Berlin": 9,
-  "Riga": 16,
-  "Kyjiw": 4,
-  "Bern": 4,
-  "Chișinău": 6,
-  "Amsterdam": 1
+  "Paris": 1200,
+  "Warschau": 1092,
+  "Rom": 1081,
+  "Wien": 1027,
+  "Moskau": 711,
+  "Prag": 89,
+  "Kopenhagen": 243,
+  "Belgrad": 101,
+  "Minsk": 61,
+  "Zagreb": 74,
+  "Bukarest": 13,
+  "Stockholm": 195,
+  "Budapest": 26,
+  "Berlin": 19,
+  "Chișinău": 9,
+  "Sofia": 9,
+  "Tallinn": 26,
+  "Riga": 14,
+  "Amsterdam": 7,
+  "Kyjiw": 2,
+  "Helsinki": 1
  },
  "winsByPersonality": {
-  "Alexander": 241.3000000000002,
-  "Clara": 253.95000000000024,
-  "Emil": 182.1833333333334,
-  "Sofia": 254.5166666666669,
-  "Helena": 268.0500000000002
+  "Alexander": 256.75,
+  "Clara": 235.91666666666669,
+  "Emil": 223.33333333333334,
+  "Sofia": 228.75,
+  "Helena": 255.25000000000003
  },
  "gamesByPersonality": {
   "Alexander": 1200,
@@ -319,21 +288,21 @@
   "Helena": 1200
  },
  "winsBySeat": {
-  "4:2": 121.24999999999989,
-  "4:3": 81.08333333333331,
-  "4:0": 97.41666666666663,
-  "4:1": 100.24999999999996,
-  "5:3": 89.48333333333333,
-  "5:4": 75.39999999999999,
-  "5:0": 54.983333333333356,
-  "5:1": 91.65000000000002,
-  "5:2": 88.48333333333332,
-  "6:5": 80.03333333333335,
-  "6:0": 47.150000000000006,
-  "6:1": 29.33333333333333,
-  "6:2": 76.00000000000003,
-  "6:3": 89.53333333333332,
-  "6:4": 77.95000000000003
+  "4:2": 70.5,
+  "4:3": 213.66666666666666,
+  "4:0": 57.666666666666664,
+  "4:1": 58.166666666666664,
+  "5:3": 37.5,
+  "5:4": 84,
+  "5:0": 159.33333333333334,
+  "5:1": 54.166666666666664,
+  "5:2": 65,
+  "6:5": 43.25,
+  "6:0": 74.58333333333333,
+  "6:1": 127.58333333333334,
+  "6:2": 53.5,
+  "6:3": 49.5,
+  "6:4": 51.58333333333333
  },
  "gamesBySeat": {
   "4:2": 400,
@@ -353,28 +322,28 @@
   "6:4": 400
  },
  "winsByPlayers": {
-  "4": 2992,
-  "5": 3286,
-  "6": 3484
+  "4": 6766,
+  "5": 6988,
+  "6": 7049
  },
  "pointsByPlayers": {
-  "4": 9144,
-  "5": 11980,
-  "6": 15224
+  "4": 20773,
+  "5": 25883,
+  "6": 30800
  },
- "winnerPoints": 9762,
- "margin": 1402,
- "sabotagedLeader": 648,
+ "winnerPoints": 20803,
+ "margin": 2388,
+ "sabotagedLeader": 1366,
  "durationByPlayers": {
-  "4": 85439.60000000003,
-  "5": 105821.20000000014,
-  "6": 126864.39999999998
+  "4": 86325.20000000017,
+  "5": 106550.40000000001,
+  "6": 126518.7999999999
  },
- "maxDuration": 334.3999999999996,
- "blockedPlayers": 1,
- "blockedTurns": 2,
+ "maxDuration": 332.3999999999996,
+ "blockedPlayers": 0,
+ "blockedTurns": 0,
  "actionTurns": 24000,
- "foreignRoadBlocks": 17,
- "cpuMs": 4727.311066999471,
- "decisions": 194116
+ "foreignRoadBlocks": 491,
+ "cpuMs": 8772.233245000109,
+ "decisions": 197124
 }

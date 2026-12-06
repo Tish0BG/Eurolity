@@ -69,10 +69,16 @@ export const chapters: { title: string; body: ReactNode }[] = [
   {
     title: 'Die Karte',
     body: (
-      <p>
-        Die Karte besteht aus Sechseckfeldern: Ebene, Wald, Hügelland, Gebirge, Küste und Meer, dazu Flüsse. Spielbar sind nur die Hauptstädte. Verbindungen zwischen Hauptstädten sind als
-        Feldwege vorgezeichnet. Aufwendige Verbindungen führen durch Gebirge; Fähren verbinden Inseln und Halbinseln über das Meer.
-      </p>
+      <>
+        <p>
+          Die Karte besteht aus Sechseckfeldern: Ebene, Wald, Hügelland, Gebirge, Küste und Meer, dazu Flüsse. Spielbar sind nur die Hauptstädte. Verbindungen zwischen Hauptstädten sind als
+          Feldwege vorgezeichnet. Aufwendige Verbindungen führen durch Gebirge; Fähren verbinden Inseln und Halbinseln über das Meer.
+        </p>
+        <p>
+          In der 3D-Ansicht liegt das Brett auf einem Spieltisch, gesehen von deinem Platz. Gegenüber stehen die Aufsteller der anderen Delegationen mit Europapunkten und Zahl der Handkarten. Vor dir
+          liegen deine Ressourcen als Karten und dein Vorrat an Siedlungen, Städten und Straßen: Ein Klick auf eine Figur zeigt, wo du sie gerade bauen kannst.
+        </p>
+      </>
     ),
   },
   {
@@ -92,10 +98,10 @@ export const chapters: { title: string; body: ReactNode }[] = [
           <b>Einnahmen</b> – nur zu Beginn des eigenen Zuges
         </li>
         <li>
-          <b>Geschichtsfrage</b> – alle antworten gleichzeitig
+          <b>Geschichtsfrage</b> – erscheint direkt nach der Meldung „Du bist am Zug“; alle antworten gleichzeitig
         </li>
         <li>
-          <b>Europakompass</b> – einmal drehen, Effekt ausführen
+          <b>Europakompass</b> – einmal drehen, Effekt ausführen. Das Feld steht erst fest, wenn die Scheibe stillsteht.
         </li>
         <li>
           <b>Freie Aktionen</b> – beliebig viele, begrenzt nur durch deine Ressourcen; du beendest den Zug selbst
@@ -156,6 +162,10 @@ export const chapters: { title: string; body: ReactNode }[] = [
           <CompassDial result={null} spinKey={0} size={180} />
           <CompassLegend />
         </div>
+        <p>
+          Die Scheibe dreht sich, der rote Zeiger oben steht fest. In der 3D-Ansicht steht der Kompass rechts am Spieltisch; bei jeder Drehung – auch der anderen Delegationen – fährt die
+          Kamera hin und danach zurück.
+        </p>
         <ul>
           {B.compass.sectors.map((x) => (
             <li key={x.id}>

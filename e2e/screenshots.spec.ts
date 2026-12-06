@@ -39,7 +39,9 @@ async function until(page: Page, check: () => Promise<boolean>, act: () => Promi
 async function toMyActions(page: Page) {
   await until(
     page,
-    async () => (await page.getByRole('button', { name: 'Zug beenden' }).isEnabled()) && !(await page.locator('.dialog-layer').isVisible()),
+    async () => (await page.getByRole('button', { name: 'Zug beenden' }).isEnabled()) &&
+      !(await page.locator('.dialog-layer').isVisible()) &&
+      !(await page.locator('.compass-dock').isVisible()),
     async () => {
       for (const name of ['Verstanden', 'Epoche beginnen', 'Weiter', 'Kompass drehen', 'Effekt ausführen', 'Verzichten', 'Ablehnen']) {
         const b = page.getByRole('button', { name, exact: true })
@@ -109,6 +111,12 @@ for (const size of sizes) {
     await page.getByRole('button', { name: 'Handeln' }).click()
     await shot(page, size.name, '11-handeln')
     await page.getByRole('button', { name: 'Schließen' }).first().click()
+    if (size.width >= 800) {
+      // Spieltisch aus Sicht der eigenen Delegation: Gegner, Handkarten, Vorrat, Kompass
+      await page.getByRole('button', { name: 'Übersicht' }).click()
+      await page.waitForTimeout(2600)
+      await shot(page, size.name, '13-spieltisch')
+    }
     if (size.width >= 1200) {
       await page.getByRole('button', { name: 'Draufsicht' }).click()
       await shot(page, size.name, '12-draufsicht')

@@ -1,16 +1,11 @@
 # Weiterentwicklung
 
-Stand: EUROLITY 2.0.0-beta.1 (Regelversion 2, Diorama-Darstellung).
+Stand: EUROLITY 3.0.0-beta.1 (Regelversion 3, Spieltisch aus Sicht der eigenen Delegation).
 
 ## Inhalte
 
-- **Endgültige Epochen und Fragen**
-  - Heute stehen in den fünf Epochen Testinhalte: 38 Fragen aus EUROPA 4.0, verteilt auf 6–10 Fragen je Epoche.
-  - Die endgültigen Inhalte werden im Format aus [docs/INHALTE-LIEFERN.md](docs/INHALTE-LIEFERN.md) geliefert.
-  - Empfohlen sind mindestens 10 Fragen je Epoche, damit sich bei 6 Delegationen über mehrere Partien weniger wiederholt.
-- **Antworten mischen**
-  - Bei den Testfragen steht die richtige Antwort oft an zweiter Stelle.
-  - Die endgültigen Inhalte sollten die Position verteilen, oder die Engine mischt die Antworten mit dem Spiel-Seed.
+- **Fragenzahl:** Die fünf Epochen haben jetzt die gelieferten 6, 6, 10, 10 und 8 Fragen. Bei 6 Delegationen und 6 Fragen in Epoche 1 und 2 kommt dort jede Frage einmal dran; mehr Fragen je Epoche verringern Wiederholungen über mehrere Partien.
+- **Falsche Antwortmöglichkeiten:** Die drei falschen Antworten je Frage wurden ergänzt (die richtige ist jeweils der gelieferte Text). Sie sollten fachlich gegengelesen werden.
 - **Freischaltung der Sehenswürdigkeiten**
   - 61 von 65 Sehenswürdigkeiten sind schon in Epoche 1 verfügbar, weil die meisten Bauwerke vor 1956 fertig waren.
   - Ist eine stärkere Staffelung über die Epochen gewünscht, braucht es eine spielerische Freischaltung, etwa „ab Epoche n förderbar“. Sie muss getrennt vom Baujahr dokumentiert werden.
@@ -19,10 +14,12 @@ Stand: EUROLITY 2.0.0-beta.1 (Regelversion 2, Diorama-Darstellung).
 ## Balance
 
 - **Startstädte**
-  - Die Siegquote schwankt je nach Startstadt deutlich, wenn die Startstädte zufällig verteilt werden.
-  - Zentrale Städte mit vielen Nachbarn schneiden schwächer ab.
+  - Die Siegquote schwankt je Startstadt deutlich (Simulation: 5–46 % bei Städten mit mindestens 30 Starts).
+  - Bots wählen Paris fast immer zuerst (Wissen +2); Wien schneidet als häufige Startstadt schwach ab.
+  - Mögliche Ausgleiche: Spezialisierungen nachjustieren, ein kleiner Startbonus für umkämpfte Städte oder eine Startwahl mit Vorschlägen.
   - Zahlen im [Testbericht](docs/TESTBERICHT-EUROLITY.md).
-  - Mögliche Ausgleiche: ein kleiner Startbonus für umkämpfte Städte oder eine Startwahl mit Vorschlägen.
+- **Restvorrat:** Am Spielende bleiben im Mittel rund 15 Ressourcen ungenutzt. Etwas höhere Kosten für Sehenswürdigkeiten oder ein späteres Ziel für überschüssige Ressourcen könnten das ändern.
+- **Sabotage:** Etwa die Hälfte der Sabotagen kostet die Siedlung (Reparatur 2 Ressourcen fehlt). Das trifft vor allem Delegationen mit leerem Vorrat.
 - **Menschliche Spieltests:** Die Balance beruht bisher nur auf Bot-Simulationen. Eine Vorlage für Spieltests liegt in [docs/SPIELTEST-PROTOKOLL.md](docs/SPIELTEST-PROTOKOLL.md).
 
 ## Bedienung und Darstellung
@@ -35,14 +32,18 @@ Stand: EUROLITY 2.0.0-beta.1 (Regelversion 2, Diorama-Darstellung).
     - Leuchten bei Sehenswürdigkeiten, Erschütterung bei Sabotage
     - fliegende Ressourcen bei Einnahmen und Raub
     - Autos auf Landstraßen (nicht in der Grafikstufe niedrig)
-    - 3D-Kompass mit Trägheit und Ratschenklicks
+    - Kompass am Spieltisch mit Kamerafahrt, Ratschenklicks und federndem Zeiger
+    - animierte Epochenillustrationen, Zugbanner mit Porträt, schaukelnde Boote
     - Kamerafahrt zum Spielende vor der Rangliste
   - Noch nicht umgesetzt:
-    - Fabrikrauch, Wolkenschatten, Fähren in Bewegung
+    - Wolkenschatten
+    - Ausblend-Animation beim Schließen von Fenstern (heute nur Einblenden)
     - Flugweg der Ressourcen beim Handel
     - eigene Bausequenzen je Gebäudetyp (heute ein gemeinsames Wachstum)
 - **Darstellung, noch offen**
-  - Die Modelle sind stilisierte Miniaturen aus Grundkörpern, keine detaillierten 3D-Modelle.
+  - Die Modelle sind stilisierte Miniaturen aus Grundkörpern, keine detaillierten 3D-Modelle. Die Figuren am Tisch sind einfache Spielsteine.
+  - Die Aufsteller ganz im Norden liegen bei kleinen Fenstern teilweise unter der Delegationsleiste; die Karten und der Vorrat vor dir unter dem Kompassfenster, solange es offen ist.
+  - Die Stadtstufe nutzt das Modell der früheren Stufe 3 (große Stadt); eigene Bausequenzen je Stufe fehlen.
   - Umkämpfte Felder zeigen eine neutrale Kontur statt getrennter Konturen je Delegation.
   - Archiv und Regelheft sind nicht als illustriertes Buch mit Blätteranimation gestaltet.
   - Das Logo wurde nicht neu entworfen.

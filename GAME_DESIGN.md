@@ -1,15 +1,15 @@
 # EUROLITY – Spielregeln und Gestaltung
 
-Regelversion 2 (ab EUROLITY 2.0.0-beta.1): exklusive Straßen, kein Gesamtzeitlimit, feste Fragezeit.
+Regelversion 3 (ab EUROLITY 3.0.0-beta.1): Europapunkte aus Siedlungen, ein gemeinsamer Ausbau, Spezialisierungen der Hauptstädte, Diplomatie nur aus richtigen Antworten und als Handelswährung. Spielstände der Regelversion 2 lassen sich nur noch exportieren.
 
 Alle Zahlen stehen in `src/core/balance.ts`. Regelheft, Vorschauen, Bots und Simulation lesen sie von dort, damit sie überall gleich sind.
 
 ## Überblick
 
 - **Spieler:** 4 bis 6 Delegationen: ein Mensch und 3 bis 5 Computer-Delegationen. Es gibt nur einen Spielmodus.
-- **Ablauf:** 5 Runden. Jede Runde ist eine Epoche (Testeinteilung 1945–1956, 1957–1972, 1973–1988, 1989–2004, 2005–2020). In jeder Runde ist jede Delegation genau einmal am Zug. Der Startspieler rückt jede Runde um einen Platz weiter.
+- **Ablauf:** 5 Runden. Jede Runde ist eine Epoche: 1945–1957 Die Anfänge Europas, 1958–1989 Gemeinsamer Markt und Erweiterungen, 1989–1993 Mauerfall, Wiedervereinigung und Maastricht, 1993–2026 Erweiterung der EU und Bulgariens Weg, 2016–heute Brexit und die EU heute. In jeder Runde ist jede Delegation genau einmal am Zug. Der Startspieler rückt jede Runde um einen Platz weiter.
 - **Dauer:** kein Zeitlimit. Eine Stoppuhr zählt die gespielte Zeit ab 00:00 hoch.
-- **Ziel:** die meisten Europapunkte (EP). Europapunkte gibt es nur für geförderte Sehenswürdigkeiten.
+- **Ziel:** die meisten Europapunkte (EP) aus Siedlungen, Städten und geförderten Sehenswürdigkeiten.
 - **Gleichstand:** Zuerst entscheidet die Zahl der Sehenswürdigkeiten. Sind auch diese gleich, gewinnen die Delegationen gemeinsam.
 
 ## Karte
@@ -30,7 +30,7 @@ Dazu kommen 18 Flüsse.
 **Hauptstädte**
 - 31 Hauptstädte sind spielbar. Andere Orte gibt es nicht.
 - Jede Hauptstadt gehört höchstens einer Delegation.
-- Bern, Athen, Sofia und Ljubljana haben mindestens zwei Gebirgsnachbarn (oder liegen selbst im Gebirge). Sie erhalten den **Gebirgsbonus** von +1 Industrie.
+- Bern, Athen, Sofia und Ljubljana haben mindestens zwei Gebirgsnachbarn (oder liegen selbst im Gebirge). In Regelversion 2 erhielten sie dafür den Gebirgsbonus; seit Regelversion 3 zählt nur die Spezialisierung (siehe unten).
 
 **Verbindungen**
 - Vorgezeichnete Verbindungen zwischen Hauptstädten; Anzahl, aufwendige Verbindungen und Fähren stehen in [MAP_SOURCES.md](MAP_SOURCES.md) (Netzprüfung).
@@ -60,29 +60,40 @@ Dazu kommen 18 Flüsse.
 
 ## Ablauf eines Zuges
 
-1. **Einnahmen**, nur zu Beginn des eigenen Zuges. Neue Gebäude liefern erst im nächsten eigenen Zug.
-2. **Geschichtsfrage für alle**
-   - Alle Delegationen beantworten gleichzeitig dieselbe Frage mit vier Antworten.
-   - Jede richtige Antwort bringt +1 Diplomatie.
+1. **Einnahmen**, nur zu Beginn des eigenen Zuges. Neue Siedlungen liefern erst im nächsten eigenen Zug.
+2. **Meldung „Du bist am Zug“** (etwa 1,2 s), danach sofort die **Geschichtsfrage für alle**
+   - Die Frage wird zufällig aus der laufenden Epoche gezogen, ohne Wiederholung innerhalb der Partie. Nicht jede Frage kommt in jeder Partie vor.
+   - Die vier Antworten werden je Frage aus dem Spielzufall gemischt.
+   - Alle Delegationen beantworten gleichzeitig dieselbe Frage. Jede richtige Antwort bringt +1 Diplomatie – die einzige Quelle für Diplomatie.
    - Die Frage endet, sobald alle geantwortet haben, spätestens nach genau 30 s. Die Zeit läuft erst, wenn die Fragekarte aufgedeckt ist (Aktion `showQuestion`).
    - Antworten bleiben bis zur Auflösung verdeckt.
    - Computer-Delegationen wissen je nach Schwierigkeit 45, 65 oder 80 % der Antworten. Das wird aus dem Spielzufall bestimmt.
-3. **Europakompass:** einmal drehen und den Effekt ausführen.
+3. **Europakompass:** einmal drehen und den Effekt ausführen. Das Ergebnis erscheint erst, wenn die Scheibe stillsteht.
 4. **Freie Aktionen:** beliebig viele, begrenzt nur durch Ressourcen.
 5. **Zug beenden:** nur per Klick. Es gibt keine Zugzeit und kein automatisches Zugende.
 
-## Einnahmen je Siedlung
+## Einnahmen je Siedlung und Spezialisierungen
 
-| Quelle | Ertrag |
+Jede eigene Siedlung bringt zu Beginn des eigenen Zuges 1 Kapital, 1 Industrie und 1 Wissen. Dazu kommt der Bonus ihrer Spezialisierung (+1 oder +2). Der Ausbau zur Stadt erhöht diesen Bonus um 1. Siedlungen bringen nie Diplomatie.
+
+Die Zuordnung (`src/data/cityProfiles.ts`) ist eine spielerische Vereinfachung nach dem wirtschaftlichen und kulturellen Profil der Stadt beziehungsweise ihres Landes, keine Statistik.
+
+| Spezialisierung | Bonus +2 | Bonus +1 |
+|---|---|---|
+| Kapital (Finanzplätze, Häfen, Handel) | London | Amsterdam, Dublin, Lissabon, Kopenhagen, Riga, Madrid, Athen, Oslo, Chișinău |
+| Industrie | Berlin, Moskau | Prag, Warschau, Budapest, Bukarest, Belgrad, Minsk, Kyjiw, Stockholm, Ljubljana |
+| Wissen (Universitäten, Kultur, Institutionen) | Paris, Rom | Wien, Brüssel, Bern, Helsinki, Tallinn, Vilnius, Sofia, Zagreb |
+
+## Europapunkte
+
+| Quelle | EP |
 |---|---|
-| Stufe | so viel Kapital wie die Stufe (1–3) |
-| Grundertrag | +1 Industrie |
-| Gebirgsbonus | +1 Industrie |
-| Industrieanlage | +1 Industrie |
-| Stufe 2 oder 3 | +1 Wissen |
-| Institut | +1 Wissen |
+| Startsiedlung | 0 (nach dem Ausbau zur Stadt 1) |
+| Weitere Siedlung | 1 |
+| Stadt (ausgebaute Siedlung) | 2 |
+| Sehenswürdigkeit | 2, 4 oder 6 |
 
-Diplomatie gibt es nur über Fragen, den Kompass und Handel.
+Geht eine Siedlung durch Sabotage verloren, gehen ihre Siedlungspunkte mit verloren; Punkte aus Sehenswürdigkeiten bleiben.
 
 ## Kosten
 
@@ -90,12 +101,10 @@ Diplomatie gibt es nur über Fragen, den Kompass und Handel.
 |---|---|---|
 | Straße (normal) | 1 Kapital, 2 Industrie | schließt an eigene Siedlung oder eigene Straße an |
 | Straße (aufwendig oder Fähre) | 2 Kapital, 3 Industrie | wie oben |
-| Siedlung | 3 Kapital, 2 Industrie | freie Hauptstadt am Ende einer eigenen Straße |
-| Stufe 2 (Stadt) | 3 Kapital, 1 Industrie, 1 Wissen | |
-| Stufe 3 (Metropole) | 4 Kapital, 2 Industrie, 2 Wissen, 2 Diplomatie | |
-| Industrieanlage | 2 Kapital, 1 Industrie | höchstens eine je Siedlung |
-| Institut | 1 Kapital, 1 Industrie, 2 Wissen | ab Stufe 2, höchstens eines je Siedlung |
-| Markt | 4 gleiche Ressourcen gegen 1 Kapital, Industrie oder Wissen | jederzeit in der Aktionsphase |
+| Siedlung | 2 Kapital, 2 Industrie, 2 Wissen | freie Hauptstadt am Ende einer eigenen Straße |
+| Ausbau zur Stadt | 2 Kapital, 2 Industrie, 3 Wissen | einmal je Siedlung; +1 EP und +1 in der Spezialisierung |
+
+Industrieanlage, Institut und Metropole aus Regelversion 2 gibt es nicht mehr.
 
 ## Sehenswürdigkeiten
 
@@ -105,40 +114,41 @@ Jede der 31 Hauptstädte hat 1 bis 3 Sehenswürdigkeiten, zusammen 65. Jahreszah
 - Nur Sehenswürdigkeiten in eigenen Städten können gefördert werden, jede nur einmal.
 - Eine Sehenswürdigkeit wird verfügbar, sobald die laufende Epoche ihr Fertigstellungsjahr erreicht.
 - Eine Förderung ist symbolisch. Sie behauptet nicht, dass das Bauwerk in dieser Epoche entstand.
-- Geht eine Stadt verloren, behält die Delegation die Punkte.
+- Geht eine Stadt verloren, behält die Delegation die Punkte der Sehenswürdigkeiten.
 
 | Größe | Kosten | EP | Mindeststufe |
 |---|---|---|---|
-| Klein | 3 Kapital, 1 Industrie, 1 Wissen, 2 Diplomatie | 2 | 1 |
-| Bedeutend | 4 Kapital, 2 Industrie, 2 Wissen, 4 Diplomatie | 4 | 2 |
-| Europäisches Wahrzeichen | 5 Kapital, 3 Industrie, 3 Wissen, 6 Diplomatie | 6 | 3 |
+| Klein | 2 Kapital, 1 Industrie, 3 Wissen | 2 | Siedlung |
+| Bedeutend | 3 Kapital, 2 Industrie, 4 Wissen | 4 | Stadt |
+| Europäisches Wahrzeichen | 4 Kapital, 3 Industrie, 5 Wissen | 6 | Stadt |
 
 ## Europakompass
 
-Die Felder sind so groß, wie sie wahrscheinlich sind. Das Ergebnis zieht die Engine, bevor die Animation startet.
+Die Felder sind so groß, wie sie wahrscheinlich sind. Das Ergebnis zieht die Engine, bevor die Animation startet; gezeigt wird es erst, wenn die Scheibe stillsteht (`onStop`). Bis dahin halten Computer-Delegationen an, und Meldungen zum Ergebnis warten.
 
 | Feld | Gewicht | Wirkung |
 |---|---|---|
-| Kapitalbonus | 17 | +2 Kapital |
-| Industriebonus | 17 | +2 Industrie |
-| Wissensbonus | 16 | +2 Wissen |
-| Diplomatiebonus | 10 | +1 Diplomatie |
+| Kapitalbonus | 20 | +2 Kapital |
+| Industriebonus | 20 | +2 Industrie |
+| Wissensbonus | 20 | +2 Wissen |
 | Freie Wahl | 17 | 2 Kapital, Industrie oder Wissen nach Wahl |
-| Ressourcenraub | 10 | Nimm einer Delegation bis zu 3 vorhandene Ressourcen deiner Wahl |
+| Ressourcenraub | 10 | Nimm einer Delegation bis zu 3 Kapital, Industrie oder Wissen (keine Diplomatie) |
 | Sabotage | 8 | Eine gegnerische Siedlung wird beschädigt |
 | Aussetzen | 5 | Die Aktionsphase entfällt |
 
 **Sabotage im Einzelnen**
-- Der Besitzer zahlt sofort 3 Ressourcen zur Reparatur, bevorzugt 2 Kapital und 1 Industrie, sonst andere.
-- Kann er nicht zahlen, verliert er die Siedlung samt Industrieanlage und Institut. Straßen und geförderte Sehenswürdigkeiten bleiben ihm.
+- Der Besitzer zahlt sofort 2 Ressourcen zur Reparatur, bevorzugt 1 Kapital und 1 Industrie, sonst Kapital, Industrie oder Wissen (nie Diplomatie).
+- Kann er nicht zahlen, verliert er die Siedlung und ihre Europapunkte. Straßen und Punkte aus Sehenswürdigkeiten bleiben ihm.
 - Die letzte Siedlung einer Delegation ist geschützt.
 - Gibt es kein gültiges Ziel, entfällt der Effekt.
 
-## Handel
+## Handel und Bank
 
-- In der eigenen Aktionsphase kann eine Delegation anderen Delegationen Angebote machen, aufgeteilt in „Du gibst“ und „Du bekommst“.
+- In der eigenen Aktionsphase kann eine Delegation anderen Delegationen Angebote machen, aufgeteilt in „Du gibst“ und „Du bekommst“. Gehandelt werden nur Kapital, Industrie und Wissen.
+- **Gebühr:** Wer das Angebot macht, zahlt 1 Diplomatie je erhaltener Ressource an die Bank (2 Ressourcen = 2 Diplomatie). Bei einem Gegenvorschlag zählt das endgültige „Du bekommst“. Die Diplomatie muss beim Annehmen vorhanden sein.
 - Die Empfänger nehmen an, lehnen ab oder machen einen einfachen Gegenvorschlag. Ketten von Gegenvorschlägen gibt es nicht.
-- Computer-Delegationen bewerten Angebote nach ihrem eigenen Bedarf.
+- Computer-Delegationen bewerten Angebote nach ihrem eigenen Bedarf und rechnen die Gebühr ein.
+- **Bank:** 4 Diplomatie gegen 1 Kapital, Industrie oder Wissen – immer. Kapital, Industrie und Wissen tauscht die Bank erst ab 5 eigenen Siedlungen (Stufe egal) im Verhältnis 3:1; vorher gar nicht.
 
 ## Zeit (`src/core/clock.ts`)
 
@@ -156,7 +166,7 @@ Die Felder sind so groß, wie sie wahrscheinlich sind. Das Ergebnis zieht die En
 
 **Vorgehen**
 - Sie bewerten alle gültigen Aktionen nach Ertrag bis zum Spielende.
-- Ein Europapunkt entspricht dabei etwa 3,4 Ressourcen.
+- Ein Europapunkt entspricht dabei etwa 4,2 Ressourcen. Siedlungen zählen mit ihrem Punkt und ihrem Ertrag bis zum Spielende, der Ausbau mit Punkt und Spezialisierung.
 
 **Persönlichkeiten** (Alexander, Clara, Emil, Sofia, Helena)
 - Sie ändern nur Gewichte: Bauen, Wissen, Handel und Aggression. Die Investitionsbereitschaft ist bei allen gleich.

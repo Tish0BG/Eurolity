@@ -107,7 +107,7 @@ export function createWorld(
   controls.screenSpacePanning = false
   controls.zoomSpeed = 0.8
   // Blick aus dem eigenen Platz im Süden: Brett, eigene Karten vorn, die anderen Delegationen dahinter
-  const HOME = { target: new T.Vector3(0, -2, 11), pos: new T.Vector3(0, 56, 88) }
+  const HOME = { target: new T.Vector3(0, -2, 8), pos: new T.Vector3(0, 60, 96) }
   persp.position.copy(HOME.pos)
   controls.target.copy(HOME.target)
   controls.update()

@@ -1,14 +1,14 @@
 1200 Partien, 30000 Delegationszüge, Schwierigkeit normal
-je Delegation: Siedlungen 2.54 · Straßen 2.37 · Ausbau 1.35 · Fabriken 0.26 · Institute 0.11
-je Delegation: Diplomatie 16.68 · Handel 2.62 · Sehenswürdigkeiten 2.03 · Europapunkte 6.06 · Restvorrat 12.13
-ohne Punkte: 3.4 % · Züge ohne Aktion: 1.4 %
-Sabotage 2068 (repariert 1900, verloren 168, davon gegen Führende 648) · Raub 3037 (9108 Ressourcen) · Aussetzen 1495
-Sieger Ø 8.1 EP, Abstand Ø 1.2
-Siegquote Persönlichkeit Alexander 20.1 %, Clara 21.2 %, Emil 15.2 %, Sofia 21.2 %, Helena 22.3 %
-Startstädte: Siegquote Ø 19.9 %, Streuung 6.8 Prozentpunkte, Spanne 10–40 % (Städte mit ≥ 30 Starts)
-Startstädte (beste) Stockholm 40 % (188, Ø 7.6 EP, 2.0 Städte), Sofia 26 % (596, Ø 6.3 EP, 2.8 Städte), Budapest 26 % (38, Ø 6.4 EP, 2.4 Städte), Rom 26 % (411, Ø 6.0 EP, 2.7 Städte), Bern 25 % (4, Ø 7.5 EP, 2.8 Städte), Wien 22 % (876, Ø 6.3 EP, 2.2 Städte), Chișinău 21 % (6, Ø 5.3 EP, 2.2 Städte), Zagreb 20 % (109, Ø 6.1 EP, 2.6 Städte)
-Startstädte (schwächste) Prag 15 % (141, Ø 5.2 EP, 2.7 Städte), Minsk 13 % (119, Ø 5.3 EP, 2.8 Städte), Bukarest 12 % (31, Ø 6.3 EP, 2.5 Städte), Berlin 11 % (9, Ø 4.2 EP, 2.2 Städte), Kopenhagen 10 % (235, Ø 5.9 EP, 1.8 Städte), Riga 10 % (16, Ø 6.0 EP, 2.4 Städte), Kyjiw 5 % (4, Ø 4.5 EP, 2.8 Städte), Amsterdam 0 % (1, Ø 4.0 EP, 3.0 Städte)
-Dauer Ø je Spielerzahl 4: 3.6 min, 5: 4.4 min, 6: 5.3 min · max 5.6 min
-Blockaden: 0.0 % der Züge ab Runde 2 ohne erreichbare freie Stadt und ohne baubare Straße · am Ende eingeschlossen 0.0 % der Delegationen · fremde Straße an der Startstadt in 0.1 % der Züge
-Bot-Rechenzeit 0.024 ms je Entscheidung
-→ standard.json
+je Delegation: Siedlungen 3.53 · Straßen 3.98 · Ausbau 0.83
+je Delegation: Diplomatie 16.66 · Handel 4.23 · Sehenswürdigkeiten 3.33 · Europapunkte 12.91 · Restvorrat 14.91
+ohne Punkte: 0.0 % · Züge ohne Aktion: 1.6 %
+Sabotage 2202 (repariert 1109, verloren 1093, davon gegen Führende 1366) · Raub 3016 (8974 Ressourcen) · Aussetzen 1440
+Sieger Ø 17.3 EP, Abstand Ø 2.0
+Siegquote Persönlichkeit Alexander 21.4 %, Clara 19.7 %, Emil 18.6 %, Sofia 19.1 %, Helena 21.3 %
+Startstädte: Siegquote Ø 17.0 %, Streuung 10.6 Prozentpunkte, Spanne 5–46 % (Städte mit ≥ 30 Starts)
+Startstädte (beste) Kyjiw 50 % (2, Ø 12.0 EP, 5.0 Städte), Paris 46 % (1200, Ø 15.4 EP, 2.2 Städte), Amsterdam 43 % (7, Ø 16.1 EP, 4.7 Städte), Tallinn 35 % (26, Ø 15.7 EP, 4.2 Städte), Prag 23 % (89, Ø 13.8 EP, 3.9 Städte), Berlin 21 % (19, Ø 13.8 EP, 4.3 Städte), Rom 20 % (1081, Ø 12.5 EP, 3.4 Städte), Zagreb 18 % (74, Ø 12.6 EP, 2.5 Städte)
+Startstädte (schwächste) Sofia 11 % (9, Ø 9.7 EP, 3.3 Städte), Kopenhagen 11 % (243, Ø 10.3 EP, 3.6 Städte), Bukarest 8 % (13, Ø 13.5 EP, 4.8 Städte), Riga 7 % (14, Ø 11.7 EP, 3.4 Städte), Stockholm 6 % (195, Ø 11.2 EP, 4.2 Städte), Wien 5 % (1027, Ø 11.1 EP, 1.9 Städte), Chișinău 0 % (9, Ø 12.8 EP, 5.0 Städte), Helsinki 0 % (1, Ø 13.0 EP, 3.0 Städte)
+Dauer Ø je Spielerzahl 4: 3.6 min, 5: 4.4 min, 6: 5.3 min · max 5.5 min
+Blockaden: 0.0 % der Züge ab Runde 2 ohne erreichbare freie Stadt und ohne baubare Straße · am Ende eingeschlossen 0.0 % der Delegationen · fremde Straße an der Startstadt in 2.0 % der Züge
+Bot-Rechenzeit 0.045 ms je Entscheidung
+→ docs/simulation/standard.json
