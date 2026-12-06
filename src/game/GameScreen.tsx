@@ -1,7 +1,7 @@
 /** Spielansicht: Karte, obere Leiste, eigenes Tableau, Ereignisfenster. */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { BookOpen, Hammer, Handshake, Landmark as LandmarkIcon, Menu as MenuIcon, ScrollText, SkipForward } from 'lucide-react'
-import { BALANCE, RES, sectorName } from '../core/balance'
+import { BALANCE, RES, sectorName, type SectorId } from '../core/balance'
 import { formatTime } from '../core/clock'
 import { capitals, links } from '../core/map'
 import { colorHex, type GameAction, type GameState, type LogEntry } from '../core/model'
@@ -59,10 +59,18 @@ export function GameScreen({ session, prefs, setPrefs, onExit, onNewGame, onRule
   const flyRef = useRef(fl.fly)
   flyRef.current = fl.fly
 
-  const onLog = useCallback((entries: LogEntry[], s: GameState) => {
+  const shownSpinRef = useRef(shownSpin)
+  shownSpinRef.current = shownSpin
+  /** Kompassbonus des eigenen Zuges: erst zeigen, wenn das Ergebnis aufgedeckt wurde */
+  const deferred = useRef<{ entries: LogEntry[]; s: GameState } | null>(null)
+  const onLog = useCallback((all: LogEntry[], s: GameState) => {
     const me = s.players.findIndex((p) => !p.bot)
     const msgs: Toast[] = []
     const logged: Toast[] = []
+    const spinNow = lastSpin(s)
+    const hide = (e: LogEntry) => e.kind === 'bonus' && e.p === me && spinNow && spinNow.e.kind === 'spin' && spinNow.e.p === me && spinNow.i > shownSpinRef.current
+    const entries = all.filter((e) => !hide(e))
+    if (entries.length < all.length) deferred.current = { entries: all.filter(hide), s }
     for (const e of entries) {
       const m = describe(s, e, me)
       const big = presentationsFor(s, [e], me, presRef.current.nextId)
@@ -106,7 +114,7 @@ export function GameScreen({ session, prefs, setPrefs, onExit, onNewGame, onRule
     paused: menu,
     hold: pres.blocking,
     autoAck: fast ? 100 : null,
-    revealDelay: fast ? 50 : prefs.reduceMotion ? 300 : 1100,
+    revealDelay: fast ? 50 : prefs.reduceMotion ? 150 : 480,
     onLog,
   })
   const { s, me } = g
@@ -169,16 +177,25 @@ export function GameScreen({ session, prefs, setPrefs, onExit, onNewGame, onRule
   let modal: React.ReactNode = null
   if (s.phase === 'end') modal = <EndScreen g={g} onExit={onExit} onNewGame={onNewGame} onStage={setCinematic} quick={fast || prefs.reduceMotion} />
   else if (s.phase === 'epoch') modal = <EpochIntro g={g} />
-  else if (s.phase === 'question') modal = <QuestionDialog key={s.question!.id + s.turn} g={g} />
+  // Die Frage erscheint erst, wenn das Zugbanner („Du bist am Zug“) ganz zu sehen war.
+  else if (s.phase === 'question') modal = pres.current && !s.question!.shown ? null : <QuestionDialog key={s.question!.id + s.turn} g={g} />
   else if (s.phase === 'questionResult') modal = <QuestionResult key={'r' + s.turn} g={g} />
   else if (s.active === me && (s.phase === 'compass' || unseenSpin))
-    modal = <CompassDialog key={'c' + s.turn} g={g} shownSpin={shownSpin} onDone={setShownSpin} reduce={prefs.reduceMotion} />
+    modal = <CompassDialog key={'c' + s.turn} g={g} shownSpin={shownSpin} onDone={(i) => {
+          setShownSpin(i)
+          const d = deferred.current
+          deferred.current = null
+          if (d) setTimeout(() => onLog(d.entries, d.s), 0)
+        }} reduce={prefs.reduceMotion} />
   else if (s.phase === 'effect' && s.active === me) modal = <EffectDialog g={g} pickCity={sabCity} onPickCity={setSabCity} />
   else if (s.offer && (s.offer.counter ? s.offer.from : s.offer.to) === me) modal = <OfferDialog key={JSON.stringify(s.offer)} g={g} />
 
   // Bots: Kompass als kleines Bild-im-Bild
   const botSpin = s.active !== me && spin && s.phase !== 'end' && s.phase !== 'question' && s.phase !== 'questionResult' && s.phase !== 'epoch'
   const income = incomeOf(s, me)
+  // Solange der eigene Kompass noch dreht, zeigt die Leiste den Bonus noch nicht (sonst verrät sie das Ergebnis).
+  const pendingBonus = unseenSpin && s.active === me ? s.log.slice(spin!.i).find((e) => e.kind === 'bonus' && e.p === me) : undefined
+  const shown = (r: (typeof RES)[number]) => my.stock[r] - (pendingBonus && pendingBonus.kind === 'bonus' ? pendingBonus.gain[r] : 0)
   const ended = s.phase === 'end'
 
   return (
@@ -205,12 +222,7 @@ export function GameScreen({ session, prefs, setPrefs, onExit, onNewGame, onRule
           </div>
         )}
         {botSpin && spin && spin.e.kind === 'spin' && (
-          <div className="compass-pip" aria-live="polite">
-            <CompassDial result={{ sector: spin.e.sector, angle: spin.e.angle }} spinKey={spin.i} size={110} reduce={prefs.reduceMotion} />
-            <span>
-              {s.players[spin.e.p].name}: <b>{sectorName[spin.e.sector]}</b>
-            </span>
-          </div>
+          <BotCompass name={s.players[spin.e.p].name} sector={spin.e.sector} angle={spin.e.angle} spinKey={spin.i} reduce={prefs.reduceMotion} />
         )}
         {target && !modal && s.phase === 'setup' && target.kind === 'city' && <StartCard g={g} city={target.id} onClose={() => setTarget(null)} />}
         {target && !modal && s.phase !== 'setup' && (
@@ -285,7 +297,7 @@ export function GameScreen({ session, prefs, setPrefs, onExit, onNewGame, onRule
                 <ResIcon r={r} size={26} />
                 <span className="res-text">
                   <span className="res-line">
-                    <b data-testid={'res-' + r}>{my.stock[r]}</b>
+                    <b data-testid={'res-' + r}>{shown(r)}</b>
                     {r !== 'D' && income[r] > 0 && <small>+{income[r]}</small>}
                   </span>
                   <em>{{ K: 'Kapital', I: 'Industrie', W: 'Wissen', D: 'Diplomatie' }[r]}</em>
@@ -583,4 +595,18 @@ function EndScreen({ g, onExit, onNewGame, onStage, quick }: { g: Game; onExit: 
 /** Anzahl bezahlbarer Bau- und Investitionsaktionen in der eigenen Aktionsphase (ohne Markt und Handel). */
 function possibleActions(s: GameState) {
   return getLegalActions(s).filter((a) => a.type !== 'end' && a.type !== 'market' && a.type !== 'reply').length
+}
+
+/** Kleiner Kompass bei fremden Zügen: Der Feldname erscheint erst, wenn die Scheibe stillsteht. */
+function BotCompass({ name, sector, angle, spinKey, reduce }: { name: string; sector: SectorId; angle: number; spinKey: number; reduce: boolean }) {
+  const [stoppedAt, setStoppedAt] = useState(-1)
+  const done = stoppedAt === spinKey
+  return (
+    <div className={'compass-pip' + (done ? ' done' : '')} aria-live="polite">
+      <CompassDial result={{ sector, angle }} spinKey={spinKey} size={120} reduce={reduce} onStop={setStoppedAt} />
+      <span>
+        {name}: {done ? <b>{sectorName[sector]}</b> : <i>dreht …</i>}
+      </span>
+    </div>
+  )
 }

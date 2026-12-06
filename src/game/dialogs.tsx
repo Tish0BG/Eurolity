@@ -7,7 +7,7 @@ import { robTargets, sabotageTargets, repairPayment, total, tradeFee, unlockEpoc
 import { landmarks } from '../data/landmarks'
 import { Avatar, ColorMark, ResAmount, ResIcon } from '../ui/brand'
 import { Emblem } from '../ui/emblems'
-import { CompassLegend } from './Compass'
+import { COMPASS_FILL, COMPASS_SYMBOL, CompassLegend } from './Compass'
 import { Compass3D } from './Compass3D'
 import { amount, cityName } from './text'
 import type { Game } from './useGame'
@@ -226,18 +226,21 @@ export function CompassDialog({ g, shownSpin, onDone, reduce }: { g: Game; shown
   const { s, me } = g
   const spin = lastSpin(s)
   const spinning = spin && spin.i > shownSpin
-  const [revealed, setRevealed] = useState(false)
-  useEffect(() => {
-    if (!spinning) return
-    const t = setTimeout(() => setRevealed(true), reduce ? 50 : 3150)
-    return () => clearTimeout(t)
-  }, [spinning, reduce])
+  // Das Ergebnis erscheint erst, wenn die Scheibe für genau diese Drehung stillsteht.
+  const [stoppedAt, setStoppedAt] = useState(-1)
+  const revealed = !!spin && stoppedAt === spin.i
   const sector = spin?.e.kind === 'spin' ? spin.e.sector : null
   return (
     <Dialog label="Europakompass">
       <div className="compass-dialog">
         <span className="kicker">Europakompass</span>
-        <Compass3D result={spin && spin.e.kind === 'spin' ? { sector: spin.e.sector, angle: spin.e.angle } : null} spinKey={spin?.i ?? 0} reduce={reduce} />
+        <Compass3D
+          result={spinning && spin.e.kind === 'spin' ? { sector: spin.e.sector, angle: spin.e.angle } : null}
+          spinKey={spin?.i ?? 0}
+          reduce={reduce}
+          size={300}
+          onStop={setStoppedAt}
+        />
         {!spinning && s.phase === 'compass' && s.active === me && (
           <>
             <p>Drehe den Kompass. Die Feldgrößen zeigen die Wahrscheinlichkeiten.</p>
@@ -249,7 +252,9 @@ export function CompassDialog({ g, shownSpin, onDone, reduce }: { g: Game; shown
         {spinning && !revealed && <p className="muted">Der Kompass dreht sich …</p>}
         {spinning && revealed && sector && (
           <>
-            <h3 className="sector-result">{sectorName[sector]}</h3>
+            <h3 className="sector-result" style={{ ['--c' as string]: COMPASS_FILL[sector] }}>
+              <span aria-hidden="true">{COMPASS_SYMBOL[sector]}</span> {sectorName[sector]}
+            </h3>
             <p>{effectText(s, sector)}</p>
             <button className="btn primary" autoFocus onClick={() => onDone(spin!.i)}>
               {s.phase === 'effect' ? 'Effekt ausführen' : 'Weiter'}

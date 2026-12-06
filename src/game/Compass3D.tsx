@@ -1,19 +1,35 @@
 /**
  * Europakompass als 3D-Objekt in einem eigenen kleinen Renderer:
- * Holzscheibe, Messingrand, Felder in der Größe ihrer Gewichte (balance.ts) mit erhabenen Messingstegen,
- * Zeiger mit Trägheit und Ratschenklicks beim Überqueren eines Stegs.
+ * Holzsockel, Messingrand, drehende Scheibe mit Feldern in der Größe ihrer Gewichte (balance.ts),
+ * erhabenen Messingstegen und fester Zeigerzunge oben, die bei jedem Steg klickt und federt.
+ * onStop meldet erst, wenn die Scheibe wirklich stillsteht.
  * Fällt auf die gezeichnete Scheibe zurück, wenn WebGL fehlt.
  */
 import { useEffect, useRef, useState } from 'react'
 import { sectorName, type SectorId } from '../core/balance'
 import { play } from '../ui/settings'
-import { CompassDial, COMPASS_FILL, COMPASS_SYMBOL, spans } from './Compass'
+import { CompassDial, COMPASS_FILL, COMPASS_LABEL, COMPASS_SYMBOL, nextRotation, spans, SPIN_MS } from './Compass'
 
-export function Compass3D({ result, spinKey, size = 280, reduce }: { result: { sector: SectorId; angle: number } | null; spinKey: number; size?: number; reduce?: boolean }) {
+export function Compass3D({
+  result,
+  spinKey,
+  size = 280,
+  reduce,
+  onStop,
+}: {
+  result: { sector: SectorId; angle: number } | null
+  spinKey: number
+  size?: number
+  reduce?: boolean
+  onStop?: (spinKey: number) => void
+}) {
   const host = useRef<HTMLDivElement>(null)
   const [failed, setFailed] = useState(false)
-  const api = useRef<{ spinTo: (deg: number, ms: number) => void } | null>(null)
+  const [stopped, setStopped] = useState(true)
+  const api = useRef<{ spinTo: (deg: number, ms: number, done: () => void) => void } | null>(null)
   const angle = useRef(0)
+  const stopRef = useRef(onStop)
+  stopRef.current = onStop
 
   useEffect(() => {
     let stop = () => {}
@@ -60,14 +76,22 @@ export function Compass3D({ result, spinKey, size = 280, reduce }: { result: { s
           c.closePath()
           c.fillStyle = COMPASS_FILL[sp.id]
           c.fill()
-          const mid = (((sp.from + sp.to) / 2 - 90) * Math.PI) / 180
-          c.fillStyle = '#f4f0e5'
+          const midDeg = (sp.from + sp.to) / 2
+          const mid = ((midDeg - 90) * Math.PI) / 180
+          // Symbol innen, Name radial nach außen lesbar
+          c.fillStyle = '#ffffff'
           c.textAlign = 'center'
           c.textBaseline = 'middle'
-          c.font = "88px 'Apple Symbols','Segoe UI Symbol',sans-serif"
-          c.fillText(COMPASS_SYMBOL[sp.id], Math.cos(mid) * 345, Math.sin(mid) * 345)
-          c.font = '600 40px Inter, system-ui, sans-serif'
-          c.fillText(Math.round(sp.share * 100) + ' %', Math.cos(mid) * 225, Math.sin(mid) * 225)
+          c.font = "70px 'Apple Symbols','Segoe UI Symbol',sans-serif"
+          c.fillText(COMPASS_SYMBOL[sp.id], Math.cos(mid) * 170, Math.sin(mid) * 170)
+          c.save()
+          c.rotate(mid)
+          c.font = `800 ${sp.to - sp.from > 30 ? 46 : 36}px Inter, system-ui, sans-serif`
+          c.lineWidth = 6
+          c.strokeStyle = 'rgba(0,0,0,0.35)'
+          c.strokeText(COMPASS_LABEL[sp.id], 345, 0)
+          c.fillText(COMPASS_LABEL[sp.id], 345, 0)
+          c.restore()
         }
         // feine Holzmaserung über den Feldern
         c.globalAlpha = 0.08
@@ -83,9 +107,11 @@ export function Compass3D({ result, spinKey, size = 280, reduce }: { result: { s
         face.anisotropy = 4
         const dialGeo = new T.CircleGeometry(1, 96)
         dialGeo.rotateX(-Math.PI / 2)
+        const disc = new T.Group()
+        scene.add(disc)
         const dial = new T.Mesh(dialGeo, new T.MeshStandardMaterial({ map: face, roughness: 0.6 }))
         dial.position.y = 0.002
-        scene.add(dial)
+        disc.add(dial)
         // Messing: Rand, Stege, Nabe
         const brass = new T.MeshStandardMaterial({ map: X.brassTexture(), color: '#e0bf78', metalness: 0.85, roughness: 0.3 })
         const rim = new T.Mesh(new T.TorusGeometry(1.03, 0.06, 16, 96), brass)
@@ -94,70 +120,80 @@ export function Compass3D({ result, spinKey, size = 280, reduce }: { result: { s
         scene.add(rim)
         for (const sp of spans()) {
           const a = (sp.from * Math.PI) / 180
-          const ridge = new T.Mesh(new T.BoxGeometry(0.022, 0.05, 0.8), brass)
-          ridge.position.set(Math.sin(a) * 0.6, 0.025, -Math.cos(a) * 0.6)
+          const ridge = new T.Mesh(new T.BoxGeometry(0.035, 0.07, 0.82), brass)
+          ridge.position.set(Math.sin(a) * 0.59, 0.035, -Math.cos(a) * 0.59)
           ridge.rotation.y = -a
-          scene.add(ridge)
+          disc.add(ridge)
         }
         const hub = new T.Mesh(new T.CylinderGeometry(0.2, 0.22, 0.06, 40), brass)
         hub.position.y = 0.03
         scene.add(hub)
-        // Zeiger (zeigt bei Drehung 0 nach oben = Norden)
-        const needle = new T.Group()
+        // Feste Zeigerzunge oben (Norden), zeigt zur Mitte; federt bei jedem Steg
+        const pointer = new T.Group()
         const shape = new T.Shape()
-        shape.moveTo(0, -0.9)
-        shape.lineTo(0.075, 0)
-        shape.lineTo(0, 0.16)
-        shape.lineTo(-0.075, 0)
+        shape.moveTo(0, 0.3)
+        shape.lineTo(0.11, -0.04)
+        shape.lineTo(0, -0.1)
+        shape.lineTo(-0.11, -0.04)
         shape.closePath()
-        const ng = new T.ExtrudeGeometry(shape, { depth: 0.03, bevelEnabled: true, bevelThickness: 0.01, bevelSize: 0.01, bevelSegments: 2 })
-        ng.rotateX(Math.PI / 2)
-        const nm = new T.Mesh(ng, new T.MeshStandardMaterial({ color: '#182c42', metalness: 0.4, roughness: 0.35 }))
-        nm.position.y = 0.1
-        const tip = new T.Mesh(new T.ConeGeometry(0.03, 0.08, 12), brass)
-        tip.rotation.x = -Math.PI / 2
-        tip.position.set(0, 0.11, -0.86)
-        const cap = new T.Mesh(new T.SphereGeometry(0.07, 20, 12), brass)
-        cap.position.y = 0.12
-        needle.add(nm, tip, cap)
-        scene.add(needle)
+        const pg = new T.ExtrudeGeometry(shape, { depth: 0.05, bevelEnabled: true, bevelThickness: 0.015, bevelSize: 0.015, bevelSegments: 2 })
+        pg.rotateX(Math.PI / 2)
+        const pm = new T.Mesh(pg, new T.MeshStandardMaterial({ color: '#b3202f', metalness: 0.3, roughness: 0.35 }))
+        const pin = new T.Mesh(new T.CylinderGeometry(0.05, 0.05, 0.12, 20), brass)
+        pin.position.y = -0.02
+        pointer.add(pm, pin)
+        pointer.position.set(0, 0.13, -1.02)
+        scene.add(pointer)
+        const post = new T.Mesh(new T.BoxGeometry(0.16, 0.2, 0.12), new T.MeshStandardMaterial({ map: wood, roughness: 0.55 }))
+        post.position.set(0, 0.02, -1.12)
+        scene.add(post)
         const shadow = new T.Mesh(new T.CircleGeometry(1.5, 48), new T.MeshBasicMaterial({ map: X.blobShadow(), transparent: true, depthWrite: false, opacity: 0.55 }))
         shadow.rotation.x = -Math.PI / 2
         shadow.position.y = -0.22
         scene.add(shadow)
 
         const bounds = spans().map((x) => x.from)
-        let anim: { from: number; to: number; t0: number; ms: number } | null = null
+        let anim: { from: number; to: number; t0: number; ms: number; done: () => void } | null = null
+        let flap = 0
         let raf = 0
+        let last = performance.now()
         const loop = (t: number) => {
           raf = requestAnimationFrame(loop)
+          const dt = Math.min(0.05, (t - last) / 1000)
+          last = t
           if (anim) {
             const k = Math.min(1, (t - anim.t0) / anim.ms)
-            const e = 1 - Math.pow(1 - k, 3.2)
+            const e = 1 - Math.pow(1 - k, 3.4)
             const deg = anim.from + (anim.to - anim.from) * e
-            // Ratschenklick bei jedem überquerten Steg
+            // Klick, wenn ein Steg unter dem Zeiger durchläuft
             const prev = angle.current
             for (const b of bounds) {
-              const n0 = Math.floor((prev - b) / 360),
-                n1 = Math.floor((deg - b) / 360)
-              if (n1 > n0) {
+              if (Math.floor((deg + b) / 360) > Math.floor((prev + b) / 360)) {
                 play('tick')
+                flap = Math.min(0.5, flap + 0.32)
                 break
               }
             }
             angle.current = deg
-            if (k >= 1) anim = null
+            if (k >= 1) {
+              const done = anim.done
+              anim = null
+              done()
+            }
           }
-          needle.rotation.y = (-angle.current * Math.PI) / 180
+          flap *= Math.pow(0.0008, dt)
+          pointer.rotation.y = flap * Math.sin(t / 22)
+          disc.rotation.y = (-angle.current * Math.PI) / 180
           renderer.render(scene, cam)
         }
         raf = requestAnimationFrame(loop)
         api.current = {
-          spinTo: (deg, ms) => {
+          spinTo: (deg, ms, done) => {
             if (ms <= 0) {
               angle.current = deg
               anim = null
-            } else anim = { from: angle.current, to: deg, t0: performance.now(), ms }
+              done()
+            } else anim = { from: angle.current, to: deg, t0: performance.now(), ms, done }
           },
         }
         stop = () => {
@@ -177,13 +213,14 @@ export function Compass3D({ result, spinKey, size = 280, reduce }: { result: { s
   }, [size])
 
   useEffect(() => {
-    if (!result) return
-    const s = spans().find((x) => x.id === result.sector)!
-    const target = s.from + (s.to - s.from) * (0.12 + 0.76 * result.angle)
-    const go = () => {
-      const base = Math.ceil(angle.current / 360) * 360
-      api.current?.spinTo(base + (reduce ? 0 : 4 * 360) + target, reduce ? 0 : 3000)
-    }
+    if (!result || failed) return
+    setStopped(false)
+    const key = spinKey
+    const go = () =>
+      api.current?.spinTo(nextRotation(angle.current, result, reduce), reduce ? 0 : SPIN_MS, () => {
+        setStopped(true)
+        stopRef.current?.(key)
+      })
     if (api.current) go()
     else {
       // Renderer lädt noch: kurz warten
@@ -191,8 +228,16 @@ export function Compass3D({ result, spinKey, size = 280, reduce }: { result: { s
       return () => clearInterval(t)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [spinKey])
+  }, [spinKey, failed])
 
-  if (failed) return <CompassDial result={result} spinKey={spinKey} reduce={reduce} />
-  return <div className="compass-3d" ref={host} style={{ width: size, height: size }} role="img" aria-label={result ? `Europakompass: ${sectorName[result.sector]}` : 'Europakompass'} />
+  if (failed) return <CompassDial result={result} spinKey={spinKey} reduce={reduce} size={size} onStop={onStop} />
+  return (
+    <div
+      className={'compass-3d' + (stopped ? '' : ' spinning')}
+      ref={host}
+      style={{ width: size, height: size }}
+      role="img"
+      aria-label={result && stopped ? `Europakompass: ${sectorName[result.sector]}` : 'Europakompass'}
+    />
+  )
 }

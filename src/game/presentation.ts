@@ -96,7 +96,7 @@ export function presentationsFor(s: GameState, entries: LogEntry[], me: number, 
         if (e.p === me) out.push({ id: nextId(), kind: 'bonus', priority: 3, needsAck: false, minMs: 1800, title: 'Kompassbonus', text: 'Der Europakompass bringt dir Ressourcen.', tone: 'good', amount: e.gain })
         break
       case 'turn':
-        if (e.p === me) out.push({ id: nextId(), kind: 'turnMine', priority: 6, needsAck: false, minMs: 1600, title: 'Du bist am Zug', text: `Runde ${e.round}`, tone: 'turn' })
+        if (e.p === me) out.push({ id: nextId(), kind: 'turnMine', priority: 6, needsAck: false, minMs: 1250, title: 'Du bist am Zug', text: `Epoche ${e.round} · Zuerst die Geschichtsfrage`, tone: 'turn', actor: e.p })
         else out.push({ id: nextId(), kind: 'turnOther', priority: 1, needsAck: false, minMs: 900, title: `${name(e.p)} ist am Zug`, text: '', tone: 'turn', actor: e.p })
         break
     }

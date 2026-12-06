@@ -155,13 +155,15 @@ test('Nichts läuft von selbst weiter: Epoche, Fragezeit ab Aufdecken, Kompass, 
   await expect(begin).toBeVisible()
   expect(await page.getByTestId('time').textContent()).not.toBe(t1) // Stoppuhr zählt hoch
   await begin.click()
+  // Zugbanner läuft vor der Frage (wenn die eigene Delegation beginnt)
+  const firstBanner = await page.locator('.pres-banner.turnMine').isVisible()
   // Fragekarte: zuerst gezogen und gedreht, die Antwortzeit beginnt danach bei 30
   await expect(page.locator('.question')).toBeVisible()
   await expect(page.locator('.question.revealed')).toBeVisible({ timeout: 5000 })
   expect(Number(await page.locator('.countdown b').textContent())).toBeGreaterThanOrEqual(29)
   // Bis zum eigenen Kompass spielen
   const spin = page.getByRole('button', { name: 'Kompass drehen', exact: true })
-  let banner = false
+  let banner = firstBanner
   for (let i = 0; i < 200 && !(await spin.isVisible()); i++) {
     if (!banner && (await page.locator('.pres-banner.turnMine').isVisible())) banner = true
     if (await page.locator('.question button.answer:not([disabled])').first().isVisible().catch(() => false)) await page.keyboard.press('1')
@@ -190,6 +192,49 @@ test('Nichts läuft von selbst weiter: Epoche, Fragezeit ab Aufdecken, Kompass, 
   await expect(page.getByRole('button', { name: 'Zug beenden' })).toBeEnabled()
   await page.waitForTimeout(65000)
   await expect(page.getByRole('button', { name: 'Zug beenden' })).toBeEnabled()
+})
+
+test('Zugbeginn: erst das Banner, dann die Frage; Kompassfeld erst nach dem Stillstand', async ({ page }) => {
+  test.setTimeout(150000)
+  await prepare(page, '2d', { 'eurolity-prefs': JSON.stringify({ music: 0, effects: 0, graphics: '2d', botSpeed: 'fast', reduceMotion: false }) })
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Spielen' }).click()
+  await page.getByRole('button', { name: 'Partie starten' }).click()
+  await pickStart(page)
+  await page.getByRole('button', { name: 'Epoche beginnen' }).click({ timeout: 15000 })
+  const spin = page.getByRole('button', { name: 'Kompass drehen', exact: true })
+  let bannerSeen = false
+  let pipChecked = false
+  for (let i = 0; i < 400 && !(await spin.isVisible()); i++) {
+    // Während „Du bist am Zug“ läuft, ist noch keine Frage zu sehen
+    // in einem Schritt prüfen, damit kein Wechsel zwischen zwei Abfragen fällt
+    const both = await page.evaluate(() => [!!document.querySelector('.pres-banner.turnMine'), !!document.querySelector('.question')])
+    if (both[0]) {
+      bannerSeen = true
+      expect(both[1]).toBe(false)
+    }
+    // Fremder Kompass: Feldname erst nach dem Stillstand
+    if (!pipChecked && (await page.locator('.compass-pip:not(.done)').isVisible().catch(() => false))) {
+      await expect(page.locator('.compass-pip')).toContainText('dreht')
+      pipChecked = true
+    }
+    if (await page.locator('.question button.answer:not([disabled])').first().isVisible().catch(() => false)) await page.keyboard.press('1')
+    else if (await page.getByRole('button', { name: 'Weiter', exact: true }).isVisible()) await page.getByRole('button', { name: 'Weiter', exact: true }).click()
+    else if (await page.getByRole('button', { name: 'Ablehnen', exact: true }).isVisible()) await page.getByRole('button', { name: 'Ablehnen', exact: true }).click()
+    else if (await page.getByRole('button', { name: 'Verstanden', exact: true }).isVisible()) await page.getByRole('button', { name: 'Verstanden', exact: true }).click()
+    else await page.waitForTimeout(100)
+  }
+  expect(bannerSeen).toBe(true)
+  // pipChecked: nur wenn vor dem eigenen Zug eine fremde Delegation gedreht hat (hängt von der Zugreihenfolge ab)
+  await spin.click()
+  // Während der Drehung: kein Ergebnis, kein Feldname im Bild
+  await page.waitForTimeout(600)
+  await expect(page.locator('.sector-result')).toHaveCount(0)
+  await expect(page.getByText('Der Kompass dreht sich')).toBeVisible()
+  await expect(page.getByRole('img', { name: 'Europakompass', exact: true })).toBeVisible()
+  // Nach dem Stillstand erscheint das Ergebnis
+  await expect(page.locator('.sector-result')).toBeVisible({ timeout: 8000 })
+  await expect(page.getByRole('img', { name: /^Europakompass: / })).toBeVisible()
 })
 
 test('Tutorial startet mit Anleitung', async ({ page }) => {

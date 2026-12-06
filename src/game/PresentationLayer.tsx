@@ -46,6 +46,11 @@ export function PresentationLayer({ p, ready, onAck, s }: { p: Presentation | nu
     <div className={'pres-banner ' + p.kind + ' ' + p.tone} role="status" key={p.id} style={{ ['--dur' as string]: p.minMs + 'ms', ...(actor ? { ['--c' as string]: colorHex[actor.color] } : {}) }}>
       <div className="pres-banner-card">
         {actor && p.kind === 'turnOther' && <Avatar i={actor.avatar} color={colorHex[actor.color]} size={34} />}
+        {actor && p.kind === 'turnMine' && (
+          <span className="pres-turn-face">
+            <Avatar i={actor.avatar} color={colorHex[actor.color]} size={72} />
+          </span>
+        )}
         <div>
           <b>{p.title}</b>
           {p.text && <small>{p.text}</small>}
