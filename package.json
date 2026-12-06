@@ -1,6 +1,6 @@
 {
   "name": "eurolity",
-  "version": "3.0.0-beta.1",
+  "version": "3.1.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -9,12 +9,15 @@
     "preview": "vite preview",
     "test": "vitest run tests",
     "test:e2e": "playwright test",
-    "simulate": "tsx scripts/simulate.ts"
+    "simulate": "tsx scripts/simulate.ts",
+    "regeln-pdf": "tsx scripts/regeln-pdf.ts"
   },
   "dependencies": {
     "@fontsource/cormorant-garamond": "5.2.6",
     "@fontsource/inter": "5.2.6",
+    "firebase": "^13.4.0",
     "lucide-react": "0.468.0",
+    "qrcode-generator": "^2.0.4",
     "react": "19.1.1",
     "react-dom": "19.1.1",
     "three": "^0.180.0"

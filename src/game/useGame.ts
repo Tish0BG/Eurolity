@@ -8,12 +8,33 @@
  *   läuft ab: 30 s ab dem Aufdecken der Karte (Aktion `showQuestion`), danach Antwort −1.
  * - Die Uhr steht still, solange das Menü offen oder der Tab verborgen ist.
  * - Bots entscheiden über dieselbe Engine wie im Simulator.
+ *
+ * Online (src/net): Der Gastgeber nutzt diese Steuerung unverändert und wendet zusätzlich die Aktionen
+ * der Gäste an (`applyFrom`). Getrennte Menschen vertritt nach einer Wartezeit der Computer (`takeover`).
+ * Gäste führen keine Regeln aus: Sie zeigen den Zustand des Gastgebers und senden ihre Aktionen.
  */
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react'
 import { decide } from '../core/bots'
 import { actorOf, applyAction, validateAction } from '../core/rules'
 import type { GameAction, GameState, LogEntry } from '../core/model'
 import { autosave, type Session } from '../ui/saves'
+import { actionAllowed, OFFER_TIMEOUT } from '../net/room'
+
+export interface NetOptions {
+  role: 'host' | 'guest'
+  /** eigener Platz */
+  seat: number
+  /** Gast: aktueller Zustand vom Gastgeber */
+  remote?: GameState | null
+  /** Gast: Aktion an den Gastgeber senden */
+  send?: (a: GameAction) => void
+  /** Gastgeber: Plätze getrennter Menschen, die der Computer vertritt */
+  takeover?: number[]
+  /** Gastgeber: Partie wartet auf eine getrennte Delegation */
+  waiting?: boolean
+  /** Gastgeber: nach jeder angewandten Aktion (Veröffentlichen, Sichern) */
+  onApplied?: (session: Session, a: GameAction) => void
+}
 
 export interface GameOptions {
   /** Grundverzögerung der Bots in Millisekunden */
@@ -28,6 +49,7 @@ export interface GameOptions {
   /** Zusätzliche Haltebedingung aus dem aktuellen Zustand (z. B. Kompass dreht noch) */
   holdIf?: (s: GameState) => boolean
   onLog: (entries: LogEntry[], s: GameState) => void
+  net?: NetOptions
 }
 
 export function humanOf(s: GameState) {
@@ -47,7 +69,10 @@ export function useGame(initial: Session, opts: GameOptions) {
     document.addEventListener('visibilitychange', on)
     return () => document.removeEventListener('visibilitychange', on)
   }, [])
-  const paused = opts.paused || hidden
+  const net = opts.net
+  const guest = net?.role === 'guest'
+  // Online läuft die Partie für alle weiter, auch wenn der Gastgeber das Menü öffnet oder den Tab wechselt
+  const paused = net ? !!net.waiting : opts.paused || hidden
   const optsRef = useRef({ ...opts, paused })
   optsRef.current = { ...opts, paused }
 
@@ -66,7 +91,8 @@ export function useGame(initial: Session, opts: GameOptions) {
       const after = applyAction(before, full)
       session.current = { state: after, actions: [...session.current.actions, full] }
       last.current = pausedAt.current ?? performance.now()
-      autosave(session.current)
+      if (optsRef.current.net) optsRef.current.net.onApplied?.(session.current, full)
+      else autosave(session.current)
       if (!silent) {
         const fresh = after.log.slice(before.log.length)
         if (fresh.length) optsRef.current.onLog(fresh, after)
@@ -88,17 +114,66 @@ export function useGame(initial: Session, opts: GameOptions) {
     }
   }, [paused])
 
-  // Zwischenstände der Uhr sichern
+  // Zwischenstände der Uhr sichern (nicht bei Gästen – deren Uhr kommt vom Gastgeber)
   useEffect(() => {
+    if (guest) return
     const t = setInterval(() => {
       const s = session.current.state
       if (!optsRef.current.paused && s.phase !== 'end' && !s.config.tutorial) apply({ type: 'tick' }, true)
     }, 5000)
     return () => clearInterval(t)
-  }, [apply])
+  }, [apply, guest])
+
+  // Gast: Zustand des Gastgebers übernehmen, neue Protokolleinträge melden
+  const remote = guest ? net?.remote : null
+  useEffect(() => {
+    if (!remote) return
+    const before = session.current.state
+    if (remote === before) return
+    session.current = { state: remote, actions: [] }
+    last.current = performance.now()
+    const fresh = remote.log.length > before.log.length ? remote.log.slice(before.log.length) : []
+    if (fresh.length) optsRef.current.onLog(fresh, remote)
+    rerender()
+  }, [remote])
+
+  /** Gastgeber: Aktion eines Gastes prüfen und anwenden; liefert eine Fehlermeldung oder null. */
+  const applyFrom = useCallback(
+    (seat: number, a: GameAction) => {
+      const cur = session.current.state
+      if (!actionAllowed(cur, a, seat)) return 'Diese Aktion ist gerade nicht deine.'
+      return apply(a)
+    },
+    [apply]
+  )
+
+  /**
+   * Online: Epoche und Auswertung gehen weiter, sobald alle anwesenden Menschen „Weiter“ gedrückt haben
+   * (oder nach `autoAck`). Der Gastgeber sammelt die Bestätigungen.
+   */
+  const acks = useRef<{ key: string; seats: Set<number> }>({ key: '', seats: new Set() })
+  const [ackedKey, setAckedKey] = useState('')
+  const ackFrom = useCallback(
+    (seat: number) => {
+      const cur = session.current.state
+      if (cur.phase !== 'epoch' && cur.phase !== 'questionResult') return
+      const key = `${cur.phase}|${cur.round}|${cur.turn}|${cur.log.length}`
+      if (acks.current.key !== key) acks.current = { key, seats: new Set() }
+      acks.current.seats.add(seat)
+      const tk = optsRef.current.net?.takeover ?? []
+      const humans = cur.players.map((_, i) => i).filter((i) => !cur.players[i].bot && !tk.includes(i))
+      if (humans.every((i) => acks.current.seats.has(i))) apply({ type: 'ack' })
+      else rerender()
+    },
+    [apply]
+  )
 
   const s = session.current.state
-  const me = humanOf(s)
+  const ackKey = `${s.phase}|${s.round}|${s.turn}|${s.log.length}`
+  const me = net ? net.seat : humanOf(s)
+  const takeover = net?.takeover ?? []
+  /** Spielt der Computer diesen Platz? (Bot oder vertretener Mensch) */
+  const isBot = (p: number) => s.players[p].bot || takeover.includes(p)
 
   // Automatische Schritte: Bots, Aufdecken der Frage, Ablauf der Fragezeit.
   // Wartezeiten zählen ab Beginn des Spielschritts. Das Sichern der Uhr (tick) erzeugt zwar einen
@@ -108,14 +183,14 @@ export function useGame(initial: Session, opts: GameOptions) {
   if (step.current.key !== stepKey) step.current = { key: stepKey, at: performance.now() }
   const after = (ms: number) => Math.max(0, ms - (performance.now() - step.current.at))
   useEffect(() => {
-    if (paused || s.phase === 'end' || held) return
+    if (guest || paused || s.phase === 'end' || held) return
     const timed = s.config.timed !== false && !s.config.tutorial
     const bot = (p: number | null, factor = 1) => {
-      if (p === null || !s.players[p].bot) return null
+      if (p === null || !isBot(p)) return null
       return setTimeout(() => {
         const cur = session.current.state
         const actor = actorOf(cur)
-        if (actor === null || !cur.players[actor].bot) return
+        if (actor === null || !(cur.players[actor].bot || takeover.includes(actor))) return
         const a = decide(cur, actor)
         if (a && apply(a)) {
           // Ungültige Bot-Entscheidung: Zug sicher beenden statt hängenzubleiben
@@ -136,7 +211,10 @@ export function useGame(initial: Session, opts: GameOptions) {
       case 'question':
         if (!s.question) break
         if (!s.question.shown) timer = setTimeout(() => apply({ type: 'showQuestion' }), after(opts.revealDelay))
-        else if (timed) {
+        else if (takeover.some((p) => s.question!.answers[p] === null)) {
+          // vertretene Menschen antworten nicht
+          timer = setTimeout(() => takeover.forEach((p) => session.current.state.question?.answers[p] === null && apply({ type: 'answer', player: p, option: -1 })), after(1500))
+        } else if (timed) {
           const left = Math.max(0, (s.question.limit - s.clock.question) * 1000 - elapsed())
           timer = setTimeout(() => {
             const cur = session.current.state
@@ -154,21 +232,42 @@ export function useGame(initial: Session, opts: GameOptions) {
         timer = bot(s.active, 3.2)
         break
       case 'actions':
-        if (s.offer) timer = bot(actorOf(s), 2.2)
-        else if (s.players[s.active].bot) timer = bot(s.active, s.log[s.log.length - 1]?.kind === 'bonus' || s.log[s.log.length - 1]?.kind === 'spin' ? 3 : 1)
+        if (s.offer && net && !isBot(actorOf(s)!) && actorOf(s) !== me)
+          // Online: Ein Mensch, der nicht antwortet, lehnt nach 30 s ab
+          timer = setTimeout(() => apply({ type: 'reply', accept: false }), after(OFFER_TIMEOUT))
+        else if (s.offer) timer = bot(actorOf(s), 2.2)
+        else if (isBot(s.active)) timer = bot(s.active, s.log[s.log.length - 1]?.kind === 'bonus' || s.log[s.log.length - 1]?.kind === 'spin' ? 3 : 1)
         break
     }
     return () => {
       if (timer) clearTimeout(timer)
     }
-  }, [s, paused, held, opts.botDelay, opts.autoAck, opts.revealDelay, apply, elapsed])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [s, paused, held, opts.botDelay, opts.autoAck, opts.revealDelay, apply, elapsed, guest, takeover.join(',')])
 
   return {
     s,
     me,
     session: session.current,
     /** Aktion der eigenen Delegation; liefert eine deutsche Fehlermeldung oder null. */
-    act: (a: GameAction) => apply(a),
+    act: (a: GameAction) => {
+      if (net && a.type === 'ack') {
+        setAckedKey(ackKey)
+        if (guest) net.send?.(a)
+        else ackFrom(me)
+        return null
+      }
+      if (!guest) return apply(a)
+      // Gast: vorab prüfen (für sofortige Rückmeldung), dann an den Gastgeber senden
+      const problem = validateAction(session.current.state, { ...a, ms: 0 } as GameAction)
+      if (problem) return problem
+      net?.send?.(a)
+      return null
+    },
+    applyFrom,
+    ackFrom,
+    /** Online: eigene Bestätigung gesendet, warte auf die anderen */
+    ackWaiting: !!net && ackedKey === ackKey,
     check: (a: GameAction) => validateAction(s, { ...a, ms: 0 } as GameAction),
     elapsed,
     paused,

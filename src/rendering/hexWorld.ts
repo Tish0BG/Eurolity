@@ -109,6 +109,17 @@ export function createWorld(
   controls.zoomSpeed = 0.8
   // Blick aus dem eigenen Platz im Süden: Brett, eigene Karten vorn, die anderen Delegationen dahinter
   const HOME = { target: new T.Vector3(0, -2, 8), pos: new T.Vector3(0, 60, 96) }
+  /** Hochformat (Tablet hochkant, Telefon): steilerer Blick, damit der Tisch mehr von der Bildhöhe nutzt */
+  const homeFor = (a: number) => {
+    const t = Math.max(0, Math.min(1, (1.3 - a) / 0.6))
+    // Telefon: nur das Brett im Bild (Kompass dreht dort im Fenster, Ressourcen stehen in der unteren Leiste)
+    const p = Math.max(0, Math.min(1, (0.8 - a) / 0.3))
+    const elev = ((35 + 20 * t) * Math.PI) / 180
+    const dist = Math.hypot(62, 88) * (1 - 0.24 * p)
+    HOME.target.set(0, -2, 8 - 6 * p)
+    HOME.pos.set(0, HOME.target.y + Math.sin(elev) * dist, HOME.target.z + Math.cos(elev) * dist)
+  }
+  homeFor(aspect())
   persp.position.copy(HOME.pos)
   controls.target.copy(HOME.target)
   controls.update()
@@ -422,7 +433,8 @@ export function createWorld(
     if (opts.reducedMotion || mode !== 'perspective') return done()
     const from = owner === me ? table.supplyAt(kind) : (table.seatAt(owner) ?? new T.Vector3(0, 6, -boardRadius))
     const piece = table.pieceModel(kind, color)
-    const big = kind === 'road' ? 0.55 : 0.5
+    // Startgröße wie im Vorrat am Tisch (bzw. etwas kleiner am fremden Platz), am Ziel Brettgröße
+    const big = owner === me ? 1 : 0.75
     piece.scale.setScalar(big)
     piece.position.copy(from)
     scene.add(piece)
@@ -435,7 +447,7 @@ export function createWorld(
         piece.position.lerpVectors(from, to, e)
         piece.position.y = (1 - e) * (1 - e) * from.y + 2 * (1 - e) * e * peak + e * e * to.y
         piece.rotation.y = spinY * (1 - e)
-        piece.scale.setScalar(big * (1 - 0.55 * e))
+        piece.scale.setScalar(big * (1 - (1 - 0.28 / big) * e * e))
       },
       () => {
         scene.remove(piece)
@@ -631,6 +643,13 @@ export function createWorld(
     persp.fov = persp.aspect >= 1.6 ? 34 : (2 * Math.atan(Math.tan((17 * Math.PI) / 180) * (1.6 / persp.aspect)) * 180) / Math.PI
     persp.fov = Math.min(persp.fov, 78)
     persp.updateProjectionMatrix()
+    // Steht die Kamera noch in der Grundstellung, folgt sie dem neuen Seitenverhältnis
+    const atHome = persp.position.distanceTo(HOME.pos) < 0.5 && controls.target.distanceTo(HOME.target) < 0.5
+    homeFor(persp.aspect)
+    if (atHome) {
+      persp.position.copy(HOME.pos)
+      controls.target.copy(HOME.target)
+    }
     const half = boardRadius * 1.02
     const a = aspect()
     if (a > 1) {

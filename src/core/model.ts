@@ -48,6 +48,8 @@ export interface GameConfig {
   tutorial?: boolean
   /** Fragezeit von 30 Sekunden durchsetzen (Standard: ja). Es gibt kein Gesamtzeitlimit. */
   timed?: boolean
+  /** Online-Partie (mehrere Menschen, Gastgeber führt die Regeln aus) */
+  online?: boolean
 }
 
 export type Phase =

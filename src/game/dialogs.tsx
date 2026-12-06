@@ -1,5 +1,5 @@
 /** Zentrale Ereignisfenster: Epoche, Frage, Auswertung, Kompass, Effekte, Handelsangebote. */
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { BALANCE, RES, resName, sectorName, sectorText, stock, type Res, type SectorId, type Stock } from '../core/balance'
 import { epochs, isTestContent, type QuizQuestion } from '../content'
 import { colorHex, type GameState } from '../core/model'
@@ -14,10 +14,42 @@ import type { Game } from './useGame'
 import { play } from '../ui/settings'
 import { EpochArt, artIndex } from '../ui/epochArt'
 
-export function Dialog({ title, children, wide, tone, label }: { title?: ReactNode; children: ReactNode; wide?: boolean; tone?: string; label?: string }) {
+/** Fenster mit Fokusfalle: Tab bleibt im Fenster, Escape schließt (wenn `onClose` gesetzt). */
+export function Dialog({ title, children, wide, tone, label, onClose }: { title?: ReactNode; children: ReactNode; wide?: boolean; tone?: string; label?: string; onClose?: () => void }) {
+  const box = useRef<HTMLElement>(null)
+  const close = useRef(onClose)
+  close.current = onClose
+  useEffect(() => {
+    const before = document.activeElement as HTMLElement | null
+    const el = box.current
+    if (el && !el.contains(document.activeElement)) (el.querySelector<HTMLElement>('[autofocus],button,input,select') ?? el).focus({ preventScroll: true })
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && close.current) {
+        e.stopPropagation()
+        close.current()
+      }
+      if (e.key !== 'Tab' || !el) return
+      const items = [...el.querySelectorAll<HTMLElement>('button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea,a[href],[tabindex]:not([tabindex="-1"])')].filter((x) => x.offsetParent !== null)
+      if (!items.length) return
+      const first = items[0]
+      const last = items[items.length - 1]
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault()
+        last.focus()
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault()
+        first.focus()
+      }
+    }
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('keydown', onKey)
+      if (before && document.contains(before)) before.focus({ preventScroll: true })
+    }
+  }, [])
   return (
-    <div className="dialog-layer">
-      <section className={'dialog' + (wide ? ' wide' : '') + (tone ? ' ' + tone : '')} role="dialog" aria-modal="true" aria-label={label ?? (typeof title === 'string' ? title : undefined)}>
+    <div className="dialog-layer" onMouseDown={(e) => onClose && e.target === e.currentTarget && onClose()}>
+      <section ref={box} tabIndex={-1} className={'dialog' + (wide ? ' wide' : '') + (tone ? ' ' + tone : '')} role="dialog" aria-modal="true" aria-label={label ?? (typeof title === 'string' ? title : undefined)}>
         {title && <h2>{title}</h2>}
         {children}
       </section>
@@ -88,8 +120,8 @@ export function EpochIntro({ g }: { g: Game }) {
               </div>
             )
           )}
-          <button className="btn primary" autoFocus onClick={() => g.act({ type: 'ack' })}>
-            Epoche beginnen
+          <button className="btn primary" autoFocus disabled={g.ackWaiting} onClick={() => g.act({ type: 'ack' })}>
+            {g.ackWaiting ? 'Warte auf die anderen …' : 'Epoche beginnen'}
           </button>
         </div>
       </div>
@@ -205,8 +237,8 @@ export function QuestionResult({ g }: { g: Game }) {
         <p className="muted small">
           Richtig: {s.players.map((p, i) => (qs.answers[i] === qs.correct ? (i === me ? 'Du' : p.name) : null)).filter(Boolean).join(', ') || 'niemand'}
         </p>
-        <button className="btn primary" autoFocus onClick={() => g.act({ type: 'ack' })}>
-          Weiter
+        <button className="btn primary" autoFocus disabled={g.ackWaiting} onClick={() => g.act({ type: 'ack' })}>
+          {g.ackWaiting ? 'Warte auf die anderen …' : 'Weiter'}
         </button>
       </div>
     </Dialog>

@@ -4,3 +4,8 @@ test-results
 playwright-report
 .DS_Store
 .claude/settings.local.json
+
+# Zugangsdaten für den Online-Modus
+.env
+.env.local
+.env.*.local

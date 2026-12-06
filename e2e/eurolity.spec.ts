@@ -16,7 +16,8 @@ async function prepare(page: Page, graphics: '2d' | 'low' = 'low', extra: Record
 }
 async function startGame(page: Page, players = 4) {
   await page.goto('/?schnell')
-  await page.getByRole('button', { name: 'Spielen' }).click()
+  await page.locator('.menu-item', { hasText: 'Spielen' }).click()
+  await page.getByRole('button', { name: /Gegen Computer/ }).click()
   await page.getByLabel('Tiefrot').click()
   await page.locator('fieldset', { hasText: 'Delegationen' }).getByRole('button').nth(players - 4).click()
   await page.getByRole('button', { name: 'Partie starten' }).click()
@@ -85,9 +86,13 @@ async function playToEnd(page: Page, limitMs = 480000) {
 test('Hauptmenü zeigt alle Einträge und kein Spielstand', async ({ page }) => {
   await prepare(page)
   await page.goto('/')
-  for (const name of ['Spielen', 'Tutorial', 'Spielregeln', 'Geschichte entdecken', 'Einstellungen', 'Mitwirkende & Quellen']) await expect(page.getByRole('button', { name })).toBeVisible()
-  await expect(page.getByText('In Entwicklung')).toBeVisible()
-  await expect(page.getByRole('button', { name: /Spiel fortsetzen|Kein Spielstand/ })).toBeDisabled()
+  const items = page.locator('.menu-item b')
+  await expect(items).toHaveText(['Spielen', 'Tutorial', 'Spielregeln', 'Geschichte entdecken', 'Einstellungen'])
+  await page.locator('.menu-item', { hasText: 'Spielen' }).click()
+  await expect(page.getByRole('button', { name: /Gegen Computer/ })).toBeVisible()
+  await expect(page.getByRole('button', { name: /Mit Freunden/ })).toBeVisible()
+  // ohne gespeicherte Partie keine Fortsetzen-Karte
+  await expect(page.locator('.continue-card')).toHaveCount(0)
 })
 
 test('Regelheft: Schnellstart und 20 Kapitel', async ({ page }) => {
@@ -102,8 +107,15 @@ test('Regelheft: Schnellstart und 20 Kapitel', async ({ page }) => {
 test('Alte Spielstände (EUROPA, EUROLITY-Regelversion 1) werden erkannt und nur exportiert', async ({ page }) => {
   await prepare(page, 'low', { 'europa-v1-slot-1': '{"format":"EUROPA"}', 'eurolity-autosave': '{"format":"EUROLITY","rules":1}' })
   await page.goto('/')
+  await page.locator('.menu-item', { hasText: 'Einstellungen' }).click()
+  await page.getByRole('tab', { name: 'Spielstände' }).click()
   await expect(page.getByText(/liegen 2 alte Spielstände/)).toBeVisible()
-  await expect(page.getByRole('button', { name: /Spiel fortsetzen|Kein Spielstand/ })).toBeDisabled()
+  await page.getByRole('button', { name: 'Zurück' }).click()
+  await page.locator('.menu-item', { hasText: 'Spielen' }).click()
+  await expect(page.locator('.continue-card')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Zurück' }).click()
+  await page.locator('.menu-item', { hasText: 'Einstellungen' }).click()
+  await page.getByRole('tab', { name: 'Spielstände' }).click()
   const download = page.waitForEvent('download')
   await page.getByRole('button', { name: 'Alte Spielstände exportieren' }).click()
   expect((await download).suggestedFilename()).toBe('eurolity-alte-spielstaende.json')
@@ -134,7 +146,8 @@ test('Speichern und Fortsetzen ohne doppelte Effekte', async ({ page }) => {
   await expect(page.locator('.question')).toBeVisible({ timeout: 15000 })
   const before = await page.evaluate(() => JSON.parse(localStorage.getItem('eurolity-autosave-3')!).state)
   await page.reload()
-  await page.getByRole('button', { name: /Spiel fortsetzen/ }).click()
+  await page.locator('.menu-item', { hasText: 'Spielen' }).click()
+  await page.locator('.continue-card').getByRole('button', { name: 'Fortsetzen' }).click()
   const after = await page.evaluate(() => JSON.parse(localStorage.getItem('eurolity-autosave-3')!).state)
   expect(after.players.map((p: { stock: unknown }) => p.stock)).toEqual(before.players.map((p: { stock: unknown }) => p.stock))
   expect(after.clock.played).toBeGreaterThanOrEqual(before.clock.played)
@@ -145,7 +158,8 @@ test('Nichts läuft von selbst weiter: Epoche, Fragezeit ab Aufdecken, Kompass, 
   test.setTimeout(150000)
   await prepare(page, '2d', { 'eurolity-prefs': JSON.stringify({ music: 0, effects: 0, graphics: '2d', botSpeed: 'fast', reduceMotion: false }) })
   await page.goto('/')
-  await page.getByRole('button', { name: 'Spielen' }).click()
+  await page.locator('.menu-item', { hasText: 'Spielen' }).click()
+  await page.getByRole('button', { name: /Gegen Computer/ }).click()
   await page.getByRole('button', { name: 'Partie starten' }).click()
   await pickStart(page)
   // Die Epochenkarte wartet auf „Epoche beginnen“, auch über mehrere Uhrsicherungen (alle 5 s) hinweg.
@@ -199,7 +213,8 @@ test('Zugbeginn: erst das Banner, dann die Frage; Kompassfeld erst nach dem Stil
   test.setTimeout(150000)
   await prepare(page, '2d', { 'eurolity-prefs': JSON.stringify({ music: 0, effects: 0, graphics: '2d', botSpeed: 'fast', reduceMotion: false }) })
   await page.goto('/')
-  await page.getByRole('button', { name: 'Spielen' }).click()
+  await page.locator('.menu-item', { hasText: 'Spielen' }).click()
+  await page.getByRole('button', { name: /Gegen Computer/ }).click()
   await page.getByRole('button', { name: 'Partie starten' }).click()
   await pickStart(page)
   await page.getByRole('button', { name: 'Epoche beginnen' }).click({ timeout: 15000 })
@@ -269,7 +284,8 @@ test('Gemessene Spieldauer', async ({ page }) => {
     }
   })
   await page.goto('/')
-  await page.getByRole('button', { name: 'Spielen' }).click()
+  await page.locator('.menu-item', { hasText: 'Spielen' }).click()
+  await page.getByRole('button', { name: /Gegen Computer/ }).click()
   await page.locator('fieldset', { hasText: 'Delegationen' }).getByRole('button').nth(players - 4).click()
   await page.getByRole('button', { name: 'Partie starten' }).click()
   const t0 = Date.now()

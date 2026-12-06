@@ -352,9 +352,9 @@ export function buildTable(
     c.textAlign = 'center'
     c.font = `800 64px ${FONT}`
     c.fillText(String(pl.points), 542, 84)
-    c.font = `700 20px ${FONT}`
+    c.font = `700 19px ${FONT}`
     c.fillStyle = '#e8dcbc'
-    c.fillText('EUROPAPUNKTE', 542, 130)
+    c.fillText('Europapunkte', 542, 130, 112)
     // Bauten als drei Kacheln mit großen Zahlen
     const mine = Object.values(s.settlements).filter((x) => x.owner === me)
     const cities = mine.filter((x) => x.level === 2).length

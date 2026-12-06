@@ -1,5 +1,5 @@
 /** Spielansicht: Karte, obere Leiste, eigenes Tableau, Ereignisfenster. */
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type MutableRefObject, type ReactNode } from 'react'
 import { BookOpen, Hammer, Handshake, Landmark as LandmarkIcon, Menu as MenuIcon, ScrollText, SkipForward } from 'lucide-react'
 import { BALANCE, RES, sectorName, type SectorId } from '../core/balance'
 import { formatTime } from '../core/clock'
@@ -22,7 +22,8 @@ import { CompassDialog, EffectDialog, EpochIntro, OfferDialog, QuestionDialog, Q
 import { GameMap } from './Map'
 import { InvestPanel, StartCard, TargetCard, TradePanel } from './panels'
 import { amount, cityName, describe, type Message } from './text'
-import { useGame, type Game } from './useGame'
+import { humanOf, useGame, type Game, type NetOptions } from './useGame'
+import { ONLINE_AUTO_ACK } from '../net/room'
 import type { Tutorial } from './tutorial'
 import { TutorialGuide } from './tutorial'
 
@@ -34,10 +35,23 @@ interface Props {
   onNewGame: () => void
   onRules: () => void
   tutorial?: Tutorial
+  /** Online-Partie: Steuerung (Gastgeber oder Gast) */
+  net?: NetOptions
+  online?: OnlineProps
+  /** Zugriff auf die Spielsteuerung von außen (Gastgeber: Aktionen der Gäste anwenden) */
+  gameRef?: MutableRefObject<Game | null>
+}
+export interface OnlineProps {
+  code: string
+  host: boolean
+  /** Hinweise der Verbindung (Warten auf Mitspieler, Gastgeber getrennt) */
+  banner?: ReactNode
+  /** Partie für alle beenden (nur Gastgeber) */
+  onCloseRoom?: () => void
 }
 type Toast = Message & { id: number }
 
-export function GameScreen({ session, prefs, setPrefs, onExit, onNewGame, onRules, tutorial }: Props) {
+export function GameScreen({ session, prefs, setPrefs, onExit, onNewGame, onRules, tutorial, net, online, gameRef }: Props) {
   const [menu, setMenu] = useState(false)
   const [toasts, setToasts] = useState<Toast[]>([])
   const [chronicle, setChronicle] = useState<Toast[]>([])
@@ -66,8 +80,9 @@ export function GameScreen({ session, prefs, setPrefs, onExit, onNewGame, onRule
 
   /** Meldungen ab einer Kompassdrehung (Feld, Bonus, Effekte) erst zeigen, wenn die Scheibe stillsteht */
   const deferred = useRef<{ key: number; entries: LogEntry[]; s: GameState }[]>([])
+  const meRef = useRef(net ? net.seat : humanOf(session.state))
   const onLog = useCallback((all: LogEntry[], s: GameState, force = false) => {
-    const me = s.players.findIndex((p) => !p.bot)
+    const me = meRef.current
     const msgs: Toast[] = []
     const logged: Toast[] = []
     let entries = all
@@ -125,13 +140,17 @@ export function GameScreen({ session, prefs, setPrefs, onExit, onNewGame, onRule
     botDelay: fast ? 30 : prefs.botSpeed === 'fast' ? 260 : 650,
     paused: menu,
     // Bots warten auch, bis eine Kompassdrehung wirklich stillsteht (Tisch oder Bild)
-    hold: pres.blocking,
+    // Online warten die anderen nicht auf die eigenen Einblendungen
+    hold: net ? false : pres.blocking,
     holdIf: (st) => (lastSpinAny(st)?.i ?? -1) > Math.max(tableStopped, firstSpin.current),
-    autoAck: fast ? 100 : null,
+    autoAck: fast ? 100 : net ? ONLINE_AUTO_ACK : null,
     revealDelay: fast ? 50 : prefs.reduceMotion ? 150 : 480,
     onLog,
+    net,
   })
+  if (gameRef) gameRef.current = g
   const { s, me } = g
+  meRef.current = me
   const my = s.players[me]
   const myTurn = s.phase === 'actions' && s.active === me && !s.offer
   tutorial?.observe(s)
@@ -206,7 +225,9 @@ export function GameScreen({ session, prefs, setPrefs, onExit, onNewGame, onRule
   // letzte Drehung überhaupt (auch wenn der Zug danach sofort endete, z. B. bei „Aussetzen“)
   const anySpin = lastSpinAny(s)
   const spinningNow = !!anySpin && anySpin.i > Math.max(tableStopped, firstSpin.current)
-  const onTable = prefs.graphics !== '2d'
+  // Auf schmalen Bildschirmen (Handy hochkant) liegt der Tischrand außerhalb des Bildes: Kompass dann im Fenster
+  const narrow = useMedia('(max-width: 760px), (orientation: portrait) and (max-width: 1024px)')
+  const onTable = prefs.graphics !== '2d' && !narrow
   const unseenSpin = spin && spin.i > shownSpin
   let modal: React.ReactNode = null
   if (s.phase === 'end') modal = <EndScreen g={g} onExit={onExit} onNewGame={onNewGame} onStage={setCinematic} quick={fast || prefs.reduceMotion} />
@@ -246,7 +267,7 @@ export function GameScreen({ session, prefs, setPrefs, onExit, onNewGame, onRule
 
   return (
     <div className={'game' + (modal ? ' has-modal' : '')}>
-      <TopBar g={g} onMenu={() => setMenu(true)} />
+      <TopBar g={g} onMenu={() => setMenu(true)} online={!!online} />
       <main className="stage">
         <GameMap s={s} view={view} onPick={onPick} compass={tableSpin} onCompassStop={(k) => setTableStopped((x) => Math.max(x, k))} graphics={prefs.graphics} reduceMotion={prefs.reduceMotion} mood={prefs.mood} grid={prefs.grid} cinematic={cinematic} onTerritory={(t) => setPrefs({ ...prefs, territory: t })} focus={focus} effects={effects} onFallback={() => setPrefs({ ...prefs, graphics: '2d' })} />
         <PlayerList g={g} onFocus={(c) => setFocus({ city: c, n: ++counter.current })} />
@@ -254,7 +275,9 @@ export function GameScreen({ session, prefs, setPrefs, onExit, onNewGame, onRule
           <div className="hint-banner" role="status">
             {s.setupOrder[s.slot] === me ? (
               <>
-                <b>Wähle deine Starthauptstadt.</b> Hervorgehobene Städte sind frei. Startstädte dürfen nicht direkt verbunden sein.
+                <span>
+                  <b>Wähle deine Starthauptstadt.</b> Hervorgehobene Städte sind frei. Startstädte dürfen nicht direkt verbunden sein.
+                </span>
               </>
             ) : (
               <>{s.players[s.setupOrder[s.slot]].name} wählt eine Starthauptstadt …</>
@@ -330,6 +353,7 @@ export function GameScreen({ session, prefs, setPrefs, onExit, onNewGame, onRule
           </Dialog>
         )}
         {tutorial && !ended && <TutorialGuide t={tutorial} s={s} onExit={onExit} />}
+        {online?.banner}
       </main>
       <footer className="bottombar">
         <div className="my">
@@ -393,8 +417,8 @@ export function GameScreen({ session, prefs, setPrefs, onExit, onNewGame, onRule
       </footer>
       {modal}
       {menu && (
-        <Dialog title="Pause" label="Spielmenü">
-          <p className="muted">Die Spielzeit ist angehalten.</p>
+        <Dialog title={online ? 'Menü' : 'Pause'} label="Spielmenü" onClose={() => setMenu(false)}>
+          <p className="muted">{online ? `Online-Partie ${online.code} · Die Partie läuft für alle weiter.` : 'Die Spielzeit ist angehalten.'}</p>
           <div className="menu-list">
             <button className="btn primary" autoFocus onClick={() => setMenu(false)}>
               Weiterspielen
@@ -419,12 +443,19 @@ export function GameScreen({ session, prefs, setPrefs, onExit, onNewGame, onRule
               Musik {prefs.music} %
               <input type="range" min={0} max={100} value={prefs.music} onChange={(e) => setPrefs({ ...prefs, music: +e.target.value })} />
             </label>
-            <button className="btn" onClick={() => exportSession(g.session)}>
-              Spielstand als Datei sichern
-            </button>
+            {!online && (
+              <button className="btn" onClick={() => exportSession(g.session)}>
+                Spielstand als Datei sichern
+              </button>
+            )}
             <button className="btn" onClick={onExit}>
-              Zum Hauptmenü (Partie bleibt gespeichert)
+              {online ? 'Zum Hauptmenü (du kannst wieder beitreten)' : 'Zum Hauptmenü (Partie bleibt gespeichert)'}
             </button>
+            {online?.onCloseRoom && (
+              <button className="btn danger" onClick={online.onCloseRoom}>
+                Partie für alle beenden
+              </button>
+            )}
           </div>
         </Dialog>
       )}
@@ -433,7 +464,7 @@ export function GameScreen({ session, prefs, setPrefs, onExit, onNewGame, onRule
 }
 
 // ------------------------------------------------------------------ Obere Leiste
-function TopBar({ g, onMenu }: { g: Game; onMenu: () => void }) {
+function TopBar({ g, onMenu, online }: { g: Game; onMenu: () => void; online?: boolean }) {
   useTicker(500)
   const { s } = g
   const e = epochs[Math.max(0, s.round - 1)]
@@ -455,7 +486,7 @@ function TopBar({ g, onMenu }: { g: Game; onMenu: () => void }) {
           {s.round} von {BALANCE.rounds}
         </b>
       </div>
-      <div className={'tb-time' + (g.paused ? ' paused' : '')} title={g.paused ? 'Die Stoppuhr ist angehalten.' : 'Gespielte Zeit dieser Partie'}>
+      <div className={'tb-time' + (g.paused ? ' paused' : '')} title={g.paused ? (online ? 'Die Partie wartet auf eine Delegation.' : 'Die Stoppuhr ist angehalten.') : 'Gespielte Zeit dieser Partie'}>
         <small>Spielzeit</small>
         <b data-testid="time">{formatTime(played)}</b>
       </div>
@@ -464,7 +495,7 @@ function TopBar({ g, onMenu }: { g: Game; onMenu: () => void }) {
         <b>
           {active && (
             <>
-              <ColorMark c={active.color} size={16} /> {active.bot ? active.name : 'Du'}
+              <ColorMark c={active.color} size={16} /> {active.id === g.me ? 'Du' : active.name}
             </>
           )}
         </b>
@@ -663,4 +694,16 @@ function lastSpinAny(s: GameState) {
     if (e.kind === 'spin') return { e, i }
   }
   return null
+}
+
+/** Media-Query als Zustand */
+function useMedia(q: string) {
+  const [m, setM] = useState(() => typeof matchMedia !== 'undefined' && matchMedia(q).matches)
+  useEffect(() => {
+    const mq = matchMedia(q)
+    const on = () => setM(mq.matches)
+    mq.addEventListener('change', on)
+    return () => mq.removeEventListener('change', on)
+  }, [q])
+  return m
 }

@@ -6,14 +6,22 @@ import { Tutorial } from './game/tutorial'
 import { Archive } from './ui/Archive'
 import { Rulebook } from './ui/Rulebook'
 import { clearAutosave, importFile, loadAutosave, type Session } from './ui/saves'
-import { CreditsScreen, MainMenu, SettingsScreen, SetupScreen, setupToConfig, type MenuTarget, type Setup } from './ui/screens'
+import { MainMenu, PlayScreen, SettingsScreen, SetupScreen, setupToConfig, type MenuTarget, type PlayTarget, type Setup } from './ui/screens'
+import { netMode } from './net/backend'
+import { OnlineFlow } from './ui/Online'
 import { unlockSound, useMusic, usePrefs } from './ui/settings'
 
-type View = 'menu' | 'setup' | 'game' | 'rules' | 'history' | 'settings' | 'credits'
+type View = 'menu' | 'play' | 'setup' | 'online' | 'game' | 'rules' | 'history' | 'settings'
+
+/** Beitrittslink `?join=CODE` (QR-Code des Gastgebers) */
+const joinCode = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('join') ?? undefined : undefined
 
 export default function App() {
   const [prefs, update] = usePrefs()
-  const [view, setView] = useState<View>('menu')
+  const [view, setView] = useState<View>(joinCode ? 'online' : 'menu')
+  /** Online-Ansicht bleibt eingehängt, solange sie läuft (z. B. während die Spielregeln offen sind) */
+  const [onlineOn, setOnlineOn] = useState(!!joinCode)
+  const [onlineKey, setOnlineKey] = useState(0)
   const [back, setBack] = useState<View>('menu')
   const [session, setSession] = useState<Session | null>(null)
   const [tutorial, setTutorial] = useState<Tutorial | undefined>()
@@ -34,7 +42,28 @@ export default function App() {
   function go(t: MenuTarget) {
     unlockSound()
     setError(null)
-    if (t === 'play') return setView('setup')
+    if (t === 'play') return setView('play')
+    if (t === 'tutorial') {
+      let base: Setup = { name: '', color: 'blau', avatar: 0, players: 4, difficulty: 'einfach' }
+      try {
+        base = { ...base, ...JSON.parse(localStorage.getItem('eurolity-setup') || '{}') }
+      } catch {
+        /* Standard */
+      }
+      return start(base, true)
+    }
+    setBack('menu')
+    setView(t)
+  }
+  function play(t: PlayTarget) {
+    unlockSound()
+    setError(null)
+    if (t === 'offline') return setView('setup')
+    if (t === 'online') {
+      setOnlineOn(true)
+      setOnlineKey((k) => k + 1)
+      return setView('online')
+    }
     if (t === 'continue') {
       try {
         setSession(loadAutosave())
@@ -46,18 +75,6 @@ export default function App() {
       }
       return
     }
-    if (t === 'tutorial') {
-      let base: Setup = { name: '', color: 'blau', avatar: 0, players: 4, difficulty: 'einfach' }
-      try {
-        base = { ...base, ...JSON.parse(localStorage.getItem('eurolity-setup') || '{}') }
-      } catch {
-        /* Standard */
-      }
-      return start(base, true)
-    }
-    if (t === 'import') return file.current?.click()
-    setBack('menu')
-    setView(t === 'rules' ? 'rules' : t === 'history' ? 'history' : t === 'settings' ? 'settings' : 'credits')
   }
   const content = view
   return (
@@ -83,11 +100,31 @@ export default function App() {
         }}
       />
       {content === 'menu' && <MainMenu go={go} error={error} />}
-      {content === 'setup' && <SetupScreen onBack={() => setView('menu')} onStart={(x) => start(x)} />}
+      {content === 'play' && <PlayScreen go={play} onBack={() => setView('menu')} onlineReady={netMode() !== null} error={error} />}
+      {content === 'setup' && <SetupScreen onBack={() => setView('play')} onStart={(x) => start(x)} />}
       {content === 'rules' && <Rulebook onBack={() => setView(back)} />}
       {content === 'history' && <Archive onBack={() => setView(back)} />}
-      {content === 'settings' && <SettingsScreen prefs={prefs} setPrefs={update} onBack={() => setView(back)} />}
-      {content === 'credits' && <CreditsScreen onBack={() => setView('menu')} />}
+      {content === 'settings' && <SettingsScreen prefs={prefs} setPrefs={update} onBack={() => setView(back)} onImport={() => file.current?.click()} error={error} />}
+      {onlineOn && (
+        <div hidden={content !== 'online'}>
+          <OnlineFlow
+            key={onlineKey}
+            prefs={prefs}
+            setPrefs={update}
+            initialCode={onlineKey === 0 ? joinCode : undefined}
+            onExit={() => {
+              setOnlineOn(false)
+              setBack('menu')
+              if (joinCode) history.replaceState(null, '', location.pathname + location.search.replace(/[?&]join=[^&]*/, '').replace(/^&/, '?'))
+              setView('play')
+            }}
+            onRules={() => {
+              setBack('online')
+              setView('rules')
+            }}
+          />
+        </div>
+      )}
       {session && (
         <div hidden={content !== 'game'}>
           {content === 'game' || back === 'game' ? (
