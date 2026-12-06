@@ -74,14 +74,7 @@ export function buildBoard(radius: number, quality: Quality) {
   const floor = new T.Mesh(new T.CylinderGeometry(radius + 0.1, radius + 0.1, 0.2, 6), new T.MeshStandardMaterial({ color: '#25343b', roughness: 1 }))
   floor.position.y = -0.95
   g.add(floor)
-  // Tisch
-  const tableTex = woodTexture('#3b2a1e', 9)
-  tableTex.repeat.set(0.05, 0.05)
-  const table = new T.Mesh(new T.CircleGeometry(radius * 3.2, 48), new T.MeshStandardMaterial({ map: tableTex, roughness: 0.7 }))
-  table.rotation.x = -Math.PI / 2
-  table.position.y = -1.14
-  table.receiveShadow = quality !== 'low'
-  g.add(table)
+  // Der Tisch selbst kommt aus table.ts
   return g
 }
 

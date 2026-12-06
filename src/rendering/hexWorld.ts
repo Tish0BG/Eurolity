@@ -24,6 +24,9 @@ import { blobShadow, waterNormal } from './textures'
 import { boardRadius, buildTerrain, type Quality } from './terrain'
 import { buildVegetation } from './vegetation'
 import { territoryCells, type TerritoryMode } from './territory'
+import { buildTable } from './table'
+import { nextRotation, SPIN_MS } from '../game/Compass'
+import type { SectorId } from '../core/balance'
 
 export interface WorldView {
   /** Hervorgehobene Ziele (gültige Bauplätze, Ziele eines Effekts). */
@@ -47,6 +50,8 @@ export interface World {
   setGrid(strength: number): void
   /** Langsame Kamerafahrt (Hauptmenü, Siegerehrung); Bedienung ist dabei gesperrt. */
   cinematic(on: boolean): void
+  /** Kompass am Tischrand drehen: Kamera fährt hin, onStop beim Stillstand, danach zurück. */
+  spinCompass(result: { sector: SectorId; angle: number }, onStop: () => void): void
   /** Kurzer Effekt an einer Stadt: Bau, Sabotage, Gewinn. */
   effect(city: string, kind: 'build' | 'shake' | 'glow'): void
   dispose(): void
@@ -56,8 +61,11 @@ export interface World {
 export function createWorld(
   host: HTMLElement,
   opts: {
-    onPick: (kind: 'city' | 'link', id: string) => void
+    onPick: (kind: 'city' | 'link' | 'supply', id: string) => void
     quality: Quality
+    /** Porträt einer Delegation als Bildquelle (für die Aufsteller am Tisch) */
+    portrait?: (avatar: number) => Promise<string>
+    onCompassTick?: () => void
     reducedMotion: boolean
     onLost?: () => void
     mood?: Mood
@@ -79,7 +87,8 @@ export function createWorld(
   })
 
   const scene = new T.Scene()
-  scene.fog = new T.Fog('#d9dfdc', 90, 190)
+  scene.background = new T.Color('#b9ab97')
+  scene.fog = new T.Fog('#b9ab97', 150, 330)
   const lights = buildLights(scene, renderer, opts.quality)
   if (opts.mood) lights.setMood(opts.mood)
 
@@ -93,11 +102,12 @@ export function createWorld(
   controls.enableDamping = true
   controls.dampingFactor = 0.08
   controls.minDistance = 2.2
-  controls.maxDistance = 110
+  controls.maxDistance = 150
   controls.maxPolarAngle = 1.2
   controls.screenSpacePanning = false
   controls.zoomSpeed = 0.8
-  const HOME = { target: new T.Vector3(0, 0, 3), pos: new T.Vector3(0, 66, 52) }
+  // Blick aus dem eigenen Platz im Süden: Brett, eigene Karten vorn, die anderen Delegationen dahinter
+  const HOME = { target: new T.Vector3(0, -2, 11), pos: new T.Vector3(0, 56, 88) }
   persp.position.copy(HOME.pos)
   controls.target.copy(HOME.target)
   controls.update()
@@ -105,9 +115,10 @@ export function createWorld(
   controls.addEventListener('change', () => {
     const t = controls.target
     const r = Math.hypot(t.x, t.z)
-    if (r > boardRadius) {
-      t.x *= boardRadius / r
-      t.z *= boardRadius / r
+    const lim = boardRadius * 1.45
+    if (r > lim) {
+      t.x *= lim / r
+      t.z *= lim / r
     }
     t.y = Math.max(0, Math.min(1, t.y))
   })
@@ -116,6 +127,8 @@ export function createWorld(
   const terrain = buildTerrain(opts.quality, opts.grid ?? 0.5)
   scene.add(terrain.mesh, terrain.water)
   scene.add(buildBoard(boardRadius, opts.quality))
+  const table = buildTable(boardRadius, opts.quality, { portrait: opts.portrait, onTick: opts.onCompassTick })
+  scene.add(table.group)
   const veg = buildVegetation({ quality: opts.quality, heightAt: terrain.heightAt, isLand: terrain.isLand })
   scene.add(veg.group)
 
@@ -391,7 +404,7 @@ export function createWorld(
 
   // ---------------------------------------------------------------- Picking
   const ray = new T.Raycaster()
-  const pickables: T.Object3D[] = [...roads.pickables, ...[...cityNodes.values()].map((n) => n.root.children[3])]
+  const pickables: T.Object3D[] = [...roads.pickables, ...[...cityNodes.values()].map((n) => n.root.children[3]), ...table.pickables]
   let down: { x: number; y: number } | null = null
   renderer.domElement.addEventListener('pointerdown', (e) => (down = { x: e.clientX, y: e.clientY }))
   renderer.domElement.addEventListener('pointerup', (e) => {
@@ -426,6 +439,7 @@ export function createWorld(
       if (!first) for (const f of fresh) reveal(f.node)
     }
     for (const c of capitals) cityContent(s, c.id)
+    table.update(s, v.me)
     roads.highlight(v.links)
     for (const [id, n] of cityNodes) {
       n.ring.visible = v.cities.has(id) || v.selected === id
@@ -538,6 +552,7 @@ export function createWorld(
       for (const n of cityNodes.values()) if (n.ring.visible) n.ring.scale.setScalar(1 + Math.sin(t / 260) * 0.05)
     }
     roads.tick(t, opts.reducedMotion)
+    table.tick(t, opts.reducedMotion)
     if (mode === 'perspective') controls.update()
     renderer.render(scene, camera)
     // Beschriftungen
@@ -583,10 +598,48 @@ export function createWorld(
       },
     }
 
+  let compassBusy = 0
+  function spinCompass(result: { sector: SectorId; angle: number }, onStop: () => void) {
+    const id = ++compassBusy
+    const to = nextRotation(table.compass.angle, result, opts.reducedMotion)
+    if (opts.reducedMotion || mode !== 'perspective' || frozen) {
+      table.compass.spinTo(to, 0, onStop)
+      return
+    }
+    // Kamera zum Kompass, nach dem Stillstand zurück zur vorherigen Ansicht
+    const backT = controls.target.clone(),
+      backP = persp.position.clone()
+    const at = table.compassAt.clone()
+    const fromT = controls.target.clone(),
+      fromP = persp.position.clone()
+    const toP = at.clone().add(new T.Vector3(-4, 17, 15))
+    animate(650, (k) => {
+      const e = k * k * (3 - 2 * k)
+      controls.target.lerpVectors(fromT, at, e)
+      persp.position.lerpVectors(fromP, toP, e)
+    })
+    setTimeout(() => {
+      table.compass.spinTo(to, SPIN_MS, () => {
+        onStop()
+        setTimeout(() => {
+          if (id !== compassBusy) return
+          const cT = controls.target.clone(),
+            cP = persp.position.clone()
+          animate(800, (k) => {
+            const e = k * k * (3 - 2 * k)
+            controls.target.lerpVectors(cT, backT, e)
+            persp.position.lerpVectors(cP, backP, e)
+          })
+        }, 1300)
+      })
+    }, 420)
+  }
+
   return {
     canvas: renderer.domElement,
     update,
     effect,
+    spinCompass,
     focus(city) {
       const n = cityNodes.get(city)
       if (!n) return
@@ -641,6 +694,7 @@ export function createWorld(
       ro.disconnect()
       document.removeEventListener('visibilitychange', onVis)
       controls.dispose()
+      table.dispose()
       renderer.dispose()
       renderer.domElement.remove()
       labelLayer.remove()

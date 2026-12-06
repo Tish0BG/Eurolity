@@ -222,14 +222,45 @@ export function lastSpin(s: GameState) {
   }
   return null
 }
-export function CompassDialog({ g, shownSpin, onDone, reduce }: { g: Game; shownSpin: number; onDone: (i: number) => void; reduce: boolean }) {
+/**
+ * Kompassfenster. Ohne `table` mit eigenem 3D-Kompass im Fenster.
+ * Mit `table` (Index der zuletzt am Tisch beendeten Drehung) dreht der Kompass am Tischrand:
+ * Das Fenster liegt dann unten, damit der Kompass sichtbar bleibt.
+ */
+export function CompassDialog({ g, shownSpin, onDone, onStopped, reduce, table }: { g: Game; shownSpin: number; onDone: (i: number) => void; onStopped?: (i: number) => void; reduce: boolean; table?: number }) {
   const { s, me } = g
   const spin = lastSpin(s)
   const spinning = spin && spin.i > shownSpin
   // Das Ergebnis erscheint erst, wenn die Scheibe für genau diese Drehung stillsteht.
   const [stoppedAt, setStoppedAt] = useState(-1)
-  const revealed = !!spin && stoppedAt === spin.i
+  const revealed = !!spin && (table !== undefined ? table >= spin.i : stoppedAt === spin.i)
   const sector = spin?.e.kind === 'spin' ? spin.e.sector : null
+  if (table !== undefined)
+    return (
+      <div className="compass-dock" role="dialog" aria-label="Europakompass">
+        <span className="kicker">Europakompass</span>
+        {!spinning && s.phase === 'compass' && s.active === me && (
+          <>
+            <p>Der Kompass steht rechts am Tisch. Die Feldgrößen zeigen die Wahrscheinlichkeiten.</p>
+            <button className="btn primary big" autoFocus onClick={() => g.act({ type: 'spin' })}>
+              Kompass drehen
+            </button>
+          </>
+        )}
+        {spinning && !revealed && <p className="muted">Der Kompass dreht sich …</p>}
+        {spinning && revealed && sector && (
+          <>
+            <h3 className="sector-result" style={{ ['--c' as string]: COMPASS_FILL[sector] }}>
+              <span aria-hidden="true">{COMPASS_SYMBOL[sector]}</span> {sectorName[sector]}
+            </h3>
+            <p>{effectText(s, sector)}</p>
+            <button className="btn primary" autoFocus onClick={() => onDone(spin!.i)}>
+              {s.phase === 'effect' ? 'Effekt ausführen' : 'Weiter'}
+            </button>
+          </>
+        )}
+      </div>
+    )
   return (
     <Dialog label="Europakompass">
       <div className="compass-dialog">
@@ -239,7 +270,7 @@ export function CompassDialog({ g, shownSpin, onDone, reduce }: { g: Game; shown
           spinKey={spin?.i ?? 0}
           reduce={reduce}
           size={300}
-          onStop={setStoppedAt}
+          onStop={(k) => (setStoppedAt(k), onStopped?.(k))}
         />
         {!spinning && s.phase === 'compass' && s.active === me && (
           <>

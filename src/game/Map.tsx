@@ -1,5 +1,7 @@
 /** Spielfeld: 3D-Hexkarte oder 2D-Ersatzkarte aus denselben Daten. */
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { createElement, useEffect, useMemo, useRef, useState } from 'react'
+import type { SectorId } from '../core/balance'
+import { play } from '../ui/settings'
 import { Compass as CompassIcon, Eye, Flag, Map as MapIcon, Minus, Plus, RotateCcw, RotateCw } from 'lucide-react'
 import { capitals, capitalById, HEX_DIRS, hexCenter, links, rivers, tiles, type Terrain } from '../core/map'
 import { colorHex, colorSymbol, type GameState } from '../core/model'
@@ -11,7 +13,11 @@ import { territoryCells, type TerritoryMode } from '../rendering/territory'
 export interface MapProps {
   s: GameState
   view: WorldView
-  onPick: (kind: 'city' | 'link', id: string) => void
+  onPick: (kind: 'city' | 'link' | 'supply', id: string) => void
+  /** Kompassdrehung am Tisch (nur 3D): neuer key startet die Drehung */
+  compass?: { key: number; sector: SectorId; angle: number } | null
+  /** Meldet den Stillstand des Tischkompasses */
+  onCompassStop?: (key: number) => void
   graphics: 'low' | 'medium' | 'high' | '2d'
   reduceMotion: boolean
   mood?: 'day' | 'golden' | 'evening'
@@ -43,11 +49,29 @@ export function GameMap(props: MapProps) {
 }
 
 const GRID = { subtle: 0.25, normal: 0.5, strong: 0.9 }
-function World3D({ s, view, onPick, graphics, reduceMotion, focus, effects, onFallback, onTerritory, cinematic = false, mood = 'day', grid = 'normal' }: MapProps) {
+/** Porträt als SVG-Datenadresse für die Aufsteller am Tisch */
+async function portraitSrc(avatar: number) {
+  const [{ renderToStaticMarkup }, { Portrait }] = await Promise.all([import('react-dom/server'), import('../ui/avatars')])
+  let svg = renderToStaticMarkup(createElement(Portrait, { i: avatar, size: 300, framed: false }))
+  if (!svg.includes('xmlns=')) svg = svg.replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg"')
+  return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg)
+}
+
+function World3D({ s, view, onPick, graphics, reduceMotion, focus, effects, onFallback, onTerritory, cinematic = false, mood = 'day', grid = 'normal', compass, onCompassStop }: MapProps) {
   const host = useRef<HTMLDivElement>(null)
   const world = useRef<World | null>(null)
   const pickRef = useRef(onPick)
   pickRef.current = onPick
+  const stopRef = useRef(onCompassStop)
+  stopRef.current = onCompassStop
+  // Drehung, die ankam, bevor die Szene geladen war
+  const pendingSpin = useRef<MapProps['compass']>(null)
+  const spun = useRef(-1)
+  const runSpin = (w: World, c: NonNullable<MapProps['compass']>) => {
+    if (c.key <= spun.current) return
+    spun.current = c.key
+    w.spinCompass({ sector: c.sector, angle: c.angle }, () => stopRef.current?.(c.key))
+  }
   const [mode, setMode] = useState<CameraMode>('perspective')
   const [failed, setFailed] = useState(false)
   useEffect(() => {
@@ -59,6 +83,8 @@ function World3D({ s, view, onPick, graphics, reduceMotion, focus, effects, onFa
         try {
           w = createWorld(host.current, {
             onPick: (k, id) => pickRef.current(k, id),
+            portrait: portraitSrc,
+            onCompassTick: () => play('tick'),
             quality: graphics === '2d' ? 'low' : graphics,
             reducedMotion: reduceMotion,
             onLost: () => setFailed(true),
@@ -67,6 +93,7 @@ function World3D({ s, view, onPick, graphics, reduceMotion, focus, effects, onFa
           })
           world.current = w
           w.update(s, view)
+          if (pendingSpin.current) runSpin(w, pendingSpin.current)
         } catch {
           setFailed(true)
         }
@@ -83,6 +110,12 @@ function World3D({ s, view, onPick, graphics, reduceMotion, focus, effects, onFa
   useEffect(() => {
     world.current?.update(s, view)
   }, [s, view])
+  useEffect(() => {
+    if (!compass) return
+    if (world.current) runSpin(world.current, compass)
+    else pendingSpin.current = compass
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [compass?.key])
   useEffect(() => {
     world.current?.setMood(mood)
     world.current?.setGrid(GRID[grid])

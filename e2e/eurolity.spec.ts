@@ -36,7 +36,8 @@ async function playToEnd(page: Page, limitMs = 480000) {
     if (await page.getByRole('button', { name: 'Neue Partie' }).isVisible()) return Date.now() - t0
     const click = async (name: string) => {
       const b = page.getByRole('button', { name, exact: true })
-      if ((await b.count()) && (await b.first().isVisible()) && (await b.first().isEnabled())) {
+      // Knöpfe können zwischen zwei Abfragen neu gezeichnet werden: kurze Zeitgrenzen, Fehler zählen als „nicht da“
+      if ((await b.count()) && (await b.first().isVisible().catch(() => false)) && (await b.first().isEnabled({ timeout: 500 }).catch(() => false))) {
         await b.first().click({ timeout: 2000 }).catch(() => undefined)
         return true
       }
@@ -203,7 +204,9 @@ test('Zugbeginn: erst das Banner, dann die Frage; Kompassfeld erst nach dem Stil
   await pickStart(page)
   await page.getByRole('button', { name: 'Epoche beginnen' }).click({ timeout: 15000 })
   const spin = page.getByRole('button', { name: 'Kompass drehen', exact: true })
-  let bannerSeen = false
+  const first = await page.evaluate(() => [!!document.querySelector('.pres-banner.turnMine'), !!document.querySelector('.question')])
+  if (first[0]) expect(first[1]).toBe(false)
+  let bannerSeen = first[0]
   let pipChecked = false
   for (let i = 0; i < 400 && !(await spin.isVisible()); i++) {
     // Während „Du bist am Zug“ läuft, ist noch keine Frage zu sehen
@@ -218,11 +221,12 @@ test('Zugbeginn: erst das Banner, dann die Frage; Kompassfeld erst nach dem Stil
       await expect(page.locator('.compass-pip')).toContainText('dreht')
       pipChecked = true
     }
-    if (await page.locator('.question button.answer:not([disabled])').first().isVisible().catch(() => false)) await page.keyboard.press('1')
-    else if (await page.getByRole('button', { name: 'Weiter', exact: true }).isVisible()) await page.getByRole('button', { name: 'Weiter', exact: true }).click()
-    else if (await page.getByRole('button', { name: 'Ablehnen', exact: true }).isVisible()) await page.getByRole('button', { name: 'Ablehnen', exact: true }).click()
-    else if (await page.getByRole('button', { name: 'Verstanden', exact: true }).isVisible()) await page.getByRole('button', { name: 'Verstanden', exact: true }).click()
-    else await page.waitForTimeout(100)
+    // Bestätigungsfenster liegen über allem: zuerst „Verstanden“
+    if (await page.getByRole('button', { name: 'Verstanden', exact: true }).isVisible()) await page.getByRole('button', { name: 'Verstanden', exact: true }).click({ timeout: 3000 }).catch(() => undefined)
+    else if (await page.locator('.question button.answer:not([disabled])').first().isVisible().catch(() => false)) await page.keyboard.press('1')
+    else if (await page.getByRole('button', { name: 'Weiter', exact: true }).isVisible()) await page.getByRole('button', { name: 'Weiter', exact: true }).click({ timeout: 3000 }).catch(() => undefined)
+    else if (await page.getByRole('button', { name: 'Ablehnen', exact: true }).isVisible()) await page.getByRole('button', { name: 'Ablehnen', exact: true }).click({ timeout: 3000 }).catch(() => undefined)
+    else await page.waitForTimeout(50)
   }
   expect(bannerSeen).toBe(true)
   // pipChecked: nur wenn vor dem eigenen Zug eine fremde Delegation gedreht hat (hängt von der Zugreihenfolge ab)
@@ -233,7 +237,7 @@ test('Zugbeginn: erst das Banner, dann die Frage; Kompassfeld erst nach dem Stil
   await expect(page.getByText('Der Kompass dreht sich')).toBeVisible()
   await expect(page.getByRole('img', { name: 'Europakompass', exact: true })).toBeVisible()
   // Nach dem Stillstand erscheint das Ergebnis
-  await expect(page.locator('.sector-result')).toBeVisible({ timeout: 8000 })
+  await expect(page.locator('.sector-result')).toBeVisible({ timeout: 15000 })
   await expect(page.getByRole('img', { name: /^Europakompass: / })).toBeVisible()
 })
 

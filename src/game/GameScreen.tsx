@@ -17,7 +17,7 @@ import { FlyLayer, useFlights } from './FlyLayer'
 import { play, setMusicEpoch, type Prefs } from '../ui/settings'
 import { exportSession, type Session } from '../ui/saves'
 import type { WorldView } from '../rendering/hexWorld'
-import { CompassDial } from './Compass'
+import { CompassDial, SPIN_MS } from './Compass'
 import { CompassDialog, EffectDialog, EpochIntro, OfferDialog, QuestionDialog, QuestionResult, lastSpin, useTicker, Dialog } from './dialogs'
 import { GameMap } from './Map'
 import { InvestPanel, StartCard, TargetCard, TradePanel } from './panels'
@@ -43,10 +43,15 @@ export function GameScreen({ session, prefs, setPrefs, onExit, onNewGame, onRule
   const [chronicle, setChronicle] = useState<Toast[]>([])
   const [showLog, setShowLog] = useState(false)
   const [panel, setPanel] = useState<'build' | 'invest' | 'trade' | null>(null)
+  /** Baumodus nur für eine Figurenart (Klick auf den Vorrat am Tisch) */
+  const [buildKind, setBuildKind] = useState<'settle' | 'upgrade' | 'road' | null>(null)
   const [target, setTarget] = useState<{ kind: 'city' | 'link'; id: string } | null>(null)
   const [focus, setFocus] = useState<{ city: string; n: number } | null>(null)
   const [effects, setEffects] = useState<{ city: string; kind: 'build' | 'shake' | 'glow'; n: number }[]>([])
   const [shownSpin, setShownSpin] = useState(() => lastSpin(session.state)?.i ?? -1)
+  /** Index der zuletzt wirklich beendeten Kompassdrehung (Tisch, Fenster oder kleines Bild) */
+  const [tableStopped, setTableStopped] = useState(() => lastSpinAny(session.state)?.i ?? -1)
+  const firstSpin = useRef(lastSpinAny(session.state)?.i ?? -1)
   const [sabCity, setSabCity] = useState<string | null>(null)
   const [confirmEnd, setConfirmEnd] = useState(false)
   const [cinematic, setCinematic] = useState(false)
@@ -59,18 +64,25 @@ export function GameScreen({ session, prefs, setPrefs, onExit, onNewGame, onRule
   const flyRef = useRef(fl.fly)
   flyRef.current = fl.fly
 
-  const shownSpinRef = useRef(shownSpin)
-  shownSpinRef.current = shownSpin
-  /** Kompassbonus des eigenen Zuges: erst zeigen, wenn das Ergebnis aufgedeckt wurde */
-  const deferred = useRef<{ entries: LogEntry[]; s: GameState } | null>(null)
-  const onLog = useCallback((all: LogEntry[], s: GameState) => {
+  /** Meldungen ab einer Kompassdrehung (Feld, Bonus, Effekte) erst zeigen, wenn die Scheibe stillsteht */
+  const deferred = useRef<{ key: number; entries: LogEntry[]; s: GameState }[]>([])
+  const onLog = useCallback((all: LogEntry[], s: GameState, force = false) => {
     const me = s.players.findIndex((p) => !p.bot)
     const msgs: Toast[] = []
     const logged: Toast[] = []
-    const spinNow = lastSpin(s)
-    const hide = (e: LogEntry) => e.kind === 'bonus' && e.p === me && spinNow && spinNow.e.kind === 'spin' && spinNow.e.p === me && spinNow.i > shownSpinRef.current
-    const entries = all.filter((e) => !hide(e))
-    if (entries.length < all.length) deferred.current = { entries: all.filter(hide), s }
+    let entries = all
+    if (!force) {
+      const at = all.findIndex((e) => e.kind === 'spin')
+      const spinNow = lastSpinAny(s)
+      if (at >= 0 && spinNow) {
+        deferred.current.push({ key: spinNow.i, entries: all.slice(at), s })
+        entries = all.slice(0, at)
+      } else if (deferred.current.length) {
+        // was nach einer noch drehenden Scheibe kommt, bleibt in der Reihenfolge dahinter
+        deferred.current.push({ key: deferred.current[deferred.current.length - 1].key, entries: all, s })
+        entries = []
+      }
+    }
     for (const e of entries) {
       const m = describe(s, e, me)
       const big = presentationsFor(s, [e], me, presRef.current.nextId)
@@ -112,7 +124,9 @@ export function GameScreen({ session, prefs, setPrefs, onExit, onNewGame, onRule
   const g = useGame(session, {
     botDelay: fast ? 30 : prefs.botSpeed === 'fast' ? 260 : 650,
     paused: menu,
+    // Bots warten auch, bis eine Kompassdrehung wirklich stillsteht (Tisch oder Bild)
     hold: pres.blocking,
+    holdIf: (st) => (lastSpinAny(st)?.i ?? -1) > Math.max(tableStopped, firstSpin.current),
     autoAck: fast ? 100 : null,
     revealDelay: fast ? 50 : prefs.reduceMotion ? 150 : 480,
     onLog,
@@ -130,17 +144,33 @@ export function GameScreen({ session, prefs, setPrefs, onExit, onNewGame, onRule
     if (s.phase === 'setup' && s.setupOrder[s.slot] === me) capitals.forEach((c) => chk({ type: 'pick', city: c.id }) && cities.add(c.id))
     if (s.phase === 'effect' && s.active === me && s.sector === 'sabotage') sabotageTargets(s, me).forEach((c) => cities.add(c))
     if (myTurn && panel === 'build') {
-      links.forEach((l) => chk({ type: 'road', link: l.id }) && ls.add(l.id))
+      if (!buildKind || buildKind === 'road') links.forEach((l) => chk({ type: 'road', link: l.id }) && ls.add(l.id))
+      const kinds = buildKind === 'road' ? [] : buildKind ? [buildKind] : (['settle', 'upgrade'] as const)
       capitals.forEach((c) => {
-        if ((['settle', 'upgrade'] as const).some((t) => chk({ type: t, city: c.id }))) cities.add(c.id)
+        if (kinds.some((t) => chk({ type: t, city: c.id }))) cities.add(c.id)
       })
     }
     return { cities, links: ls, selected: target?.kind === 'city' ? target.id : null, me, territory: prefs.territory }
-  }, [s, me, myTurn, panel, target, prefs.territory])
+  }, [s, me, myTurn, panel, buildKind, target, prefs.territory])
 
   const onPick = useCallback(
-    (kind: 'city' | 'link', id: string) => {
+    (kind: 'city' | 'link' | 'supply', id: string) => {
       const cur = g.s
+      if (kind === 'supply') {
+        // Figur aus dem eigenen Vorrat: Baumodus nur für diese Art
+        play('click')
+        const mineNow = cur.phase === 'actions' && cur.active === g.me && !cur.offer
+        if (!mineNow) {
+          const t = { text: 'Bauen geht nur in deiner Aktionsphase.', tone: 'info' as const, mine: true, id: ++counter.current }
+          setToasts((x) => [...x, t].slice(-4))
+          setTimeout(() => setToasts((x) => x.filter((y) => y.id !== t.id)), 3500)
+          return
+        }
+        setPanel('build')
+        setBuildKind(id as 'settle' | 'upgrade' | 'road')
+        setTarget(null)
+        return
+      }
       if (cur.phase === 'setup' && cur.setupOrder[cur.slot] === g.me && kind === 'city') {
         // Erst die Infokarte zeigen; gewählt wird mit „Hier starten“
         play('click')
@@ -173,25 +203,41 @@ export function GameScreen({ session, prefs, setPrefs, onExit, onNewGame, onRule
 
   // ---------------------------------------------------------------- Zentrales Fenster (höchstens eines)
   const spin = lastSpin(s)
+  // letzte Drehung überhaupt (auch wenn der Zug danach sofort endete, z. B. bei „Aussetzen“)
+  const anySpin = lastSpinAny(s)
+  const spinningNow = !!anySpin && anySpin.i > Math.max(tableStopped, firstSpin.current)
+  const onTable = prefs.graphics !== '2d'
   const unseenSpin = spin && spin.i > shownSpin
   let modal: React.ReactNode = null
   if (s.phase === 'end') modal = <EndScreen g={g} onExit={onExit} onNewGame={onNewGame} onStage={setCinematic} quick={fast || prefs.reduceMotion} />
   else if (s.phase === 'epoch') modal = <EpochIntro g={g} />
   // Die Frage erscheint erst, wenn das Zugbanner („Du bist am Zug“) ganz zu sehen war.
-  else if (s.phase === 'question') modal = pres.current && !s.question!.shown ? null : <QuestionDialog key={s.question!.id + s.turn} g={g} />
+  else if (s.phase === 'question') modal = (pres.current || spinningNow) && !s.question!.shown ? null : <QuestionDialog key={s.question!.id + s.turn} g={g} />
   else if (s.phase === 'questionResult') modal = <QuestionResult key={'r' + s.turn} g={g} />
   else if (s.active === me && (s.phase === 'compass' || unseenSpin))
-    modal = <CompassDialog key={'c' + s.turn} g={g} shownSpin={shownSpin} onDone={(i) => {
-          setShownSpin(i)
-          const d = deferred.current
-          deferred.current = null
-          if (d) setTimeout(() => onLog(d.entries, d.s), 0)
-        }} reduce={prefs.reduceMotion} />
+    modal = <CompassDialog key={'c' + s.turn} g={g} shownSpin={shownSpin} table={onTable ? tableStopped : undefined} onStopped={(k) => setTableStopped((x) => Math.max(x, k))} onDone={setShownSpin} reduce={prefs.reduceMotion} />
   else if (s.phase === 'effect' && s.active === me) modal = <EffectDialog g={g} pickCity={sabCity} onPickCity={setSabCity} />
   else if (s.offer && (s.offer.counter ? s.offer.from : s.offer.to) === me) modal = <OfferDialog key={JSON.stringify(s.offer)} g={g} />
 
   // Bots: Kompass als kleines Bild-im-Bild
-  const botSpin = s.active !== me && spin && s.phase !== 'end' && s.phase !== 'question' && s.phase !== 'questionResult' && s.phase !== 'epoch'
+  // Sicherung: Meldet der Tisch keinen Stillstand (Szene lädt noch, Tab verdeckt), gilt die Drehung nach Ablauf als beendet.
+  const spinIndex = anySpin?.i ?? -1
+  useEffect(() => {
+    if (spinIndex <= Math.max(tableStopped, firstSpin.current)) return
+    const t = setTimeout(() => setTableStopped((x) => Math.max(x, spinIndex)), SPIN_MS + 4000)
+    return () => clearTimeout(t)
+  }, [spinIndex, tableStopped])
+  useEffect(() => {
+    const ready = deferred.current.filter((d) => d.key <= tableStopped)
+    if (!ready.length) return
+    deferred.current = deferred.current.filter((d) => d.key > tableStopped)
+    for (const d of ready) onLog(d.entries, d.s, true)
+  }, [tableStopped, onLog])
+  // In 3D dreht der Kompass am Tischrand; das Fenster zeigt dann nur Knopf und Ergebnis.
+  const tableSpin = onTable && anySpin && anySpin.e.kind === 'spin' && anySpin.i > firstSpin.current ? { key: anySpin.i, sector: anySpin.e.sector, angle: anySpin.e.angle } : null
+  // Fremde Drehung: Anzeige bis zum Stillstand, danach solange der Zug dieser Delegation läuft
+  const botSpin =
+    !!anySpin && anySpin.e.kind === 'spin' && (anySpin.e.p !== me || (spinningNow && s.active !== me)) && s.phase !== 'end' && (spinningNow || (s.active === anySpin.e.p && !!spin && s.phase !== 'question' && s.phase !== 'questionResult' && s.phase !== 'epoch'))
   const income = incomeOf(s, me)
   // Solange der eigene Kompass noch dreht, zeigt die Leiste den Bonus noch nicht (sonst verrät sie das Ergebnis).
   const pendingBonus = unseenSpin && s.active === me ? s.log.slice(spin!.i).find((e) => e.kind === 'bonus' && e.p === me) : undefined
@@ -202,7 +248,7 @@ export function GameScreen({ session, prefs, setPrefs, onExit, onNewGame, onRule
     <div className={'game' + (modal ? ' has-modal' : '')}>
       <TopBar g={g} onMenu={() => setMenu(true)} />
       <main className="stage">
-        <GameMap s={s} view={view} onPick={onPick} graphics={prefs.graphics} reduceMotion={prefs.reduceMotion} mood={prefs.mood} grid={prefs.grid} cinematic={cinematic} onTerritory={(t) => setPrefs({ ...prefs, territory: t })} focus={focus} effects={effects} onFallback={() => setPrefs({ ...prefs, graphics: '2d' })} />
+        <GameMap s={s} view={view} onPick={onPick} compass={tableSpin} onCompassStop={(k) => setTableStopped((x) => Math.max(x, k))} graphics={prefs.graphics} reduceMotion={prefs.reduceMotion} mood={prefs.mood} grid={prefs.grid} cinematic={cinematic} onTerritory={(t) => setPrefs({ ...prefs, territory: t })} focus={focus} effects={effects} onFallback={() => setPrefs({ ...prefs, graphics: '2d' })} />
         <PlayerList g={g} onFocus={(c) => setFocus({ city: c, n: ++counter.current })} />
         {s.phase === 'setup' && !(target && target.kind === 'city') && (
           <div className="hint-banner" role="status">
@@ -215,14 +261,14 @@ export function GameScreen({ session, prefs, setPrefs, onExit, onNewGame, onRule
             )}
           </div>
         )}
-        {myTurn && !panel && !target && <div className="hint-banner subtle">Deine Aktionsphase: Baue, handle oder investiere – so oft deine Ressourcen und die Zeit reichen.</div>}
+        {myTurn && !panel && !target && !modal && <div className="hint-banner subtle">Deine Aktionsphase: Baue, handle oder investiere – so oft deine Ressourcen und die Zeit reichen.</div>}
         {s.phase !== 'setup' && !ended && s.active !== me && !modal && (
           <div className="hint-banner subtle" role="status">
             <Avatar i={s.players[s.active].avatar} color={colorHex[s.players[s.active].color]} size={22} /> {s.players[s.active].name} ist am Zug …
           </div>
         )}
-        {botSpin && spin && spin.e.kind === 'spin' && (
-          <BotCompass name={s.players[spin.e.p].name} sector={spin.e.sector} angle={spin.e.angle} spinKey={spin.i} reduce={prefs.reduceMotion} />
+        {botSpin && anySpin && anySpin.e.kind === 'spin' && (
+          <BotCompass name={s.players[anySpin.e.p].name} sector={anySpin.e.sector} angle={anySpin.e.angle} spinKey={anySpin.i} reduce={prefs.reduceMotion} table={onTable} tableStopped={tableStopped} onStopped={(k) => setTableStopped((x) => Math.max(x, k))} />
         )}
         {target && !modal && s.phase === 'setup' && target.kind === 'city' && <StartCard g={g} city={target.id} onClose={() => setTarget(null)} />}
         {target && !modal && s.phase !== 'setup' && (
@@ -314,7 +360,7 @@ export function GameScreen({ session, prefs, setPrefs, onExit, onNewGame, onRule
           </div>
         </div>
         <div className="actions-bar">
-          <button className={'btn action' + (panel === 'build' ? ' on' : '')} disabled={!myTurn} onClick={() => (setPanel(panel === 'build' ? null : 'build'), setTarget(null))} title="Gültige Bauplätze auf der Karte anzeigen">
+          <button className={'btn action' + (panel === 'build' ? ' on' : '')} disabled={!myTurn} onClick={() => (setPanel(panel === 'build' ? null : 'build'), setBuildKind(null), setTarget(null))} title="Gültige Bauplätze auf der Karte anzeigen">
             <Hammer size={20} /> Bauen
           </button>
           <button className={'btn action' + (panel === 'trade' ? ' on' : '')} disabled={ended} onClick={() => (setPanel(panel === 'trade' ? null : 'trade'), setTarget(null))}>
@@ -598,15 +644,23 @@ function possibleActions(s: GameState) {
 }
 
 /** Kleiner Kompass bei fremden Zügen: Der Feldname erscheint erst, wenn die Scheibe stillsteht. */
-function BotCompass({ name, sector, angle, spinKey, reduce }: { name: string; sector: SectorId; angle: number; spinKey: number; reduce: boolean }) {
+function BotCompass({ name, sector, angle, spinKey, reduce, table, tableStopped, onStopped }: { name: string; sector: SectorId; angle: number; spinKey: number; reduce: boolean; table: boolean; tableStopped: number; onStopped: (k: number) => void }) {
   const [stoppedAt, setStoppedAt] = useState(-1)
-  const done = stoppedAt === spinKey
+  const done = table ? tableStopped >= spinKey : stoppedAt === spinKey
   return (
-    <div className={'compass-pip' + (done ? ' done' : '')} aria-live="polite">
-      <CompassDial result={{ sector, angle }} spinKey={spinKey} size={120} reduce={reduce} onStop={setStoppedAt} />
+    <div className={'compass-pip' + (done ? ' done' : '') + (table ? ' on-table' : '')} aria-live="polite">
+      {!table && <CompassDial result={{ sector, angle }} spinKey={spinKey} size={120} reduce={reduce} onStop={(k) => (setStoppedAt(k), onStopped(k))} />}
       <span>
         {name}: {done ? <b>{sectorName[sector]}</b> : <i>dreht …</i>}
       </span>
     </div>
   )
+}
+
+function lastSpinAny(s: GameState) {
+  for (let i = s.log.length - 1; i >= 0; i--) {
+    const e = s.log[i]
+    if (e.kind === 'spin') return { e, i }
+  }
+  return null
 }

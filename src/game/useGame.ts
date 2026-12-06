@@ -25,6 +25,8 @@ export interface GameOptions {
   revealDelay: number
   /** Hält Bots und das Aufdecken der Frage an, solange eine wichtige Meldung offen ist */
   hold?: boolean
+  /** Zusätzliche Haltebedingung aus dem aktuellen Zustand (z. B. Kompass dreht noch) */
+  holdIf?: (s: GameState) => boolean
   onLog: (entries: LogEntry[], s: GameState) => void
 }
 
@@ -101,11 +103,12 @@ export function useGame(initial: Session, opts: GameOptions) {
   // Automatische Schritte: Bots, Aufdecken der Frage, Ablauf der Fragezeit.
   // Wartezeiten zählen ab Beginn des Spielschritts. Das Sichern der Uhr (tick) erzeugt zwar einen
   // neuen Zustand, beginnt aber keinen neuen Schritt – sonst liefen Wartezeiten über 5 s nie ab.
-  const stepKey = [s.phase, s.round, s.slot, s.log.length, s.offer ? 1 : 0, s.question?.shown ? 1 : 0, s.question?.answers.join(',') ?? '', opts.hold ? 1 : 0].join('|')
+  const held = !!opts.hold || !!opts.holdIf?.(s)
+  const stepKey = [s.phase, s.round, s.slot, s.log.length, s.offer ? 1 : 0, s.question?.shown ? 1 : 0, s.question?.answers.join(',') ?? '', held ? 1 : 0].join('|')
   if (step.current.key !== stepKey) step.current = { key: stepKey, at: performance.now() }
   const after = (ms: number) => Math.max(0, ms - (performance.now() - step.current.at))
   useEffect(() => {
-    if (paused || s.phase === 'end' || opts.hold) return
+    if (paused || s.phase === 'end' || held) return
     const timed = s.config.timed !== false && !s.config.tutorial
     const bot = (p: number | null, factor = 1) => {
       if (p === null || !s.players[p].bot) return null
@@ -158,7 +161,7 @@ export function useGame(initial: Session, opts: GameOptions) {
     return () => {
       if (timer) clearTimeout(timer)
     }
-  }, [s, paused, opts.hold, opts.botDelay, opts.autoAck, opts.revealDelay, apply, elapsed])
+  }, [s, paused, held, opts.botDelay, opts.autoAck, opts.revealDelay, apply, elapsed])
 
   return {
     s,
