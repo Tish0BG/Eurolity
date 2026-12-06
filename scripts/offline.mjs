@@ -10,7 +10,8 @@ async function list(dir) {
   )
   return groups.flat()
 }
-const names = (await list('dist')).filter((p) => !p.endsWith('/sw.js')).sort()
+// Bilder der Druckansicht (nur für das Regel-PDF) nicht vorab laden
+const names = (await list('dist')).filter((p) => !p.endsWith('/sw.js') && !p.startsWith('dist/regeln/')).sort()
 const hash = createHash('sha256')
 for (const path of names) {
   hash.update(path)

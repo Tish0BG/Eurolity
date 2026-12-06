@@ -1,5 +1,6 @@
 /** Regelheft von EUROLITY: Schnellstart und 20 Kapitel. Alle Zahlen kommen aus balance.ts. */
 import { useState, type ReactNode } from 'react'
+import { Download, ExternalLink, FileText } from 'lucide-react'
 import { BALANCE, RES, resName, sectorName, sectorText, type Stock } from '../core/balance'
 import { capitals, links } from '../core/map'
 import { landmarks } from '../data/landmarks'
@@ -7,6 +8,7 @@ import { profileOf } from '../data/cityProfiles'
 import { CompassDial, CompassLegend } from '../game/Compass'
 import { ResAmount, ResIcon, LogoMark } from './brand'
 import { Screen } from './screens'
+import { ONLINE_AUTO_ACK, WAIT_SECONDS } from '../net/room'
 
 const cost = (x: Stock) => (
   <span className="cost-inline">
@@ -61,8 +63,8 @@ export const chapters: { title: string; body: ReactNode }[] = [
     title: 'Spieler und Spieldauer',
     body: (
       <p>
-        Es spielen 4 bis 6 Delegationen: du und 3 bis 5 Computer-Delegationen. Es gibt kein Zeitlimit für die Partie. Eine Stoppuhr zeigt nur, wie lange ihr schon spielt; sie wird gespeichert und steht im Pausenmenü
-        still.
+        Es spielen 4 bis 6 Delegationen. Offline spielst du gegen 3 bis 5 Computer-Delegationen. Online (Spielen → Mit Freunden) sitzen bis zu 6 Menschen am Tisch; freie Plätze übernehmen Computer. Es gibt kein Zeitlimit für die Partie. Eine Stoppuhr zeigt nur, wie lange ihr schon spielt; offline steht sie im Pausenmenü
+        still. Online geht es nach Epoche und Auswertung weiter, sobald alle „Weiter“ gedrückt haben, spätestens nach {ONLINE_AUTO_ACK / 1000} Sekunden. Trennt sich jemand, wartet die Partie {WAIT_SECONDS} Sekunden; danach spielt der Computer für diese Delegation, bis sie zurück ist.
       </p>
     ),
   },
@@ -322,10 +324,23 @@ export function Rulebook({ onBack }: { onBack: () => void }) {
   const [i, setI] = useState(0)
   return (
     <Screen title="Spielregeln" onBack={onBack} wide>
+      <div className="pdf-card">
+        <FileText size={28} aria-hidden="true" />
+        <div>
+          <b>Kurzregeln mit Bildern (PDF, 5 Seiten)</b>
+          <span className="muted small">Alles Wichtige für die erste Partie – zum Lesen, Drucken oder Teilen.</span>
+        </div>
+        <a className="btn" href="/eurolity-spielregeln.pdf" target="_blank" rel="noopener">
+          <ExternalLink size={16} /> Öffnen
+        </a>
+        <a className="btn gold" href="/eurolity-spielregeln.pdf" download="EUROLITY-Spielregeln.pdf">
+          <Download size={16} /> Herunterladen
+        </a>
+      </div>
       <div className="rulebook">
         <nav className="toc" aria-label="Kapitel">
           {chapters.map((c, k) => (
-            <button key={k} className={k === i ? 'on' : ''} onClick={() => setI(k)}>
+            <button key={k} className={k === i ? 'on' : ''} onClick={(e) => (setI(k), e.currentTarget.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' }))}>
               <span>{k === 0 ? '★' : k}</span> {c.title}
             </button>
           ))}
