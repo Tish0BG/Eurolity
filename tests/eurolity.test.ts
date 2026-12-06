@@ -99,11 +99,27 @@ describe('Inhalte und Sehenswürdigkeiten', () => {
     expect(validateContent()).toEqual([])
     expect(epochs).toHaveLength(5)
   })
-  it('jede Frage liegt in der Epoche, deren Zeitraum ihr Jahr enthält', () => {
-    for (const e of epochs) for (const q of e.questions) expect(q.year).toBeDefined()
-    const moved = structuredClone(epochs)
-    moved[0].questions[0].year = 1961
-    expect(validateContent(moved).some((p) => p.includes('außerhalb'))).toBe(true)
+  it('endgültige Inhalte: fünf Epochen mit 6, 6, 10, 10 und 8 Fragen, alle mit vier verschiedenen Antworten', () => {
+    expect(epochs.map((e) => e.questions.length)).toEqual([6, 6, 10, 10, 8])
+    expect(epochs.map((e) => e.period.label)).toEqual(['1945–1957', '1958–1989', '1989–1993', '1993–2026', '2016–heute'])
+    for (const e of epochs) {
+      expect(e.status).toBe('final')
+      expect(e.focus?.length).toBeGreaterThan(5)
+      for (const q of e.questions) expect(new Set(q.answers).size).toBe(4)
+    }
+    const dupe = structuredClone(epochs)
+    dupe[0].questions[0].answers[1] = dupe[0].questions[0].answers[0]
+    expect(validateContent(dupe).some((p) => p.includes('gleich'))).toBe(true)
+  })
+  it('Antworten werden gemischt: die richtige steht nicht immer an derselben Stelle', () => {
+    const pos = new Set<number>()
+    for (let seed = 1; seed < 40; seed++) {
+      const s = until(applyAction(afterSetup(4, seed, 1), { type: 'ack' }), (x) => x.phase === 'question')
+      pos.add(s.question!.correct)
+      const q = epochs[0].questions.find((x) => x.id === s.question!.id)!
+      expect(q.answers[s.question!.order[s.question!.correct]]).toBe(q.answers[q.correctAnswerIndex])
+    }
+    expect(pos.size).toBe(4)
   })
   it('jede Hauptstadt hat ein bis drei Sehenswürdigkeiten mit Quelle', () => {
     for (const c of capitals) {

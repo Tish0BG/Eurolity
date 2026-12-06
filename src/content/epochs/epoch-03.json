@@ -1,229 +1,254 @@
 {
   "id": "epoch-03",
-  "status": "test",
-  "title": "Epoche 3 (Testinhalt)",
+  "status": "final",
+  "title": "Epoche 3: Der Fall der Mauer und die Entstehung der EU",
   "period": {
-    "from": 1973,
-    "to": 1988,
-    "label": "1973–1988"
+    "from": 1989,
+    "to": 1993,
+    "label": "1989–1993"
   },
-  "intro": "Testinhalt: Diese Epoche verwendet vorläufig Archivtexte aus EUROPA 4.0. Die endgültigen Texte werden später geliefert.",
-  "illustration": "/art/era-2.webp",
+  "intro": "Friedliche Proteste bringen die Berliner Mauer zu Fall. Deutschland wird wiedervereinigt, der Kalte Krieg endet, und mit dem Vertrag von Maastricht entsteht die Europäische Union.",
+  "illustration": "epoch-3",
+  "focus": [
+    "Die Teilung Deutschlands nach dem Zweiten Weltkrieg",
+    "Der Bau der Berliner Mauer 1961",
+    "Die friedlichen Proteste in der DDR",
+    "Der Fall der Berliner Mauer 1989",
+    "Die deutsche Wiedervereinigung 1990",
+    "Das Ende des Kalten Krieges",
+    "Die politischen Veränderungen in Osteuropa und Bulgarien",
+    "Der Vertrag von Maastricht 1992 und seine Bedeutung",
+    "Die offizielle Gründung der Europäischen Union 1993"
+  ],
   "archive": [
     {
-      "id": "epoch-03-archiv-01",
-      "year": 1973,
-      "date": "1973",
-      "title": "Die erste Erweiterung",
-      "text": "Dänemark, Irland und das Vereinigte Königreich treten den Europäischen Gemeinschaften bei. Nun arbeiten neun Mitgliedstaaten zusammen.",
-      "source": "https://european-union.europa.eu/principles-countries-history/history-eu/1970-79_de"
+      "id": "epoch-03-a1",
+      "year": 1945,
+      "date": "nach 1945",
+      "title": "Die Teilung Deutschlands",
+      "text": "Nach dem Zweiten Weltkrieg wurde Deutschland in Besatzungszonen geteilt. Aus ihnen entstanden später zwei Staaten.",
+      "source": "Inhaltsvorgabe EUROLITY (Dezember 2026)"
     },
     {
-      "id": "epoch-03-archiv-02",
-      "year": 1973,
-      "date": "1973",
-      "title": "Die erste Erweiterung",
-      "text": "Dänemark, Irland und das Vereinigte Königreich treten den Europäischen Gemeinschaften bei. Nun arbeiten neun Mitgliedstaaten zusammen.",
-      "source": "https://european-union.europa.eu/principles-countries-history/history-eu/1970-79_de"
+      "id": "epoch-03-a2",
+      "year": 1961,
+      "date": "1961",
+      "title": "Der Bau der Berliner Mauer",
+      "text": "1961 wurde die Berliner Mauer gebaut, um die Flucht von Menschen aus der DDR und Ost-Berlin in den Westen zu verhindern.",
+      "source": "Inhaltsvorgabe EUROLITY (Dezember 2026)"
     },
     {
-      "id": "epoch-03-archiv-03",
-      "year": 1974,
-      "date": "Institutionen",
-      "title": "Der Europäische Rat",
-      "text": "Die Staats- und Regierungschefs geben der EU im Europäischen Rat eine politische Richtung. Zu ihren Gipfeltreffen gehören auch die Spitzen des Europäischen Rates und der Kommission.",
-      "source": "https://www.consilium.europa.eu/de/council-eu/european-council-and-council-of-the-eu-what-s-the-difference/"
+      "id": "epoch-03-a3",
+      "year": 1989,
+      "date": "1989",
+      "title": "Friedliche Proteste in der DDR",
+      "text": "Die Menschen in der DDR forderten Freiheit, Demokratie und Reisefreiheit. Ihre Proteste trugen zum Ende der kommunistischen Herrschaft bei.",
+      "source": "Inhaltsvorgabe EUROLITY (Dezember 2026)"
     },
     {
-      "id": "epoch-03-archiv-04",
-      "year": 1979,
-      "date": "1979",
-      "title": "Die erste direkte Europawahl",
-      "text": "Im Juni wählen die Bürgerinnen und Bürger der neun Mitgliedstaaten ihre Abgeordneten erstmals direkt ins Europäische Parlament. Bis dahin hatten nationale Parlamente ihre Vertreter entsandt.",
-      "source": "https://european-union.europa.eu/principles-countries-history/history-eu/1970-79_de"
+      "id": "epoch-03-a4",
+      "year": 1989,
+      "date": "9. November 1989",
+      "title": "Der Fall der Mauer",
+      "text": "Am 9. November 1989 fiel die Berliner Mauer. Sie wurde zum Symbol für das Ende der Teilung Europas und ermöglichte demokratische Veränderungen und eine engere Zusammenarbeit in Ost- und Südosteuropa.",
+      "source": "Inhaltsvorgabe EUROLITY (Dezember 2026)"
     },
     {
-      "id": "epoch-03-archiv-05",
-      "year": 1979,
-      "date": "Institutionen",
-      "title": "Das Europäische Parlament",
-      "text": "Die Bevölkerung wählt die Abgeordneten direkt. Sie beraten und beschließen gemeinsam mit dem Rat der EU Gesetze und den EU-Haushalt. Der offizielle Sitz des Parlaments ist Straßburg.",
-      "source": "https://european-union.europa.eu/institutions-law-budget/institutions-and-bodies/search-all-eu-institutions-and-bodies/european-parliament_de"
+      "id": "epoch-03-a5",
+      "year": 1990,
+      "date": "1990",
+      "title": "Die deutsche Wiedervereinigung",
+      "text": "Der Mauerfall ermöglichte die Wiedervereinigung Deutschlands im Jahr 1990.",
+      "source": "Inhaltsvorgabe EUROLITY (Dezember 2026)"
     },
     {
-      "id": "epoch-03-archiv-06",
-      "year": 1981,
-      "date": "1981",
-      "title": "Griechenland tritt bei",
-      "text": "Nach dem Ende der Militärdiktatur in den 1970er-Jahren nähert sich Griechenland den Europäischen Gemeinschaften an. Am 1. Januar wird es ihr zehntes Mitglied.",
-      "source": "https://european-union.europa.eu/principles-countries-history/history-eu/1980-89_de"
+      "id": "epoch-03-a6",
+      "year": 1990,
+      "date": "nach 1989",
+      "title": "Osteuropa und Bulgarien",
+      "text": "Mit dem Ende des Kalten Krieges endete in Bulgarien die kommunistische Herrschaft, und der Übergang zur Demokratie begann. Die osteuropäischen Staaten konnten sich politisch und wirtschaftlich dem Westen annähern und später der EU beitreten.",
+      "source": "Inhaltsvorgabe EUROLITY (Dezember 2026)"
     },
     {
-      "id": "epoch-03-archiv-07",
-      "year": 1985,
-      "date": "1985",
-      "title": "Das Abkommen von Schengen",
-      "text": "In dem Ort Schengen in Luxemburg vereinbaren fünf Länder, Kontrollen an ihren gemeinsamen Grenzen schrittweise abzubauen. Zehn Jahre später beginnt die praktische Umsetzung.",
-      "source": "https://www.consilium.europa.eu/de/history/?taxonomyId=6b7901c5-1094-4713-add8-3364400eee98"
+      "id": "epoch-03-a7",
+      "year": 1992,
+      "date": "7. Februar 1992",
+      "title": "Der Vertrag von Maastricht",
+      "text": "Am 7. Februar 1992 wurde der Vertrag von Maastricht unterzeichnet. Mit ihm wurde die Europäische Union gegründet und die Grundlage für die Wirtschafts- und Währungsunion geschaffen.",
+      "source": "Inhaltsvorgabe EUROLITY (Dezember 2026)"
     },
     {
-      "id": "epoch-03-archiv-08",
-      "year": 1986,
-      "date": "1986",
-      "title": "Spanien und Portugal treten bei",
-      "text": "Die beiden Länder auf der Iberischen Halbinsel treten am 1. Januar bei. Damit wächst die Gemeinschaft von zehn auf zwölf Mitgliedstaaten.",
-      "source": "https://european-union.europa.eu/principles-countries-history/history-eu/1980-89_de"
-    },
-    {
-      "id": "epoch-03-archiv-09",
-      "year": 1987,
-      "date": "1987",
-      "title": "Erasmus verbindet Hochschulen",
-      "text": "Mit Erasmus erhalten Studierende Unterstützung für einen Teil ihres Studiums in einem anderen europäischen Land. So lernen sie eine andere Sprache und einen neuen Hochschulalltag kennen.",
-      "source": "https://european-union.europa.eu/principles-countries-history/history-eu/1980-89_de"
-    },
-    {
-      "id": "epoch-03-archiv-10",
-      "year": 1987,
-      "date": "1987",
-      "title": "Erasmus verbindet Hochschulen",
-      "text": "Mit Erasmus erhalten Studierende Unterstützung für einen Teil ihres Studiums in einem anderen europäischen Land. So lernen sie eine andere Sprache und einen neuen Hochschulalltag kennen.",
-      "source": "https://european-union.europa.eu/principles-countries-history/history-eu/1980-89_de"
+      "id": "epoch-03-a8",
+      "year": 1993,
+      "date": "1993",
+      "title": "Die Europäische Union",
+      "text": "1993 wurde die Europäische Union offiziell gegründet.",
+      "source": "Inhaltsvorgabe EUROLITY (Dezember 2026)"
     }
   ],
   "sources": [
-    "https://european-union.europa.eu/principles-countries-history/history-eu/1970-79_de",
-    "https://www.consilium.europa.eu/de/council-eu/european-council-and-council-of-the-eu-what-s-the-difference/",
-    "https://european-union.europa.eu/institutions-law-budget/institutions-and-bodies/search-all-eu-institutions-and-bodies/european-parliament_de",
-    "https://european-union.europa.eu/principles-countries-history/history-eu/1980-89_de",
-    "https://www.consilium.europa.eu/de/history/?taxonomyId=6b7901c5-1094-4713-add8-3364400eee98"
+    "Inhaltsvorgabe EUROLITY (Dezember 2026)"
   ],
   "questions": [
     {
-      "id": "epoch-03-question-01",
+      "id": "epoch-03-frage-01",
       "epochId": "epoch-03",
-      "status": "test",
-      "question": "Welche drei Länder traten 1973 bei?",
+      "status": "final",
+      "question": "Wann und warum wurde die Berliner Mauer gebaut?",
       "answers": [
-        "Belgien, Frankreich, Italien",
-        "Dänemark, Irland, Vereinigtes Königreich",
-        "Finnland, Schweden, Österreich",
-        "Spanien, Portugal, Griechenland"
-      ],
-      "correctAnswerIndex": 1,
-      "explanation": "Mit diesen drei Staaten wuchsen die Europäischen Gemeinschaften von sechs auf neun Mitglieder.",
-      "archiveEntryId": "epoch-03-archiv-01",
-      "source": "https://european-union.europa.eu/principles-countries-history/history-eu/1970-79_de",
-      "difficulty": "Mittel",
-      "year": 1973
-    },
-    {
-      "id": "epoch-03-question-02",
-      "epochId": "epoch-03",
-      "status": "test",
-      "question": "Was geschah bei der Europawahl 1979 zum ersten Mal?",
-      "answers": [
-        "Frauen durften wählen.",
-        "Der Euro wurde gewählt.",
-        "Die Wahl fand in allen europäischen Staaten statt.",
-        "Die Bevölkerung wählte die Abgeordneten direkt."
-      ],
-      "correctAnswerIndex": 3,
-      "explanation": "Die Abgeordneten des Europäischen Parlaments erhielten 1979 erstmals ein direktes Mandat der Wählerinnen und Wähler.",
-      "archiveEntryId": "epoch-03-archiv-01",
-      "source": "https://european-union.europa.eu/principles-countries-history/history-eu/1970-79_de",
-      "difficulty": "Mittel",
-      "year": 1979
-    },
-    {
-      "id": "epoch-03-question-03",
-      "epochId": "epoch-03",
-      "status": "test",
-      "question": "Welches Land wurde 1981 das zehnte Mitglied der Europäischen Gemeinschaften?",
-      "answers": [
-        "Griechenland",
-        "Spanien",
-        "Bulgarien",
-        "Österreich"
+        "1961 – um die Flucht aus der DDR und Ost-Berlin in den Westen zu verhindern",
+        "1949 – um West-Berlin vor einem Angriff zu schützen",
+        "1953 – um den Handel zwischen Ost und West zu fördern",
+        "1968 – um Reisen nach Ost-Berlin zu erleichtern"
       ],
       "correctAnswerIndex": 0,
-      "explanation": "Griechenland trat am 1. Januar 1981 bei.",
-      "archiveEntryId": "epoch-03-archiv-06",
-      "source": "https://european-union.europa.eu/principles-countries-history/history-eu/1980-89_de",
-      "difficulty": "Mittel",
-      "year": 1981
+      "explanation": "1961, um die Flucht von Menschen aus der DDR und Ost-Berlin in den Westen zu verhindern.",
+      "archiveEntryId": "epoch-03-a2",
+      "source": "Inhaltsvorgabe EUROLITY (Dezember 2026)"
     },
     {
-      "id": "epoch-03-question-04",
+      "id": "epoch-03-frage-02",
       "epochId": "epoch-03",
-      "status": "test",
-      "question": "Welche beiden Staaten traten 1986 gemeinsam bei?",
+      "status": "final",
+      "question": "Warum war Deutschland in zwei Staaten geteilt?",
       "answers": [
-        "Irland und Dänemark",
-        "Malta und Zypern",
-        "Spanien und Portugal",
-        "Bulgarien und Rumänien"
-      ],
-      "correctAnswerIndex": 2,
-      "explanation": "Die Erweiterung um die beiden Staaten der Iberischen Halbinsel erhöhte die Mitgliederzahl auf zwölf.",
-      "archiveEntryId": "epoch-03-archiv-06",
-      "source": "https://european-union.europa.eu/principles-countries-history/history-eu/1980-89_de",
-      "difficulty": "Mittel",
-      "year": 1986
-    },
-    {
-      "id": "epoch-03-question-05",
-      "epochId": "epoch-03",
-      "status": "test",
-      "question": "Welchen Austausch fördert Erasmus seit 1987?",
-      "answers": [
-        "Banknoten",
-        "Studierende an Hochschulen",
-        "Zollsätze",
-        "Stromreserven"
-      ],
-      "correctAnswerIndex": 1,
-      "explanation": "Erasmus fördert Studienaufenthalte an Hochschulen in anderen europäischen Ländern.",
-      "archiveEntryId": "epoch-03-archiv-06",
-      "source": "https://european-union.europa.eu/principles-countries-history/history-eu/1980-89_de",
-      "difficulty": "Leicht",
-      "year": 1987
-    },
-    {
-      "id": "epoch-03-question-06",
-      "epochId": "epoch-03",
-      "status": "test",
-      "question": "In welchem Land liegt der Ort Schengen?",
-      "answers": [
-        "Luxemburg",
-        "Belgien",
-        "Frankreich",
-        "Schweiz"
+        "Nach dem Zweiten Weltkrieg wurde es in Besatzungszonen geteilt, aus denen später zwei Staaten entstanden.",
+        "Eine Volksabstimmung hatte die Teilung beschlossen.",
+        "Die Römischen Verträge legten die Teilung fest.",
+        "Es zerfiel nach dem Ersten Weltkrieg in zwei Königreiche."
       ],
       "correctAnswerIndex": 0,
-      "explanation": "Fünf Länder unterschrieben dort 1985 das Abkommen über den schrittweisen Abbau von Grenzkontrollen.",
-      "archiveEntryId": "epoch-03-archiv-07",
-      "source": "https://www.consilium.europa.eu/de/history/?taxonomyId=6b7901c5-1094-4713-add8-3364400eee98",
-      "difficulty": "Schwer",
-      "year": 1985
+      "explanation": "Nach dem Zweiten Weltkrieg wurde Deutschland in Besatzungszonen geteilt, aus denen später zwei Staaten entstanden.",
+      "archiveEntryId": "epoch-03-a1",
+      "source": "Inhaltsvorgabe EUROLITY (Dezember 2026)"
     },
     {
-      "id": "epoch-03-question-07",
+      "id": "epoch-03-frage-03",
       "epochId": "epoch-03",
-      "status": "test",
-      "question": "Welche Aufgabe hat der Europäische Rat?",
+      "status": "final",
+      "question": "Wann fiel die Berliner Mauer?",
       "answers": [
-        "Euro-Banknoten drucken",
-        "Menschenrechtsbeschwerden entscheiden",
-        "Politische Prioritäten der EU festlegen",
-        "Abgeordnete für das Parlament wählen"
+        "Am 9. November 1989",
+        "Am 3. Oktober 1990",
+        "Am 13. August 1961",
+        "Am 1. November 1993"
       ],
-      "correctAnswerIndex": 2,
-      "explanation": "Die Staats- und Regierungschefs beraten im Europäischen Rat über die politische Richtung der Union.",
-      "archiveEntryId": "epoch-03-archiv-03",
-      "source": "https://www.consilium.europa.eu/de/council-eu/european-council-and-council-of-the-eu-what-s-the-difference/",
-      "difficulty": "Mittel",
-      "year": 1974
+      "correctAnswerIndex": 0,
+      "explanation": "Am 9. November 1989.",
+      "archiveEntryId": "epoch-03-a4",
+      "source": "Inhaltsvorgabe EUROLITY (Dezember 2026)"
+    },
+    {
+      "id": "epoch-03-frage-04",
+      "epochId": "epoch-03",
+      "status": "final",
+      "question": "Welche Rolle spielten die Proteste der Bevölkerung in der DDR?",
+      "answers": [
+        "Sie forderten Freiheit, Demokratie und Reisefreiheit und trugen zum Ende der kommunistischen Herrschaft bei.",
+        "Sie forderten den Bau weiterer Grenzanlagen.",
+        "Sie blieben ohne politische Wirkung.",
+        "Sie richteten sich gegen die Wiedervereinigung."
+      ],
+      "correctAnswerIndex": 0,
+      "explanation": "Sie forderten Freiheit, Demokratie und Reisefreiheit und trugen zum Ende der kommunistischen Herrschaft bei.",
+      "archiveEntryId": "epoch-03-a3",
+      "source": "Inhaltsvorgabe EUROLITY (Dezember 2026)"
+    },
+    {
+      "id": "epoch-03-frage-05",
+      "epochId": "epoch-03",
+      "status": "final",
+      "question": "Welche politischen Folgen hatte der Mauerfall für Deutschland?",
+      "answers": [
+        "Er ermöglichte die Wiedervereinigung Deutschlands im Jahr 1990.",
+        "Deutschland trat 1990 aus der Europäischen Gemeinschaft aus.",
+        "Berlin wurde 1990 ein eigener Staat.",
+        "Die Teilung Deutschlands wurde vertraglich bestätigt."
+      ],
+      "correctAnswerIndex": 0,
+      "explanation": "Er ermöglichte die Wiedervereinigung Deutschlands im Jahr 1990.",
+      "archiveEntryId": "epoch-03-a5",
+      "source": "Inhaltsvorgabe EUROLITY (Dezember 2026)"
+    },
+    {
+      "id": "epoch-03-frage-06",
+      "epochId": "epoch-03",
+      "status": "final",
+      "question": "Welche Bedeutung hatte der Mauerfall für Ost- und Südosteuropa?",
+      "answers": [
+        "Er symbolisierte das Ende der Teilung Europas und ermöglichte demokratische Veränderungen und engere Zusammenarbeit.",
+        "Er führte zu einer neuen Teilung Europas.",
+        "Er hatte nur für Berlin eine Bedeutung.",
+        "Er stärkte die kommunistischen Regierungen."
+      ],
+      "correctAnswerIndex": 0,
+      "explanation": "Er symbolisierte das Ende der Teilung Europas und ermöglichte demokratische Veränderungen und eine engere Zusammenarbeit.",
+      "archiveEntryId": "epoch-03-a4",
+      "source": "Inhaltsvorgabe EUROLITY (Dezember 2026)"
+    },
+    {
+      "id": "epoch-03-frage-07",
+      "epochId": "epoch-03",
+      "status": "final",
+      "question": "Wie veränderte sich die politische Situation in Bulgarien nach 1989?",
+      "answers": [
+        "Die kommunistische Herrschaft endete und der Übergang zur Demokratie begann.",
+        "Bulgarien trat sofort der Europäischen Union bei.",
+        "Bulgarien führte 1990 den Euro ein.",
+        "Bulgarien schloss seine Grenzen nach Westen vollständig."
+      ],
+      "correctAnswerIndex": 0,
+      "explanation": "Die kommunistische Herrschaft endete und der Übergang zur Demokratie begann.",
+      "archiveEntryId": "epoch-03-a6",
+      "source": "Inhaltsvorgabe EUROLITY (Dezember 2026)"
+    },
+    {
+      "id": "epoch-03-frage-08",
+      "epochId": "epoch-03",
+      "status": "final",
+      "question": "Wie beeinflusste der Fall der Berliner Mauer die spätere Erweiterung der Europäischen Union?",
+      "answers": [
+        "Osteuropäische Staaten konnten sich dem Westen politisch und wirtschaftlich annähern und später der EU beitreten.",
+        "Die EU nahm danach keine neuen Mitglieder mehr auf.",
+        "Die Erweiterung blieb auf Westeuropa beschränkt.",
+        "Nur Deutschland durfte danach neue Mitglieder vorschlagen."
+      ],
+      "correctAnswerIndex": 0,
+      "explanation": "Er ermöglichte es den osteuropäischen Staaten, sich politisch und wirtschaftlich dem Westen anzunähern und später der EU beizutreten.",
+      "archiveEntryId": "epoch-03-a6",
+      "source": "Inhaltsvorgabe EUROLITY (Dezember 2026)"
+    },
+    {
+      "id": "epoch-03-frage-09",
+      "epochId": "epoch-03",
+      "status": "final",
+      "question": "Wann wurde der Vertrag von Maastricht unterzeichnet?",
+      "answers": [
+        "Am 7. Februar 1992",
+        "Am 9. November 1989",
+        "Am 1. Januar 1995",
+        "Am 25. März 1957"
+      ],
+      "correctAnswerIndex": 0,
+      "explanation": "Am 7. Februar 1992.",
+      "archiveEntryId": "epoch-03-a7",
+      "source": "Inhaltsvorgabe EUROLITY (Dezember 2026)"
+    },
+    {
+      "id": "epoch-03-frage-10",
+      "epochId": "epoch-03",
+      "status": "final",
+      "question": "Was war das wichtigste Ergebnis des Vertrags von Maastricht?",
+      "answers": [
+        "Die Europäische Union wurde gegründet und die Grundlage für die Wirtschafts- und Währungsunion geschaffen.",
+        "Die Berliner Mauer wurde gebaut.",
+        "Die Europäische Gemeinschaft für Kohle und Stahl wurde gegründet.",
+        "Das Vereinigte Königreich trat aus der Gemeinschaft aus."
+      ],
+      "correctAnswerIndex": 0,
+      "explanation": "Die Europäische Union wurde gegründet und die Grundlage für die Wirtschafts- und Währungsunion geschaffen.",
+      "archiveEntryId": "epoch-03-a7",
+      "source": "Inhaltsvorgabe EUROLITY (Dezember 2026)"
     }
   ],
   "mapChanges": []

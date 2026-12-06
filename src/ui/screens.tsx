@@ -81,7 +81,7 @@ export function MainMenu({ go, error }: { go: (t: MenuTarget) => void; error?: s
             </button>
           </div>
         )}
-        <p className="menu-foot">Version 3.0.0-beta.1 · Regelversion 3 · Historische Inhalte sind vorläufige Testinhalte</p>
+        <p className="menu-foot">Version 3.0.0-beta.1 · Regelversion 3</p>
       </main>
     </div>
   )
@@ -319,7 +319,7 @@ export function CreditsScreen({ onBack }: { onBack: () => void }) {
         </p>
         <h3>Historische Inhalte</h3>
         <p>
-          Die fünf Epochen enthalten derzeit gekennzeichnete <b>Testinhalte</b>. Die endgültigen Texte und Fragen werden später geliefert. Sehenswürdigkeiten mit Jahreszahl und Quelle:
+          Die fünf Epochen, ihre historischen Schwerpunkte und die 40 Geschichtsfragen folgen der Inhaltsvorgabe des Projekts (Dezember 2026). Die falschen Antwortmöglichkeiten sind für das Spiel formuliert. Sehenswürdigkeiten mit Jahreszahl und Quelle:
           docs/HISTORICAL_SOURCES.md.
         </p>
         <h3>Technik und Schriften</h3>

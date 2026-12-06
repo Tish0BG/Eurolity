@@ -1,292 +1,256 @@
 {
   "id": "epoch-04",
-  "status": "test",
-  "title": "Epoche 4 (Testinhalt)",
+  "status": "final",
+  "title": "Epoche 4: Die Erweiterung der EU und Bulgariens Weg",
   "period": {
-    "from": 1989,
-    "to": 2004,
-    "label": "1989–2004"
+    "from": 1993,
+    "to": 2026,
+    "label": "1993–2026"
   },
-  "intro": "Testinhalt: Diese Epoche verwendet vorläufig Archivtexte aus EUROPA 4.0. Die endgültigen Texte werden später geliefert.",
-  "illustration": "/art/era-3.webp",
+  "intro": "Die Europäische Union wächst nach Osten und Süden. Bulgarien verhandelt ab 2000, tritt 2007 bei, gehört seit 2025 vollständig zum Schengen-Raum und führt 2026 den Euro ein.",
+  "illustration": "epoch-4",
+  "focus": [
+    "Die Gründung und Entwicklung der Europäischen Union",
+    "Die Erweiterung von 1995",
+    "Die große Erweiterung von 2004",
+    "Der Beitritt Bulgariens und Rumäniens 2007",
+    "Der Beitritt Kroatiens 2013",
+    "Bulgariens Weg zur EU-Mitgliedschaft",
+    "Die Beitrittsverhandlungen ab 2000",
+    "Die Unterzeichnung des Beitrittsvertrags 2005",
+    "Der Beitritt Bulgariens zur EU 2007",
+    "Der Beitritt zum Schengen-Raum",
+    "Die Einführung des Euro in Bulgarien 2026"
+  ],
   "archive": [
     {
-      "id": "epoch-04-archiv-01",
-      "year": 1989,
-      "date": "1989",
-      "title": "Fall der Berliner Mauer",
-      "text": "Am Abend des 9. November versammeln sich Tausende an den Berliner Grenzübergängen. Als sich die Schranken öffnen, können Familien und Freunde einander wieder frei begegnen.",
-      "source": "https://www.bundesregierung.de/breg-de/schwerpunkte/deutsche-einheit/die-mauer-ist-offen--403858"
-    },
-    {
-      "id": "epoch-04-archiv-02",
-      "year": 1989,
-      "date": "1989",
-      "title": "Fall der Berliner Mauer",
-      "text": "Am Abend des 9. November versammeln sich Tausende an den Berliner Grenzübergängen. Als sich die Schranken öffnen, können Familien und Freunde einander wieder frei begegnen.",
-      "source": "https://www.bundesregierung.de/breg-de/schwerpunkte/deutsche-einheit/die-mauer-ist-offen--403858"
-    },
-    {
-      "id": "epoch-04-archiv-03",
-      "year": 1990,
-      "date": "1990",
-      "title": "Deutsche Wiedervereinigung",
-      "text": "Am 3. Oktober tritt die DDR der Bundesrepublik Deutschland bei. Der Tag der Deutschen Einheit erinnert an diesen Schritt, fast elf Monate nach der Öffnung der Berliner Mauer.",
-      "source": "https://www.bundesregierung.de/breg-de/schwerpunkte/deutsche-einheit/die-einheit-ist-wirklichkeit-432814"
-    },
-    {
-      "id": "epoch-04-archiv-04",
-      "year": 1993,
-      "date": "1993",
-      "title": "Vier Freiheiten im Binnenmarkt",
-      "text": "Seit Januar soll der Binnenmarkt Hindernisse für Menschen, Waren, Dienstleistungen und Kapital abbauen. Die gemeinsamen Regeln betreffen auch den Alltag von Beschäftigten und Unternehmen.",
-      "source": "https://european-union.europa.eu/principles-countries-history/history-eu/1990-99_de"
-    },
-    {
-      "id": "epoch-04-archiv-05",
-      "year": 1995,
-      "date": "1993 / 1995",
-      "title": "Maastricht und Schengen",
-      "text": "1993 begründet der Vertrag von Maastricht die Europäische Union. 1995 setzen sieben Staaten ein anderes Abkommen um. Wer zwischen ihnen reist, passiert die Binnengrenzen in der Regel ohne Passkontrolle.",
-      "source": "https://european-union.europa.eu/principles-countries-history/history-eu/1990-99_de"
-    },
-    {
-      "id": "epoch-04-archiv-06",
-      "year": 1995,
-      "date": "1993 / 1995",
-      "title": "Maastricht und Schengen",
-      "text": "1993 begründet der Vertrag von Maastricht die Europäische Union. 1995 setzen sieben Staaten ein anderes Abkommen um. Wer zwischen ihnen reist, passiert die Binnengrenzen in der Regel ohne Passkontrolle.",
-      "source": "https://european-union.europa.eu/principles-countries-history/history-eu/1990-99_de"
-    },
-    {
-      "id": "epoch-04-archiv-07",
+      "id": "epoch-04-a1",
       "year": 1995,
       "date": "1995",
-      "title": "Österreich, Finnland und Schweden",
-      "text": "Drei Länder treten am 1. Januar der EU bei. Österreich, Finnland und Schweden erhöhen die Zahl der Mitgliedstaaten auf 15.",
-      "source": "https://european-union.europa.eu/principles-countries-history/history-eu/1990-99_de"
+      "title": "Die Erweiterung von 1995",
+      "text": "1995 wuchs die Europäische Union um Österreich, Finnland und Schweden.",
+      "source": "Inhaltsvorgabe EUROLITY (Dezember 2026)"
     },
     {
-      "id": "epoch-04-archiv-08",
-      "year": 1999,
-      "date": "1999",
-      "title": "Der Euro auf dem Konto",
-      "text": "In elf Ländern beginnt die gemeinsame Währung als Buchgeld. Der Euro dient zunächst etwa für Überweisungen. An der Ladenkasse wechseln Scheine und Münzen erst drei Jahre später.",
-      "source": "https://www.ecb.europa.eu/euro/intro/html/index.de.html"
-    },
-    {
-      "id": "epoch-04-archiv-09",
-      "year": 2002,
-      "date": "2002",
-      "title": "Der Euro wird Bargeld",
-      "text": "In zwölf Ländern wechseln am 1. Januar die Geldscheine und Münzen. Seit 1999 gab es den Euro bereits auf Konten. Andere EU-Staaten nutzen weiterhin eigene Währungen.",
-      "source": "https://www.ecb.europa.eu/euro/changeover/2002/html/index.de.html"
-    },
-    {
-      "id": "epoch-04-archiv-10",
-      "year": 2002,
-      "date": "2002",
-      "title": "Der Euro wird Bargeld",
-      "text": "In zwölf Ländern wechseln am 1. Januar die Geldscheine und Münzen. Seit 1999 gab es den Euro bereits auf Konten. Andere EU-Staaten nutzen weiterhin eigene Währungen.",
-      "source": "https://www.ecb.europa.eu/euro/changeover/2002/html/index.de.html"
-    },
-    {
-      "id": "epoch-04-archiv-11",
+      "id": "epoch-04-a2",
       "year": 2004,
       "date": "2004",
-      "title": "Zehn Länder treten bei",
-      "text": "Estland, Lettland, Litauen, Malta, Polen, die Slowakei, Slowenien, Tschechien, Ungarn und Zypern treten gemeinsam bei. Ihre Interessen und Erfahrungen prägen von nun an die Entscheidungen der Union mit.",
-      "source": "https://european-union.europa.eu/principles-countries-history/history-eu/2000-09_de"
+      "title": "Die große Erweiterung",
+      "text": "Bei der großen Erweiterung im Jahr 2004 traten zehn Länder der EU bei.",
+      "source": "Inhaltsvorgabe EUROLITY (Dezember 2026)"
+    },
+    {
+      "id": "epoch-04-a3",
+      "year": 2000,
+      "date": "2000",
+      "title": "Bulgariens Weg in die EU",
+      "text": "Das Ende des Kalten Krieges und der Zusammenbruch des kommunistischen Systems ermöglichten Bulgarien den Weg zur Europäischen Union. Im Jahr 2000 begannen die offiziellen Beitrittsverhandlungen.",
+      "source": "Inhaltsvorgabe EUROLITY (Dezember 2026)"
+    },
+    {
+      "id": "epoch-04-a4",
+      "year": 2005,
+      "date": "25. April 2005",
+      "title": "Der Beitrittsvertrag",
+      "text": "Am 25. April 2005 unterzeichnete Bulgarien den EU-Beitrittsvertrag.",
+      "source": "Inhaltsvorgabe EUROLITY (Dezember 2026)"
+    },
+    {
+      "id": "epoch-04-a5",
+      "year": 2007,
+      "date": "1. Januar 2007",
+      "title": "Bulgarien und Rumänien treten bei",
+      "text": "Am 1. Januar 2007 traten Bulgarien und Rumänien der Europäischen Union bei.",
+      "source": "Inhaltsvorgabe EUROLITY (Dezember 2026)"
+    },
+    {
+      "id": "epoch-04-a6",
+      "year": 2013,
+      "date": "2013",
+      "title": "Kroatien",
+      "text": "2013 trat Kroatien als bisher letztes Land der Europäischen Union bei.",
+      "source": "Inhaltsvorgabe EUROLITY (Dezember 2026)"
+    },
+    {
+      "id": "epoch-04-a7",
+      "year": 2025,
+      "date": "1. Januar 2025",
+      "title": "Schengen-Raum",
+      "text": "Seit dem 1. Januar 2025 gehört Bulgarien vollständig zum Schengen-Raum, einschließlich der Landgrenzen.",
+      "source": "Inhaltsvorgabe EUROLITY (Dezember 2026)"
+    },
+    {
+      "id": "epoch-04-a8",
+      "year": 2026,
+      "date": "1. Januar 2026",
+      "title": "Der Euro in Bulgarien",
+      "text": "Am 1. Januar 2026 führte Bulgarien den Euro ein. Damit wurde Bulgarien Teil der Eurozone und übernahm den Euro als offizielle Währung.",
+      "source": "Inhaltsvorgabe EUROLITY (Dezember 2026)"
     }
   ],
   "sources": [
-    "https://www.bundesregierung.de/breg-de/schwerpunkte/deutsche-einheit/die-mauer-ist-offen--403858",
-    "https://www.bundesregierung.de/breg-de/schwerpunkte/deutsche-einheit/die-einheit-ist-wirklichkeit-432814",
-    "https://european-union.europa.eu/principles-countries-history/history-eu/1990-99_de",
-    "https://www.ecb.europa.eu/euro/intro/html/index.de.html",
-    "https://www.ecb.europa.eu/euro/changeover/2002/html/index.de.html",
-    "https://european-union.europa.eu/principles-countries-history/history-eu/2000-09_de"
+    "Inhaltsvorgabe EUROLITY (Dezember 2026)"
   ],
   "questions": [
     {
-      "id": "epoch-04-question-01",
+      "id": "epoch-04-frage-01",
       "epochId": "epoch-04",
-      "status": "test",
-      "question": "Wann öffneten sich die Übergänge der Berliner Mauer?",
+      "status": "final",
+      "question": "In welchem Jahr trat Bulgarien der Europäischen Union bei?",
       "answers": [
-        "3. Oktober 1990",
-        "1. Januar 1993",
-        "9. November 1989",
-        "9. Mai 1985"
-      ],
-      "correctAnswerIndex": 2,
-      "explanation": "Am Abend des 9. November 1989 konnten Menschen von Ost-Berlin nach West-Berlin gelangen.",
-      "archiveEntryId": "epoch-04-archiv-01",
-      "source": "https://www.bundesregierung.de/breg-de/schwerpunkte/deutsche-einheit/die-mauer-ist-offen--403858",
-      "difficulty": "Leicht",
-      "year": 1989
-    },
-    {
-      "id": "epoch-04-question-02",
-      "epochId": "epoch-04",
-      "status": "test",
-      "question": "Woran erinnert der 3. Oktober 1990?",
-      "answers": [
-        "Gründung des Europarates",
-        "Vertrag von Lissabon",
-        "Beginn des Binnenmarkts",
-        "Deutsche Wiedervereinigung"
-      ],
-      "correctAnswerIndex": 3,
-      "explanation": "An diesem Tag trat die DDR der Bundesrepublik bei.",
-      "archiveEntryId": "epoch-04-archiv-03",
-      "source": "https://www.bundesregierung.de/breg-de/schwerpunkte/deutsche-einheit/die-einheit-ist-wirklichkeit-432814",
-      "difficulty": "Mittel",
-      "year": 1990
-    },
-    {
-      "id": "epoch-04-question-03",
-      "epochId": "epoch-04",
-      "status": "test",
-      "question": "Welcher Vertrag begründete 1993 die Europäische Union?",
-      "answers": [
-        "Vertrag von Amsterdam",
-        "Vertrag von Maastricht",
-        "Schengener Abkommen",
-        "Vertrag von Lissabon"
-      ],
-      "correctAnswerIndex": 1,
-      "explanation": "Der Vertrag über die Europäische Union wurde 1992 unterzeichnet und trat 1993 in Kraft.",
-      "archiveEntryId": "epoch-04-archiv-04",
-      "source": "https://european-union.europa.eu/principles-countries-history/history-eu/1990-99_de",
-      "difficulty": "Mittel",
-      "year": 1993
-    },
-    {
-      "id": "epoch-04-question-04",
-      "epochId": "epoch-04",
-      "status": "test",
-      "question": "Was gehört zu den vier Freiheiten des Binnenmarkts?",
-      "answers": [
-        "Freier Verkehr von Waren",
-        "Gebührenfreies Parken",
-        "Kostenlose Energie",
-        "Kostenlose Bahnfahrten"
+        "Am 1. Januar 2007",
+        "Am 1. Mai 2004",
+        "Am 1. Juli 2013",
+        "Am 1. Januar 1995"
       ],
       "correctAnswerIndex": 0,
-      "explanation": "Zum Binnenmarkt gehören der freie Verkehr von Waren, Personen, Dienstleistungen und Kapital.",
-      "archiveEntryId": "epoch-04-archiv-04",
-      "source": "https://european-union.europa.eu/principles-countries-history/history-eu/1990-99_de",
-      "difficulty": "Mittel",
-      "year": 1993
+      "explanation": "Am 1. Januar 2007.",
+      "archiveEntryId": "epoch-04-a5",
+      "source": "Inhaltsvorgabe EUROLITY (Dezember 2026)"
     },
     {
-      "id": "epoch-04-question-05",
+      "id": "epoch-04-frage-02",
       "epochId": "epoch-04",
-      "status": "test",
-      "question": "Welche drei Länder wurden 1995 EU-Mitglieder?",
+      "status": "final",
+      "question": "Welches Land trat 2007 gemeinsam mit Bulgarien der EU bei?",
       "answers": [
-        "Norwegen, Schweden, Island",
-        "Irland, Dänemark, Finnland",
-        "Spanien, Italien, Portugal",
-        "Österreich, Finnland, Schweden"
-      ],
-      "correctAnswerIndex": 3,
-      "explanation": "Mit diesem Beitritt stieg die Zahl der EU-Mitgliedstaaten auf 15.",
-      "archiveEntryId": "epoch-04-archiv-04",
-      "source": "https://european-union.europa.eu/principles-countries-history/history-eu/1990-99_de",
-      "difficulty": "Mittel",
-      "year": 1995
-    },
-    {
-      "id": "epoch-04-question-06",
-      "epochId": "epoch-04",
-      "status": "test",
-      "question": "Was begann für Reisende in sieben Staaten im März 1995?",
-      "answers": [
-        "Zahlungen mit Euro-Münzen",
-        "Kostenlose Bahnfahrten",
-        "Reisen über die Binnengrenzen ohne reguläre Passkontrolle",
-        "Gemeinsame Führerscheinprüfungen"
-      ],
-      "correctAnswerIndex": 2,
-      "explanation": "Sieben Länder setzten das Schengener Abkommen praktisch um.",
-      "archiveEntryId": "epoch-04-archiv-04",
-      "source": "https://european-union.europa.eu/principles-countries-history/history-eu/1990-99_de",
-      "difficulty": "Mittel",
-      "year": 1995
-    },
-    {
-      "id": "epoch-04-question-07",
-      "epochId": "epoch-04",
-      "status": "test",
-      "question": "In welcher Form wurde der Euro 1999 eingeführt?",
-      "answers": [
-        "Als Buchgeld",
-        "Als Münze",
-        "Als Banknote",
-        "Als Briefmarke"
+        "Rumänien",
+        "Kroatien",
+        "Griechenland",
+        "Serbien"
       ],
       "correctAnswerIndex": 0,
-      "explanation": "Zunächst konnte man in Euro rechnen und Geld überweisen. Das Bargeld folgte 2002.",
-      "archiveEntryId": "epoch-04-archiv-08",
-      "source": "https://www.ecb.europa.eu/euro/intro/html/index.de.html",
-      "difficulty": "Leicht",
-      "year": 1999
+      "explanation": "Rumänien.",
+      "archiveEntryId": "epoch-04-a5",
+      "source": "Inhaltsvorgabe EUROLITY (Dezember 2026)"
     },
     {
-      "id": "epoch-04-question-08",
+      "id": "epoch-04-frage-03",
       "epochId": "epoch-04",
-      "status": "test",
-      "question": "Wann kamen die ersten Euro-Banknoten in Umlauf?",
+      "status": "final",
+      "question": "Seit wann gehört Bulgarien vollständig zum Schengen-Raum, einschließlich der Landgrenzen?",
       "answers": [
-        "1993",
-        "2002",
-        "1999",
-        "2007"
+        "Seit dem 1. Januar 2025",
+        "Seit dem 1. Januar 2007",
+        "Seit dem 31. März 2024",
+        "Seit dem 1. Januar 2020"
       ],
-      "correctAnswerIndex": 1,
-      "explanation": "Zwölf Länder führten Euro-Banknoten und Euro-Münzen am 1. Januar 2002 ein.",
-      "archiveEntryId": "epoch-04-archiv-09",
-      "source": "https://www.ecb.europa.eu/euro/changeover/2002/html/index.de.html",
-      "difficulty": "Leicht",
-      "year": 2002
+      "correctAnswerIndex": 0,
+      "explanation": "Seit dem 1. Januar 2025.",
+      "archiveEntryId": "epoch-04-a7",
+      "source": "Inhaltsvorgabe EUROLITY (Dezember 2026)"
     },
     {
-      "id": "epoch-04-question-09",
+      "id": "epoch-04-frage-04",
       "epochId": "epoch-04",
-      "status": "test",
-      "question": "Wie viele Staaten traten am 1. Mai 2004 der EU bei?",
+      "status": "final",
+      "question": "Wann führte Bulgarien den Euro ein?",
       "answers": [
-        "Zwei",
-        "Fünf",
-        "Zehn",
-        "Zwölf"
+        "Am 1. Januar 2026",
+        "Am 1. Januar 2002",
+        "Am 1. Januar 2007",
+        "Am 1. Januar 2025"
       ],
-      "correctAnswerIndex": 2,
-      "explanation": "Unter den zehn neuen Mitgliedern waren acht Staaten Mittel- und Osteuropas sowie Malta und Zypern.",
-      "archiveEntryId": "epoch-04-archiv-11",
-      "source": "https://european-union.europa.eu/principles-countries-history/history-eu/2000-09_de",
-      "difficulty": "Mittel",
-      "year": 2004
+      "correctAnswerIndex": 0,
+      "explanation": "Am 1. Januar 2026.",
+      "archiveEntryId": "epoch-04-a8",
+      "source": "Inhaltsvorgabe EUROLITY (Dezember 2026)"
     },
     {
-      "id": "epoch-04-question-10",
+      "id": "epoch-04-frage-05",
       "epochId": "epoch-04",
-      "status": "test",
-      "question": "Was zeigen die Motive auf den Euro-Banknoten als Zeichen der Verbindung?",
+      "status": "final",
+      "question": "Welches historische Ereignis ermöglichte Bulgarien den Weg zur Europäischen Union?",
       "answers": [
-        "Porträts von Kanzlern",
-        "Abbildungen von Schlachten",
-        "Karten von Hauptstädten",
-        "Brücken"
+        "Das Ende des Kalten Krieges und der Zusammenbruch des kommunistischen Systems",
+        "Der Austritt des Vereinigten Königreichs",
+        "Die Gründung der Montanunion",
+        "Die Einführung des Euro in Deutschland"
       ],
-      "correctAnswerIndex": 3,
-      "explanation": "Die Brücken auf den Banknoten stehen für Zusammenarbeit und den Austausch zwischen Menschen.",
-      "archiveEntryId": "epoch-04-archiv-09",
-      "source": "https://www.ecb.europa.eu/euro/banknotes/current/html/index.de.html",
-      "difficulty": "Leicht",
-      "year": 2002
+      "correctAnswerIndex": 0,
+      "explanation": "Das Ende des Kalten Krieges und der Zusammenbruch des kommunistischen Systems.",
+      "archiveEntryId": "epoch-04-a3",
+      "source": "Inhaltsvorgabe EUROLITY (Dezember 2026)"
+    },
+    {
+      "id": "epoch-04-frage-06",
+      "epochId": "epoch-04",
+      "status": "final",
+      "question": "In welchem Jahr begannen die offiziellen EU-Beitrittsverhandlungen Bulgariens?",
+      "answers": [
+        "Im Jahr 2000",
+        "Im Jahr 1993",
+        "Im Jahr 2004",
+        "Im Jahr 2007"
+      ],
+      "correctAnswerIndex": 0,
+      "explanation": "Im Jahr 2000.",
+      "archiveEntryId": "epoch-04-a3",
+      "source": "Inhaltsvorgabe EUROLITY (Dezember 2026)"
+    },
+    {
+      "id": "epoch-04-frage-07",
+      "epochId": "epoch-04",
+      "status": "final",
+      "question": "Wann unterzeichnete Bulgarien den EU-Beitrittsvertrag?",
+      "answers": [
+        "Am 25. April 2005",
+        "Am 1. Januar 2007",
+        "Am 9. Mai 2000",
+        "Am 7. Februar 1992"
+      ],
+      "correctAnswerIndex": 0,
+      "explanation": "Am 25. April 2005.",
+      "archiveEntryId": "epoch-04-a4",
+      "source": "Inhaltsvorgabe EUROLITY (Dezember 2026)"
+    },
+    {
+      "id": "epoch-04-frage-08",
+      "epochId": "epoch-04",
+      "status": "final",
+      "question": "Wie viele Länder traten der EU bei der großen Erweiterung im Jahr 2004 bei?",
+      "answers": [
+        "Zehn Länder",
+        "Zwei Länder",
+        "Sechs Länder",
+        "Zwölf Länder"
+      ],
+      "correctAnswerIndex": 0,
+      "explanation": "Zehn Länder.",
+      "archiveEntryId": "epoch-04-a2",
+      "source": "Inhaltsvorgabe EUROLITY (Dezember 2026)"
+    },
+    {
+      "id": "epoch-04-frage-09",
+      "epochId": "epoch-04",
+      "status": "final",
+      "question": "Welches Land trat 2013 als bisher letztes der Europäischen Union bei?",
+      "answers": [
+        "Kroatien",
+        "Rumänien",
+        "Serbien",
+        "Slowenien"
+      ],
+      "correctAnswerIndex": 0,
+      "explanation": "Kroatien.",
+      "archiveEntryId": "epoch-04-a6",
+      "source": "Inhaltsvorgabe EUROLITY (Dezember 2026)"
+    },
+    {
+      "id": "epoch-04-frage-10",
+      "epochId": "epoch-04",
+      "status": "final",
+      "question": "Was bedeutet die Einführung des Euro für Bulgarien?",
+      "answers": [
+        "Bulgarien wurde Teil der Eurozone und übernahm den Euro als offizielle Währung.",
+        "Bulgarien trat dadurch erst der EU bei.",
+        "Bulgarien verließ dadurch den Schengen-Raum.",
+        "Bulgarien verlor dadurch sein Stimmrecht in der EU."
+      ],
+      "correctAnswerIndex": 0,
+      "explanation": "Bulgarien wurde Teil der Eurozone und übernahm den Euro als offizielle Währung.",
+      "archiveEntryId": "epoch-04-a8",
+      "source": "Inhaltsvorgabe EUROLITY (Dezember 2026)"
     }
   ],
   "mapChanges": []

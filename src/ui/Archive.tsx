@@ -5,6 +5,7 @@ import { capitals } from '../core/map'
 import { landmarksIn } from '../data/landmarks'
 import { ModelPreview } from '../game/ModelPreview'
 import { Screen } from './screens'
+import { EpochArt, artIndex } from './epochArt'
 
 export function Archive({ onBack }: { onBack: () => void }) {
   const [tab, setTab] = useState<'epochs' | 'landmarks'>('epochs')
@@ -31,20 +32,31 @@ export function Archive({ onBack }: { onBack: () => void }) {
             ))}
           </nav>
           <article className="page">
-            <img src={ep.illustration} alt="" className="epoch-art" />
+            <EpochArt index={artIndex(ep.illustration)} />
             <h2>
               {ep.title} {isTestContent(ep) && <span className="badge test">Testinhalt</span>}
             </h2>
             <p>{ep.intro}</p>
+            {ep.focus && ep.focus.length > 0 && (
+              <ul className="epoch-focus">
+                {ep.focus.map((f) => (
+                  <li key={f}>{f}</li>
+                ))}
+              </ul>
+            )}
             {ep.archive.map((a) => (
               <section key={a.id} className="archive-entry">
                 <h4>
                   {a.date} · {a.title}
                 </h4>
                 <p>{a.text}</p>
-                <a className="muted small" href={a.source} target="_blank" rel="noreferrer">
-                  Quelle
-                </a>
+                {/^https?:\/\//.test(a.source) ? (
+                  <a className="muted small" href={a.source} target="_blank" rel="noreferrer">
+                    Quelle
+                  </a>
+                ) : (
+                  <p className="muted small">Quelle: {a.source}</p>
+                )}
               </section>
             ))}
           </article>

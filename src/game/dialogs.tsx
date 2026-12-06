@@ -12,6 +12,7 @@ import { Compass3D } from './Compass3D'
 import { amount, cityName } from './text'
 import type { Game } from './useGame'
 import { play } from '../ui/settings'
+import { EpochArt, artIndex } from '../ui/epochArt'
 
 export function Dialog({ title, children, wide, tone, label }: { title?: ReactNode; children: ReactNode; wide?: boolean; tone?: string; label?: string }) {
   return (
@@ -56,7 +57,7 @@ export function EpochIntro({ g }: { g: Game }) {
   return (
     <Dialog wide label={'Epoche ' + g.s.round}>
       <div className="epoch-intro">
-        <img src={e.illustration} alt="" className="epoch-art" />
+        <EpochArt index={artIndex(e.illustration)} />
         <div>
           <p className="kicker">
             Epoche {g.s.round} von {BALANCE.rounds}

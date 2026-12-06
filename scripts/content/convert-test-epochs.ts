@@ -75,7 +75,7 @@ blocks.forEach((b, i) => {
     period: { from: b.from, to: b.to, label: `${b.from}–${b.to}` },
     intro:
       'Testinhalt: Diese Epoche verwendet vorläufig Archivtexte aus EUROPA 4.0. Die endgültigen Texte werden später geliefert.',
-    illustration: `/art/era-${Math.min(i, 5)}.webp`,
+    illustration: `epoch-${Math.min(i, 5)}`,
     archive: archiveEntries,
     sources: [...new Set(archiveEntries.map((a) => a.source))],
     questions: qs,

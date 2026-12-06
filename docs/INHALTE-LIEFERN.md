@@ -17,7 +17,7 @@ Mit den gelieferten Dateien werden die heutigen einfach ersetzt. Programmcode mu
   "title": "Wiederaufbau und erste Gemeinschaften",
   "period": { "from": 1945, "to": 1956, "label": "1945–1956" },
   "intro": "Zwei bis drei Sätze, die beim Epochenwechsel angezeigt werden.",
-  "illustration": "/art/era-0.webp",
+  "illustration": "epoch-1",
   "archive": [ … ],
   "sources": ["https://…"],
   "questions": [ … ],
@@ -32,7 +32,7 @@ Mit den gelieferten Dateien werden die heutigen einfach ersetzt. Programmcode mu
 | `title` | Titel der Epoche, kurz |
 | `period` | Anfangs- und Endjahr; `label` wird so angezeigt |
 | `intro` | Einleitung beim Epochenwechsel |
-| `illustration` | Bild unter `public/`, Format WebP, etwa 1200 × 900 Pixel |
+| `illustration` | Kennung der gezeichneten Szene in `src/ui/epochArt.tsx` (`epoch-1` bis `epoch-5`) |
 | `archive` | Archiveinträge, siehe unten |
 | `sources` | Liste aller verwendeten Quellen-URLs |
 | `questions` | mindestens 6 Fragen, empfohlen 10 oder mehr |

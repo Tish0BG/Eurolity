@@ -548,12 +548,173 @@ legend,
   vertical-align: middle;
 }
 .epoch-art {
+  display: block;
   width: 100%;
-  max-height: 260px;
-  object-fit: cover;
+  aspect-ratio: 2 / 1;
+  max-height: 300px;
   border-radius: 12px;
   margin-bottom: 1rem;
+  background: #1d2a36;
+  box-shadow: 0 0 0 1px rgba(201, 162, 74, 0.45), 0 10px 30px rgba(10, 20, 30, 0.25);
 }
+.epoch-focus {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  padding: 0;
+  margin: 0.6rem 0 1rem;
+  list-style: none;
+}
+.epoch-focus li {
+  padding: 0.2rem 0.65rem;
+  border-radius: 999px;
+  background: rgba(31, 63, 156, 0.1);
+  border: 1px solid rgba(31, 63, 156, 0.25);
+  font-size: 0.85rem;
+}
+
+/* Epochenillustrationen (src/ui/epochArt.tsx) */
+.ea .ea-layer {
+  animation: ea-in 1.1s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+.ea .ea-rise {
+  animation: ea-rise 0.8s cubic-bezier(0.2, 0.9, 0.25, 1.15) both;
+}
+.ea .ea-wave {
+  transform-box: fill-box;
+  transform-origin: left center;
+  animation: ea-wave 2.6s ease-in-out infinite alternate;
+}
+.ea .ea-smoke {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: ea-smoke 2.7s ease-out infinite both;
+}
+.ea .ea-pulse {
+  animation: ea-pulse 2.4s ease-in-out infinite alternate;
+}
+.ea .ea-twinkle {
+  animation: ea-twinkle 2.2s ease-in-out infinite alternate;
+}
+.ea .ea-swing {
+  transform-box: fill-box;
+  transform-origin: center top;
+  animation: ea-swing 3s ease-in-out infinite alternate;
+}
+.ea .ea-roll {
+  animation: ea-roll 9s linear infinite;
+}
+.ea .ea-gate {
+  transform-box: fill-box;
+  transform-origin: left center;
+  animation: ea-gate 1.2s 1.4s cubic-bezier(0.3, 0.8, 0.3, 1) both;
+}
+.ea .ea-drive {
+  animation: ea-drive 6s 2.4s ease-in-out infinite;
+}
+.ea .ea-wall-left {
+  animation: ea-wall-l 2s 0.6s cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+.ea .ea-wall-right {
+  animation: ea-wall-r 2s 0.6s cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+.ea .ea-walk {
+  animation: ea-walk 2.6s 1.6s ease-out both;
+}
+.ea .ea-slow-spin {
+  animation: ea-spin 60s linear infinite;
+}
+.ea .ea-coin {
+  animation: ea-coin 4s ease-in-out infinite;
+}
+.ea .ea-waves {
+  animation: ea-waves 5s linear infinite;
+}
+.ea .ea-drift {
+  animation: ea-drift 3.5s 0.4s cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+.ea .ea-ferry {
+  animation: ea-ferry 14s linear infinite;
+}
+@keyframes ea-in {
+  from { opacity: 0; translate: 0 14px; }
+}
+@keyframes ea-rise {
+  from { opacity: 0; translate: 0 24px; }
+}
+@keyframes ea-wave {
+  from { transform: skewY(-3deg) scaleX(0.97); }
+  to { transform: skewY(3deg) scaleX(1); }
+}
+@keyframes ea-smoke {
+  from { opacity: 0.75; transform: translate(0, 0) scale(0.5); }
+  to { opacity: 0; transform: translate(22px, -60px) scale(2.2); }
+}
+@keyframes ea-pulse {
+  from { opacity: 0.65; }
+  to { opacity: 1; }
+}
+@keyframes ea-twinkle {
+  from { opacity: 0.45; }
+  to { opacity: 1; }
+}
+@keyframes ea-swing {
+  from { transform: rotate(-6deg); }
+  to { transform: rotate(6deg); }
+}
+@keyframes ea-roll {
+  from { transform: translateX(-240px); }
+  to { transform: translateX(820px); }
+}
+@keyframes ea-gate {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(-72deg); }
+}
+@keyframes ea-drive {
+  0% { transform: translate(0px, 380px) scale(1.2); opacity: 0; }
+  10% { opacity: 1; }
+  80% { opacity: 1; }
+  100% { transform: translate(330px, 278px) scale(0.45); opacity: 0; }
+}
+@keyframes ea-wall-l {
+  to { transform: translateX(-90px); }
+}
+@keyframes ea-wall-r {
+  to { transform: translateX(90px); }
+}
+@keyframes ea-walk {
+  from { opacity: 0; translate: 0 -40px; }
+}
+@keyframes ea-spin {
+  to { transform: rotate(360deg); }
+}
+@keyframes ea-coin {
+  0%, 100% { transform: scaleX(1); }
+  50% { transform: scaleX(0.25); }
+}
+@keyframes ea-waves {
+  to { transform: translateX(-80px); }
+}
+@keyframes ea-drift {
+  to { transform: translate(-34px, 6px) rotate(-3deg); }
+}
+@keyframes ea-ferry {
+  0% { transform: translate(470px, 300px); opacity: 0; }
+  10% { opacity: 1; }
+  85% { opacity: 1; }
+  100% { transform: translate(190px, 300px); opacity: 0; }
+}
+/* Reduzierte Bewegung: Szene steht sofort im Endzustand */
+.reduce .ea *,
+.reduce .ea {
+  animation: none !important;
+}
+.reduce .ea .ea-wall-left { transform: translateX(-90px); }
+.reduce .ea .ea-wall-right { transform: translateX(90px); }
+.reduce .ea .ea-gate { transform: rotate(-72deg); }
+.reduce .ea .ea-drift { transform: translate(-34px, 6px) rotate(-3deg); }
+.reduce .ea .ea-ferry { transform: translate(360px, 300px); }
+.reduce .ea .ea-drive { transform: translate(240px, 300px) scale(0.6); }
 .archive-entry {
   border-top: 1px solid var(--line);
   padding-top: 0.8rem;

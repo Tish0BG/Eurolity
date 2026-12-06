@@ -1,6 +1,6 @@
 /**
- * Historische Inhalte der fünf Epochen. Format siehe docs/INHALTE-LIEFERN.md.
- * Solange `status: "test"` gesetzt ist, zeigt das Spiel ein Abzeichen „Testinhalt“.
+ * Historische Inhalte der fünf Epochen (endgültige Inhaltsvorgabe, Dezember 2026). Format siehe docs/INHALTE-LIEFERN.md.
+ * Steht bei einer Epoche `status: "test"`, zeigt das Spiel ein Abzeichen „Testinhalt“.
  */
 import e1 from './epochs/epoch-01.json'
 import e2 from './epochs/epoch-02.json'
@@ -26,7 +26,7 @@ export interface QuizQuestion {
   explanation: string
   archiveEntryId: string | null
   source: string
-  /** Jahr, auf das sich die Frage bezieht (optional). Muss im Zeitraum der Epoche liegen. */
+  /** Jahr, auf das sich die Frage bezieht (optional, nur Information). Epochen dürfen sich überschneiden. */
   year?: number
 }
 export interface Epoch {
@@ -35,7 +35,10 @@ export interface Epoch {
   title: string
   period: { from: number; to: number; label: string }
   intro: string
+  /** Kennung der gezeichneten Epochenillustration (src/ui/epochArt.tsx) */
   illustration: string
+  /** Historische Schwerpunkte der Epoche */
+  focus?: string[]
   archive: ArchiveEntry[]
   sources: string[]
   questions: QuizQuestion[]
@@ -60,10 +63,10 @@ export function validateContent(list: Epoch[] = epochs): string[] {
       ids.add(q.id)
       if (q.epochId !== e.id) problems.push(`${q.id}: gehört zu ${q.epochId}, liegt aber in ${e.id}.`)
       if (q.answers.length !== 4) problems.push(`${q.id}: braucht genau 4 Antworten.`)
+      if (new Set(q.answers.map((a) => a.trim())).size !== q.answers.length) problems.push(`${q.id}: zwei Antworten sind gleich.`)
+      if (!q.question.trim()) problems.push(`${q.id}: Fragetext fehlt.`)
       if (!(q.correctAnswerIndex >= 0 && q.correctAnswerIndex < q.answers.length))
         problems.push(`${q.id}: richtige Antwort liegt außerhalb der Antworten.`)
-      if (q.year !== undefined && (q.year < e.period.from || q.year > e.period.to))
-        problems.push(`${q.id}: bezieht sich auf ${q.year}, liegt aber außerhalb von ${e.period.label}.`)
       if (q.archiveEntryId && !archiveIds.has(q.archiveEntryId))
         problems.push(`${q.id}: Archiveintrag ${q.archiveEntryId} fehlt in ${e.id}.`)
     }

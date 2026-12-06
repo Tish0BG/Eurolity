@@ -1,168 +1,164 @@
 {
   "id": "epoch-01",
-  "status": "test",
-  "title": "Epoche 1 (Testinhalt)",
+  "status": "final",
+  "title": "Epoche 1: Die Anfänge Europas",
   "period": {
     "from": 1945,
-    "to": 1956,
-    "label": "1945–1956"
+    "to": 1957,
+    "label": "1945–1957"
   },
-  "intro": "Testinhalt: Diese Epoche verwendet vorläufig Archivtexte aus EUROPA 4.0. Die endgültigen Texte werden später geliefert.",
-  "illustration": "/art/era-0.webp",
+  "intro": "Nach dem Zweiten Weltkrieg beginnt in Westeuropa eine neue Zusammenarbeit: Sie soll Frieden sichern, einen neuen Krieg verhindern und die Wirtschaft wiederaufbauen.",
+  "illustration": "epoch-1",
+  "focus": [
+    "Europa nach dem Zweiten Weltkrieg",
+    "Der Marshallplan der USA",
+    "Die Schuman-Erklärung von 1950",
+    "Die Gründung der Europäischen Gemeinschaft für Kohle und Stahl (1951)",
+    "Die sechs Gründungsstaaten",
+    "Die Römischen Verträge von 1957",
+    "Die ersten Ziele der europäischen Zusammenarbeit"
+  ],
   "archive": [
     {
-      "id": "epoch-01-archiv-01",
+      "id": "epoch-01-a1",
       "year": 1945,
       "date": "1945",
-      "title": "Ein Europa im Wiederaufbau",
-      "text": "Als im Mai der Krieg in Europa endet, suchen Millionen Menschen Angehörige und ein Zuhause. In zerstörten Städten müssen Wohnungen, Brücken und Betriebe wieder aufgebaut werden.",
-      "source": "https://european-union.europa.eu/principles-countries-history/history-eu/1945-59_de"
+      "title": "Europa nach dem Zweiten Weltkrieg",
+      "text": "Nach dem Zweiten Weltkrieg sollte die europäische Zusammenarbeit vor allem den Frieden sichern, einen neuen Krieg verhindern und die Wirtschaft wiederaufbauen.",
+      "source": "Inhaltsvorgabe EUROLITY (Dezember 2026)"
     },
     {
-      "id": "epoch-01-archiv-02",
-      "year": 1945,
-      "date": "1945",
-      "title": "Ein Europa im Wiederaufbau",
-      "text": "Als im Mai der Krieg in Europa endet, suchen Millionen Menschen Angehörige und ein Zuhause. In zerstörten Städten müssen Wohnungen, Brücken und Betriebe wieder aufgebaut werden.",
-      "source": "https://european-union.europa.eu/principles-countries-history/history-eu/1945-59_de"
+      "id": "epoch-01-a2",
+      "year": 1948,
+      "date": "nach 1945",
+      "title": "Der Marshallplan der USA",
+      "text": "Der Marshallplan der USA unterstützte den wirtschaftlichen Wiederaufbau Europas und förderte die Zusammenarbeit zwischen den europäischen Staaten.",
+      "source": "Inhaltsvorgabe EUROLITY (Dezember 2026)"
     },
     {
-      "id": "epoch-01-archiv-03",
-      "year": 1949,
-      "date": "1949",
-      "title": "Der Europarat",
-      "text": "Seit 1949 arbeiten Staaten im Europarat für Menschenrechte, Demokratie und Rechtsstaatlichkeit. Die Organisation hat ihren Sitz in Straßburg und eigene Verträge. Sie ist von der EU unabhängig.",
-      "source": "https://www.coe.int/de/web/about-us/do-not-get-confused"
+      "id": "epoch-01-a3",
+      "year": 1950,
+      "date": "9. Mai 1950",
+      "title": "Die Schuman-Erklärung",
+      "text": "Am 9. Mai 1950 wurde die Schuman-Erklärung vorgestellt. Kohle und Stahl sollten gemeinsam verwaltet werden: Sie waren wichtige Rohstoffe für die Schwerindustrie und die Waffenproduktion. Die gemeinsame Kontrolle sollte einen neuen Krieg verhindern.",
+      "source": "Inhaltsvorgabe EUROLITY (Dezember 2026)"
     },
     {
-      "id": "epoch-01-archiv-04",
-      "year": 1952,
-      "date": "1950 / 1952",
-      "title": "Schuman-Plan und Montanunion",
-      "text": "Am 9. Mai 1950 schlägt Robert Schuman vor, Kohle und Stahl gemeinsam zu verwalten. Sechs Staaten schließen 1951 den Vertrag. 1952 beginnt die Arbeit ihrer neuen Gemeinschaft.",
-      "source": "https://european-union.europa.eu/principles-countries-history/history-eu/1945-59_de"
+      "id": "epoch-01-a4",
+      "year": 1951,
+      "date": "1951",
+      "title": "Die Europäische Gemeinschaft für Kohle und Stahl",
+      "text": "1951 gründeten sechs Staaten die Europäische Gemeinschaft für Kohle und Stahl: Belgien, Deutschland, Frankreich, Italien, Luxemburg und die Niederlande.",
+      "source": "Inhaltsvorgabe EUROLITY (Dezember 2026)"
     },
     {
-      "id": "epoch-01-archiv-05",
-      "year": 1952,
-      "date": "1950 / 1952",
-      "title": "Schuman-Plan und Montanunion",
-      "text": "Am 9. Mai 1950 schlägt Robert Schuman vor, Kohle und Stahl gemeinsam zu verwalten. Sechs Staaten schließen 1951 den Vertrag. 1952 beginnt die Arbeit ihrer neuen Gemeinschaft.",
-      "source": "https://european-union.europa.eu/principles-countries-history/history-eu/1945-59_de"
+      "id": "epoch-01-a5",
+      "year": 1957,
+      "date": "1957",
+      "title": "Die Römischen Verträge",
+      "text": "Mit den Römischen Verträgen von 1957 wurden die Europäische Wirtschaftsgemeinschaft (EWG) und Euratom gegründet.",
+      "source": "Inhaltsvorgabe EUROLITY (Dezember 2026)"
     }
   ],
   "sources": [
-    "https://european-union.europa.eu/principles-countries-history/history-eu/1945-59_de",
-    "https://www.coe.int/de/web/about-us/do-not-get-confused"
+    "Inhaltsvorgabe EUROLITY (Dezember 2026)"
   ],
   "questions": [
     {
-      "id": "epoch-01-question-01",
+      "id": "epoch-01-frage-01",
       "epochId": "epoch-01",
-      "status": "test",
-      "question": "In welchem Jahr endete der Zweite Weltkrieg in Europa?",
+      "status": "final",
+      "question": "Welche sechs Staaten gründeten 1951 die Europäische Gemeinschaft für Kohle und Stahl?",
       "answers": [
-        "1939",
-        "1945",
-        "1949",
-        "1952"
-      ],
-      "correctAnswerIndex": 1,
-      "explanation": "Im Mai 1945 endete der Krieg in Europa. Der Wiederaufbau begann unter sehr schwierigen Bedingungen.",
-      "archiveEntryId": "epoch-01-archiv-01",
-      "source": "https://european-union.europa.eu/principles-countries-history/history-eu/1945-59_de",
-      "difficulty": "Leicht",
-      "year": 1945
-    },
-    {
-      "id": "epoch-01-question-02",
-      "epochId": "epoch-01",
-      "status": "test",
-      "question": "Was wollte Robert Schuman 1950 gemeinsam verwalten lassen?",
-      "answers": [
-        "Gold und Silber",
-        "Getreide und Wein",
-        "Kohle und Stahl",
-        "Erdöl und Gas"
-      ],
-      "correctAnswerIndex": 2,
-      "explanation": "Diese beiden Industrien waren wichtig für die Wirtschaft und die Rüstung. Die gemeinsame Kontrolle sollte Frieden sichern.",
-      "archiveEntryId": "epoch-01-archiv-01",
-      "source": "https://european-union.europa.eu/principles-countries-history/history-eu/1945-59_de",
-      "difficulty": "Mittel",
-      "year": 1950
-    },
-    {
-      "id": "epoch-01-question-03",
-      "epochId": "epoch-01",
-      "status": "test",
-      "question": "Wie viele Staaten gründeten die Montanunion?",
-      "answers": [
-        "Sechs",
-        "Sieben",
-        "Neun",
-        "Zwölf"
+        "Belgien, Deutschland, Frankreich, Italien, Luxemburg und die Niederlande",
+        "Belgien, Deutschland, Frankreich, Italien, Spanien und die Niederlande",
+        "Dänemark, Deutschland, Frankreich, Italien, Luxemburg und Österreich",
+        "Belgien, Frankreich, Großbritannien, Italien, Luxemburg und die Niederlande"
       ],
       "correctAnswerIndex": 0,
-      "explanation": "Belgien, die Bundesrepublik Deutschland, Frankreich, Italien, Luxemburg und die Niederlande schlossen den Vertrag.",
-      "archiveEntryId": "epoch-01-archiv-01",
-      "source": "https://european-union.europa.eu/principles-countries-history/history-eu/1945-59_de",
-      "difficulty": "Mittel",
-      "year": 1951
+      "explanation": "Belgien, Deutschland, Frankreich, Italien, Luxemburg und die Niederlande.",
+      "archiveEntryId": "epoch-01-a4",
+      "source": "Inhaltsvorgabe EUROLITY (Dezember 2026)"
     },
     {
-      "id": "epoch-01-question-04",
+      "id": "epoch-01-frage-02",
       "epochId": "epoch-01",
-      "status": "test",
-      "question": "Warum feiert die EU den Europatag am 9. Mai?",
+      "status": "final",
+      "question": "Wann wurde die Schuman-Erklärung vorgestellt?",
       "answers": [
-        "Erste Europawahl",
-        "Einführung des Euro",
-        "Beitritt Bulgariens",
-        "Schuman-Erklärung"
-      ],
-      "correctAnswerIndex": 3,
-      "explanation": "Am 9. Mai 1950 legte Robert Schuman seinen Plan für eine engere Zusammenarbeit vor.",
-      "archiveEntryId": "epoch-01-archiv-01",
-      "source": "https://european-union.europa.eu/principles-countries-history/history-eu/1945-59_de",
-      "difficulty": "Schwer",
-      "year": 1950
-    },
-    {
-      "id": "epoch-01-question-05",
-      "epochId": "epoch-01",
-      "status": "test",
-      "question": "In welcher Stadt befindet sich der offizielle Sitz des Europäischen Parlaments?",
-      "answers": [
-        "Straßburg",
-        "Brüssel",
-        "Luxemburg",
-        "Frankfurt"
+        "Am 9. Mai 1950",
+        "Am 25. März 1957",
+        "Am 18. April 1951",
+        "Am 5. Juni 1947"
       ],
       "correctAnswerIndex": 0,
-      "explanation": "Das Parlament arbeitet an mehreren Orten. Straßburg ist sein offizieller Sitz.",
-      "archiveEntryId": "epoch-01-archiv-04",
-      "source": "https://visiting.europarl.europa.eu/de/visitor-offer/strasbourg/hemicycle",
-      "difficulty": "Mittel",
-      "year": 1952
+      "explanation": "Am 9. Mai 1950.",
+      "archiveEntryId": "epoch-01-a3",
+      "source": "Inhaltsvorgabe EUROLITY (Dezember 2026)"
     },
     {
-      "id": "epoch-01-question-06",
+      "id": "epoch-01-frage-03",
       "epochId": "epoch-01",
-      "status": "test",
-      "question": "Welche Organisation ist von der EU unabhängig?",
+      "status": "final",
+      "question": "Welche Rolle spielte der Marshallplan der USA für die Zusammenarbeit in Europa nach 1945?",
       "answers": [
-        "Europäische Kommission",
-        "Europarat",
-        "Europäischer Rat",
-        "Rat der EU"
+        "Er unterstützte den wirtschaftlichen Wiederaufbau und förderte die Zusammenarbeit zwischen europäischen Staaten.",
+        "Er legte die Grenzen Deutschlands endgültig fest.",
+        "Er gründete eine gemeinsame europäische Armee.",
+        "Er führte eine gemeinsame Währung für Westeuropa ein."
       ],
-      "correctAnswerIndex": 1,
-      "explanation": "Der Europarat setzt sich als eigene Organisation für Menschenrechte, Rechtsstaatlichkeit und Demokratie ein.",
-      "archiveEntryId": "epoch-01-archiv-03",
-      "source": "https://www.coe.int/de/web/about-us/do-not-get-confused",
-      "difficulty": "Mittel",
-      "year": 1949
+      "correctAnswerIndex": 0,
+      "explanation": "Er unterstützte den wirtschaftlichen Wiederaufbau und förderte die Zusammenarbeit zwischen europäischen Staaten.",
+      "archiveEntryId": "epoch-01-a2",
+      "source": "Inhaltsvorgabe EUROLITY (Dezember 2026)"
+    },
+    {
+      "id": "epoch-01-frage-04",
+      "epochId": "epoch-01",
+      "status": "final",
+      "question": "Warum wurden Kohle und Stahl zuerst gemeinsam verwaltet?",
+      "answers": [
+        "Sie waren wichtig für Schwerindustrie und Waffenproduktion – die gemeinsame Kontrolle sollte einen neuen Krieg verhindern.",
+        "Sie wurden damals kaum noch gebraucht und sollten billig verkauft werden.",
+        "Sie sollten die Preise für Lebensmittel senken.",
+        "Sie waren die einzigen Rohstoffe, die Europa besaß."
+      ],
+      "correctAnswerIndex": 0,
+      "explanation": "Sie waren wichtige Rohstoffe für die Schwerindustrie und die Waffenproduktion. Die gemeinsame Kontrolle sollte einen neuen Krieg verhindern.",
+      "archiveEntryId": "epoch-01-a3",
+      "source": "Inhaltsvorgabe EUROLITY (Dezember 2026)"
+    },
+    {
+      "id": "epoch-01-frage-05",
+      "epochId": "epoch-01",
+      "status": "final",
+      "question": "Was wurde 1957 durch die Römischen Verträge gegründet?",
+      "answers": [
+        "Die Europäische Wirtschaftsgemeinschaft (EWG) und Euratom",
+        "Die Europäische Union und der Euro",
+        "Der Europarat und die NATO",
+        "Die Europäische Gemeinschaft für Kohle und Stahl"
+      ],
+      "correctAnswerIndex": 0,
+      "explanation": "Die Europäische Wirtschaftsgemeinschaft (EWG) und Euratom.",
+      "archiveEntryId": "epoch-01-a5",
+      "source": "Inhaltsvorgabe EUROLITY (Dezember 2026)"
+    },
+    {
+      "id": "epoch-01-frage-06",
+      "epochId": "epoch-01",
+      "status": "final",
+      "question": "Was war das wichtigste Ziel der ersten europäischen Zusammenarbeit?",
+      "answers": [
+        "Frieden sichern, einen neuen Krieg verhindern und die Wirtschaft wiederaufbauen",
+        "Eine gemeinsame Regierung für ganz Europa bilden",
+        "Eine gemeinsame europäische Armee aufstellen",
+        "Eine gemeinsame Sprache für Europa einführen"
+      ],
+      "correctAnswerIndex": 0,
+      "explanation": "Frieden sichern, einen neuen Krieg verhindern und die Wirtschaft wiederaufbauen.",
+      "archiveEntryId": "epoch-01-a1",
+      "source": "Inhaltsvorgabe EUROLITY (Dezember 2026)"
     }
   ],
   "mapChanges": []

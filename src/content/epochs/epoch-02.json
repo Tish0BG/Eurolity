@@ -1,186 +1,173 @@
 {
   "id": "epoch-02",
-  "status": "test",
-  "title": "Epoche 2 (Testinhalt)",
+  "status": "final",
+  "title": "Epoche 2: Wachstum und Zusammenarbeit",
   "period": {
-    "from": 1957,
-    "to": 1972,
-    "label": "1957–1972"
+    "from": 1958,
+    "to": 1989,
+    "label": "1958–1989"
   },
-  "intro": "Testinhalt: Diese Epoche verwendet vorläufig Archivtexte aus EUROPA 4.0. Die endgültigen Texte werden später geliefert.",
-  "illustration": "/art/era-1.webp",
+  "intro": "Die Europäische Wirtschaftsgemeinschaft wächst: Der gemeinsame Markt entsteht, neue Staaten treten bei. Gleichzeitig bleibt Europa im Kalten Krieg politisch geteilt.",
+  "illustration": "epoch-2",
+  "focus": [
+    "Die Entwicklung der Europäischen Wirtschaftsgemeinschaft",
+    "Die Entwicklung des gemeinsamen Marktes",
+    "Die ersten Erweiterungen der Gemeinschaft",
+    "Der Beitritt Dänemarks, Irlands und des Vereinigten Königreichs 1973",
+    "Der Beitritt Griechenlands 1981",
+    "Der Beitritt Spaniens und Portugals 1986",
+    "Die Einheitliche Europäische Akte von 1986",
+    "Die politische Teilung Europas während des Kalten Krieges"
+  ],
   "archive": [
     {
-      "id": "epoch-02-archiv-01",
-      "year": 1957,
-      "date": "1957",
-      "title": "Die Römischen Verträge",
-      "text": "In Rom unterzeichnen sechs Staaten Verträge für die Wirtschaftsgemeinschaft und die Atomgemeinschaft Euratom. Beide Gemeinschaften nehmen 1958 ihre Arbeit auf.",
-      "source": "https://european-union.europa.eu/principles-countries-history/history-eu/1945-59_de"
-    },
-    {
-      "id": "epoch-02-archiv-02",
-      "year": 1957,
-      "date": "1957",
-      "title": "Die Römischen Verträge",
-      "text": "In Rom unterzeichnen sechs Staaten Verträge für die Wirtschaftsgemeinschaft und die Atomgemeinschaft Euratom. Beide Gemeinschaften nehmen 1958 ihre Arbeit auf.",
-      "source": "https://european-union.europa.eu/principles-countries-history/history-eu/1945-59_de"
-    },
-    {
-      "id": "epoch-02-archiv-03",
+      "id": "epoch-02-a1",
       "year": 1958,
-      "date": "Institutionen",
-      "title": "Die Europäische Kommission",
-      "text": "Die Kommission schlägt EU-Gesetze vor und achtet darauf, dass die Mitgliedstaaten das EU-Recht anwenden. Außerdem verwaltet sie den Haushalt und führt EU-Programme durch.",
-      "source": "https://european-union.europa.eu/institutions-law-budget/institutions-and-bodies/search-all-eu-institutions-and-bodies/european-commission_de"
+      "date": "ab 1958",
+      "title": "Die Europäische Wirtschaftsgemeinschaft",
+      "text": "Die Europäische Wirtschaftsgemeinschaft sollte die wirtschaftliche Zusammenarbeit stärken und den gemeinsamen Markt entwickeln.",
+      "source": "Inhaltsvorgabe EUROLITY (Dezember 2026)"
     },
     {
-      "id": "epoch-02-archiv-04",
-      "year": 1958,
-      "date": "Institutionen",
-      "title": "Der Rat der Europäischen Union",
-      "text": "Im Rat der EU vertreten Ministerinnen und Minister ihre Regierungen. Bei Umweltfragen treffen sich etwa die Umweltminister. Der Rat beschließt viele Gesetze gemeinsam mit dem Europäischen Parlament.",
-      "source": "https://www.consilium.europa.eu/de/council-eu/european-council-and-council-of-the-eu-what-s-the-difference/"
+      "id": "epoch-02-a2",
+      "year": 1973,
+      "date": "1973",
+      "title": "Die erste Erweiterung",
+      "text": "1973 traten Dänemark, Irland und das Vereinigte Königreich der Europäischen Gemeinschaft bei.",
+      "source": "Inhaltsvorgabe EUROLITY (Dezember 2026)"
     },
     {
-      "id": "epoch-02-archiv-05",
-      "year": 1961,
-      "date": "1961",
-      "title": "Berlin wird durch eine Mauer geteilt",
-      "text": "Im August riegelt die DDR die Grenze nach West-Berlin ab. Die Mauer trennt Familien, Freunde und Arbeitswege. Berlin wird zum sichtbaren Zeichen der Teilung Europas im Kalten Krieg.",
-      "source": "https://european-union.europa.eu/principles-countries-history/history-eu/1960-69_de"
+      "id": "epoch-02-a3",
+      "year": 1981,
+      "date": "1981",
+      "title": "Griechenland tritt bei",
+      "text": "1981 trat Griechenland der Gemeinschaft bei.",
+      "source": "Inhaltsvorgabe EUROLITY (Dezember 2026)"
     },
     {
-      "id": "epoch-02-archiv-06",
-      "year": 1968,
-      "date": "1968",
-      "title": "Die Zollunion",
-      "text": "Ab Juli entfallen die Zölle auf Waren zwischen den sechs EWG-Ländern. Für Waren aus anderen Ländern gilt ein gemeinsamer Außenzoll.",
-      "source": "https://european-union.europa.eu/principles-countries-history/history-eu/1960-69_de"
+      "id": "epoch-02-a4",
+      "year": 1986,
+      "date": "1986",
+      "title": "Spanien und Portugal",
+      "text": "1986 traten Spanien und Portugal bei. Danach hatte die Gemeinschaft zwölf Mitgliedstaaten.",
+      "source": "Inhaltsvorgabe EUROLITY (Dezember 2026)"
     },
     {
-      "id": "epoch-02-archiv-07",
-      "year": 1968,
-      "date": "1968",
-      "title": "Die Zollunion",
-      "text": "Ab Juli entfallen die Zölle auf Waren zwischen den sechs EWG-Ländern. Für Waren aus anderen Ländern gilt ein gemeinsamer Außenzoll.",
-      "source": "https://european-union.europa.eu/principles-countries-history/history-eu/1960-69_de"
+      "id": "epoch-02-a5",
+      "year": 1986,
+      "date": "1986",
+      "title": "Die Einheitliche Europäische Akte",
+      "text": "Ein wichtiges Ziel der Einheitlichen Europäischen Akte von 1986 war es, die Schaffung eines gemeinsamen Binnenmarktes zu beschleunigen.",
+      "source": "Inhaltsvorgabe EUROLITY (Dezember 2026)"
+    },
+    {
+      "id": "epoch-02-a6",
+      "year": 1989,
+      "date": "1958–1989",
+      "title": "Europa im Kalten Krieg",
+      "text": "Während des Kalten Krieges blieb Europa politisch geteilt.",
+      "source": "Inhaltsvorgabe EUROLITY (Dezember 2026)"
     }
   ],
   "sources": [
-    "https://european-union.europa.eu/principles-countries-history/history-eu/1945-59_de",
-    "https://european-union.europa.eu/institutions-law-budget/institutions-and-bodies/search-all-eu-institutions-and-bodies/european-commission_de",
-    "https://www.consilium.europa.eu/de/council-eu/european-council-and-council-of-the-eu-what-s-the-difference/",
-    "https://european-union.europa.eu/principles-countries-history/history-eu/1960-69_de"
+    "Inhaltsvorgabe EUROLITY (Dezember 2026)"
   ],
   "questions": [
     {
-      "id": "epoch-02-question-01",
+      "id": "epoch-02-frage-01",
       "epochId": "epoch-02",
-      "status": "test",
-      "question": "In welcher Stadt wurden 1957 die Verträge über EWG und Euratom unterzeichnet?",
+      "status": "final",
+      "question": "Welches Ziel verfolgte die Europäische Wirtschaftsgemeinschaft?",
       "answers": [
-        "Maastricht",
-        "Rom",
-        "Brüssel",
-        "Wien"
-      ],
-      "correctAnswerIndex": 1,
-      "explanation": "Die Römischen Verträge legten die Grundlage für beide Gemeinschaften.",
-      "archiveEntryId": "epoch-02-archiv-01",
-      "source": "https://european-union.europa.eu/principles-countries-history/history-eu/1945-59_de",
-      "difficulty": "Leicht",
-      "year": 1957
-    },
-    {
-      "id": "epoch-02-question-02",
-      "epochId": "epoch-02",
-      "status": "test",
-      "question": "Wofür steht die Abkürzung EWG?",
-      "answers": [
-        "Europäische Währungsgarantie",
-        "Einheitliche Warengebühr",
-        "Europäische Wirtschaftsgemeinschaft",
-        "Europäische Wissensgesellschaft"
-      ],
-      "correctAnswerIndex": 2,
-      "explanation": "In der Europäischen Wirtschaftsgemeinschaft arbeiteten die Mitgliedstaaten in vielen Wirtschaftsbereichen zusammen.",
-      "archiveEntryId": "epoch-02-archiv-01",
-      "source": "https://european-union.europa.eu/principles-countries-history/history-eu/1945-59_de",
-      "difficulty": "Mittel",
-      "year": 1957
-    },
-    {
-      "id": "epoch-02-question-03",
-      "epochId": "epoch-02",
-      "status": "test",
-      "question": "Wann begann der Bau der Berliner Mauer?",
-      "answers": [
-        "1945",
-        "1957",
-        "1973",
-        "1961"
-      ],
-      "correctAnswerIndex": 3,
-      "explanation": "Im August 1961 riegelte die DDR die Grenze nach West-Berlin ab.",
-      "archiveEntryId": "epoch-02-archiv-05",
-      "source": "https://european-union.europa.eu/principles-countries-history/history-eu/1960-69_de",
-      "difficulty": "Mittel",
-      "year": 1961
-    },
-    {
-      "id": "epoch-02-question-04",
-      "epochId": "epoch-02",
-      "status": "test",
-      "question": "Was änderte sich 1968 durch die Zollunion?",
-      "answers": [
-        "Zölle im Warenhandel zwischen den EWG-Ländern entfielen.",
-        "Alle Reisepässe wurden abgeschafft.",
-        "Alle Länder erhielten dieselbe Währung.",
-        "Die ersten Europawahlen fanden statt."
+        "Die wirtschaftliche Zusammenarbeit stärken und den gemeinsamen Markt entwickeln",
+        "Eine gemeinsame Verteidigung gegen den Ostblock aufbauen",
+        "Den Euro als Bargeld einführen",
+        "Die Grenzen zu Osteuropa öffnen"
       ],
       "correctAnswerIndex": 0,
-      "explanation": "Die Gemeinschaft schaffte ihre Binnenzölle ab und führte einen gemeinsamen Außenzoll ein.",
-      "archiveEntryId": "epoch-02-archiv-05",
-      "source": "https://european-union.europa.eu/principles-countries-history/history-eu/1960-69_de",
-      "difficulty": "Mittel",
-      "year": 1968
+      "explanation": "Die wirtschaftliche Zusammenarbeit zu stärken und den gemeinsamen Markt zu entwickeln.",
+      "archiveEntryId": "epoch-02-a1",
+      "source": "Inhaltsvorgabe EUROLITY (Dezember 2026)"
     },
     {
-      "id": "epoch-02-question-05",
+      "id": "epoch-02-frage-02",
       "epochId": "epoch-02",
-      "status": "test",
-      "question": "Welche Institution schlägt in der Regel neue EU-Gesetze vor?",
+      "status": "final",
+      "question": "Welche drei Länder traten 1973 der Europäischen Gemeinschaft bei?",
       "answers": [
-        "Europäischer Rat",
-        "Europäische Zentralbank",
-        "Europarat",
-        "Europäische Kommission"
+        "Dänemark, Irland und das Vereinigte Königreich",
+        "Norwegen, Irland und das Vereinigte Königreich",
+        "Dänemark, Schweden und Finnland",
+        "Spanien, Portugal und Griechenland"
       ],
-      "correctAnswerIndex": 3,
-      "explanation": "Die Kommission legt Entwürfe vor. Das Parlament und der Rat der EU beraten darüber.",
-      "archiveEntryId": "epoch-02-archiv-03",
-      "source": "https://european-union.europa.eu/institutions-law-budget/institutions-and-bodies/search-all-eu-institutions-and-bodies/european-commission_de",
-      "difficulty": "Mittel",
-      "year": 1958
+      "correctAnswerIndex": 0,
+      "explanation": "Dänemark, Irland und das Vereinigte Königreich.",
+      "archiveEntryId": "epoch-02-a2",
+      "source": "Inhaltsvorgabe EUROLITY (Dezember 2026)"
     },
     {
-      "id": "epoch-02-question-06",
+      "id": "epoch-02-frage-03",
       "epochId": "epoch-02",
-      "status": "test",
-      "question": "Wer vertritt die Mitgliedstaaten im Rat der Europäischen Union?",
+      "status": "final",
+      "question": "Welches Land trat 1981 bei?",
       "answers": [
-        "Direkt gewählte Europaabgeordnete",
-        "Fachministerinnen und Fachminister",
-        "Richterinnen und Richter",
-        "Leitungen der Zentralbanken"
+        "Griechenland",
+        "Spanien",
+        "Portugal",
+        "Österreich"
       ],
-      "correctAnswerIndex": 1,
-      "explanation": "Die Besetzung des Rates richtet sich nach dem Thema. Über Landwirtschaft beraten beispielsweise die zuständigen Ministerinnen und Minister.",
-      "archiveEntryId": "epoch-02-archiv-04",
-      "source": "https://www.consilium.europa.eu/de/council-eu/european-council-and-council-of-the-eu-what-s-the-difference/",
-      "difficulty": "Mittel",
-      "year": 1958
+      "correctAnswerIndex": 0,
+      "explanation": "Griechenland.",
+      "archiveEntryId": "epoch-02-a3",
+      "source": "Inhaltsvorgabe EUROLITY (Dezember 2026)"
+    },
+    {
+      "id": "epoch-02-frage-04",
+      "epochId": "epoch-02",
+      "status": "final",
+      "question": "Welche zwei Länder traten 1986 bei?",
+      "answers": [
+        "Spanien und Portugal",
+        "Griechenland und Zypern",
+        "Österreich und Schweden",
+        "Irland und Dänemark"
+      ],
+      "correctAnswerIndex": 0,
+      "explanation": "Spanien und Portugal.",
+      "archiveEntryId": "epoch-02-a4",
+      "source": "Inhaltsvorgabe EUROLITY (Dezember 2026)"
+    },
+    {
+      "id": "epoch-02-frage-05",
+      "epochId": "epoch-02",
+      "status": "final",
+      "question": "Wie viele Mitgliedstaaten hatte die Gemeinschaft nach dem Beitritt Spaniens und Portugals?",
+      "answers": [
+        "Zwölf",
+        "Neun",
+        "Zehn",
+        "Fünfzehn"
+      ],
+      "correctAnswerIndex": 0,
+      "explanation": "Zwölf.",
+      "archiveEntryId": "epoch-02-a4",
+      "source": "Inhaltsvorgabe EUROLITY (Dezember 2026)"
+    },
+    {
+      "id": "epoch-02-frage-06",
+      "epochId": "epoch-02",
+      "status": "final",
+      "question": "Was war ein wichtiges Ziel der Einheitlichen Europäischen Akte von 1986?",
+      "answers": [
+        "Die Schaffung eines gemeinsamen Binnenmarktes beschleunigen",
+        "Den Euro als Währung einführen",
+        "Die Europäische Union offiziell gründen",
+        "Neue Mitglieder aus Osteuropa aufnehmen"
+      ],
+      "correctAnswerIndex": 0,
+      "explanation": "Die Schaffung eines gemeinsamen Binnenmarktes zu beschleunigen.",
+      "archiveEntryId": "epoch-02-a5",
+      "source": "Inhaltsvorgabe EUROLITY (Dezember 2026)"
     }
   ],
   "mapChanges": []
