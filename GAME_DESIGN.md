@@ -1,6 +1,6 @@
 # EUROLITY – Spielregeln und Gestaltung
 
-Regelversion 3 (ab EUROLITY 3.0.0-beta.1): Europapunkte aus Siedlungen, ein gemeinsamer Ausbau, Spezialisierungen der Hauptstädte, Diplomatie nur aus richtigen Antworten und als Handelswährung. Spielstände der Regelversion 2 lassen sich nur noch exportieren.
+Regelversion 4 (EUROLITY 1.0): wie Regelversion 3 (Europapunkte aus Siedlungen, ein gemeinsamer Ausbau, Spezialisierungen der Hauptstädte, Diplomatie nur aus richtigen Antworten und als Handelswährung), dazu zwei Änderungen für knappere Partien: In der zweiten Runde einer Epoche zahlt jede Siedlung nur ihre Spezialisierung, und Raub und Sabotage treffen nur Delegationen mit mindestens so vielen Europapunkten (Aufholregel). Spielstände der Vorabversionen lassen sich nur noch exportieren.
 
 Alle Zahlen stehen in `src/core/balance.ts`. Regelheft, Vorschauen, Bots und Simulation lesen sie von dort, damit sie überall gleich sind.
 
@@ -74,7 +74,9 @@ Dazu kommen 18 Flüsse.
 
 ## Einnahmen je Siedlung und Spezialisierungen
 
-Jede eigene Siedlung bringt zu Beginn des eigenen Zuges 1 Kapital, 1 Industrie und 1 Wissen. Dazu kommt der Bonus ihrer Spezialisierung (+1 oder +2). Der Ausbau zur Stadt erhöht diesen Bonus um 1. Siedlungen bringen nie Diplomatie.
+Jede eigene Siedlung bringt zu Beginn des eigenen Zuges in der **ersten Runde** einer Epoche 1 Kapital, 1 Industrie und 1 Wissen, dazu den Bonus ihrer Spezialisierung (+1 oder +2). In der **zweiten Runde** zahlt sie nur den Spezialisierungsbonus (`BALANCE.production.secondPassBase = false`). Der Ausbau zur Stadt erhöht den Bonus um 1. Siedlungen bringen nie Diplomatie.
+
+Grund: Mit zwei Runden je Epoche (seit 3.2) verdoppelten sich die Einnahmen; die Partien endeten mit rund 65 EP beim Sieger und 16 EP Abstand. Mit der halben Grundproduktion in Runde 2 liegt der Sieger in der Simulation bei 26 EP, 4 EP vor dem Zweiten (siehe Testbericht).
 
 Die Zuordnung (`src/data/cityProfiles.ts`) ist eine spielerische Vereinfachung nach dem wirtschaftlichen und kulturellen Profil der Stadt beziehungsweise ihres Landes, keine Statistik.
 
@@ -132,8 +134,10 @@ Alle sieben Felder sind gleich groß und gleich wahrscheinlich (je 1/7 ≈ 14 %)
 | Industriebonus | 1 | +2 Industrie |
 | Wissensbonus | 1 | +2 Wissen |
 | Freie Wahl | 1 | 2 Kapital, Industrie oder Wissen nach Wahl |
-| Ressourcenraub | 1 | Nimm einer Delegation bis zu 3 Kapital, Industrie oder Wissen (keine Diplomatie) |
-| Sabotage | 1 | Eine gegnerische Siedlung wird beschädigt |
+| Ressourcenraub | 1 | Nimm einer Delegation mit mindestens so vielen EP bis zu 3 Kapital, Industrie oder Wissen (keine Diplomatie) |
+| Sabotage | 1 | Eine Siedlung einer Delegation mit mindestens so vielen EP wird beschädigt |
+
+**Aufholregel** (`BALANCE.compass.onlyAhead`): Raub und Sabotage zielen nur auf Delegationen, die mindestens so viele Europapunkte haben wie die drehende. Wer vorne liegt, kann die Verfolger damit nicht weiter zurückwerfen.
 | Aussetzen | 1 | Die Aktionsphase entfällt |
 
 **Aussetzen:** Der Zug endet nicht sofort. Die Engine geht in die Phase `effect`; der Mensch sieht das Ergebnis und bestätigt mit „Verstanden – Zug beenden“ (Aktion `skip`), erst dann ist die nächste Delegation am Zug. Computer-Delegationen bestätigen nach einer kurzen Pause, online bestätigt der Gastgeber für abwesende Menschen nach 9 s. Setzt eine andere Delegation aus, erscheint ein Banner.

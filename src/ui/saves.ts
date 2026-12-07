@@ -2,14 +2,14 @@
  * Spielstände: automatische Sicherung im Browser und Export als Datei.
  * Gespeichert werden Konfiguration, Seed und alle Aktionen; beim Laden wird die Partie
  * wiederholt und mit dem gespeicherten Zustand verglichen. Effekte werden dadurch nie doppelt ausgeführt.
- * Alte Spielstände (früheres Spiel EUROPA, EUROLITY-Regelversionen 1 und 2) werden erkannt und nur noch zum Export angeboten.
+ * Alte Spielstände (früheres Spiel EUROPA, Vorabversionen von EUROLITY mit den Regelversionen 1 bis 3) werden erkannt und nur noch zum Export angeboten.
  */
 import { deserializeGame, serializeGame } from '../core/rules'
 import type { GameAction, GameState } from '../core/model'
 
-const AUTO = 'eurolity-autosave-3'
-/** Autosaves von EUROLITY 1.0 und 2.0 (Regelversionen 1 und 2): nur noch Export */
-const AUTO_OLD = ['eurolity-autosave', 'eurolity-autosave-2']
+const AUTO = 'eurolity-autosave-4'
+/** Autosaves der Vorabversionen (Regelversionen 1 bis 3): nur noch Export */
+const AUTO_OLD = ['eurolity-autosave', 'eurolity-autosave-2', 'eurolity-autosave-3']
 
 export interface Session {
   state: GameState
@@ -56,7 +56,7 @@ export async function importFile(file: File): Promise<Session> {
   return deserializeGame(await file.text())
 }
 
-/** Alte Spielstände: früheres Spiel (Schlüssel „europa-…“) und EUROLITY-Regelversionen 1 und 2. */
+/** Alte Spielstände: früheres Spiel (Schlüssel „europa-…“) und Vorabversionen von EUROLITY. */
 export function legacySaves(): { key: string; size: number }[] {
   const out: { key: string; size: number }[] = []
   try {
@@ -79,5 +79,5 @@ export function exportLegacy() {
       all[key] = raw
     }
   }
-  download('eurolity-alte-spielstaende.json', JSON.stringify({ hinweis: 'Alte Spielstände (EUROPA und EUROLITY-Regelversionen 1 und 2). Diese Version kann sie nicht fortsetzen.', spielstaende: all }, null, 1))
+  download('eurolity-alte-spielstaende.json', JSON.stringify({ hinweis: 'Alte Spielstände (EUROPA und Vorabversionen von EUROLITY). EUROLITY 1.0 kann sie nicht fortsetzen.', spielstaende: all }, null, 1))
 }

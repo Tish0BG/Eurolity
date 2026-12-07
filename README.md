@@ -86,7 +86,8 @@ Nach dem ersten Besuch funktioniert das Spiel auch offline.
 
 ## Dokumentation
 
-- [GAME_DESIGN.md](GAME_DESIGN.md): Regeln (Version 2), Zahlen und Zeit
+- [GAME_DESIGN.md](GAME_DESIGN.md): Regeln (Regelversion 4), Zahlen und Zeit
+- [CHANGELOG.md](CHANGELOG.md): Änderungen je Version
 - [ARCHITECTURE.md](ARCHITECTURE.md): Programmaufbau
 - [MAP_SOURCES.md](MAP_SOURCES.md): Herkunft und Vereinfachungen der Karte
 - [HISTORICAL_SOURCES.md](HISTORICAL_SOURCES.md): Quellen zu Fragen und Sehenswürdigkeiten
@@ -98,9 +99,15 @@ Nach dem ersten Besuch funktioniert das Spiel auch offline.
 
 ## Stand
 
-Version 3.2.0 (Regelversion 3.2): zwei Runden je Epoche (Punkte unter „Runde“), sieben gleich wahrscheinliche Kompassfelder, „Aussetzen“ mit Bestätigung, geordneter Zugablauf (Zugbanner → Fragenankündigung → Frage → Kompass → Aktionen), langsamere Computerzüge, geführtes Tutorial ohne Überspringen, neue Chronik, ruhigere Kamera mit „Zurück zum Tisch“, überarbeitete Kartenfarben, Wasser und Licht, Regeln nur noch als PDF.
+**EUROLITY 1.0.0 – offizielle Version** (Regelversion 4).
 
-Version 3.1.0: neue Oberfläche, Online-Modus mit Raum-Code und QR-Code, überarbeiteter Spieltisch, Bedienung auf Smartphone und Tablet.
+- **Balance:** In der zweiten Runde einer Epoche zahlt jede Siedlung nur ihre Spezialisierung; Raub und Sabotage treffen nur Delegationen mit mindestens so vielen Europapunkten (Aufholregel). In der Simulation endet der Sieger mit rund 26 EP, 4 EP vor dem Zweiten (vorher 65 und 16).
+- **Zugregeln in der Oberfläche:** Handeln und Investieren nur im eigenen Zug, auch in der Engine geprüft.
+- **Meldungen und Klang:** große Meldungen in der Bildmitte („Du bist am Zug“, „X ist am Zug“, „Geschichtsfrage“, „Zweite Runde“ …) mit eigenem Klang; tickende Uhr bei der Geschichtsfrage; neuer Klangbus mit Hall.
+- **Kompass fremder Delegationen:** keine Tafel mehr über dem Tisch, die in die Karte ragte; stattdessen eine Einblendung oben („X dreht“, dann das Ergebnis).
+- **Gestaltung:** Schriften Fraunces und Inter, keine Schrift unter 11 px, überarbeitete Kopfleiste, Spielerkarten, Dock, Fenster und Meldungen; Sehenswürdigkeiten im Archiv nach Ländern und Hauptstädten mit Suche und Filter.
+
+Die Stände 1.0 bis 3.2 vor dieser Version waren **Entwicklungsstände** (Vorabversionen); ihre Spielstände lassen sich exportieren, aber nicht fortsetzen. Einzelheiten in [CHANGELOG.md](CHANGELOG.md).
 
 **Regeln:** Europapunkte aus Siedlungen (Startsiedlung 0, weitere 1, Stadt 2) und Sehenswürdigkeiten; ein gemeinsamer Ausbau zur Stadt; jede Hauptstadt hat eine Spezialisierung; Diplomatie gibt es nur für richtige Antworten und sie dient als Handelsgebühr und in der Bank (4:1). Einzelheiten in [GAME_DESIGN.md](GAME_DESIGN.md).
 
@@ -108,4 +115,4 @@ Version 3.1.0: neue Oberfläche, Online-Modus mit Raum-Code und QR-Code, überar
 
 **Darstellung:** Die 3D-Karte ist eine stilisierte Miniaturlandschaft auf einem Spieltisch aus Sicht der eigenen Delegation: Aufsteller der anderen Delegationen, eigene Ressourcenkarten, Figurenvorrat und der Europakompass am Tischrand. Gelände, Texturen, Modelle, Avatare, Wappen und Klang werden zur Laufzeit erzeugt. Es gibt keine fotorealistischen Modelle und keine Bild- oder Audiodateien für die Welt.
 
-**Ältere Stände:** EUROLITY 2.0 (Regelversion 2) im Git-Verlauf vor Commit „Regelversion 3“; EUROPA 4.0 im Git-Tag `v4.0.0-beta.1`.
+**Ältere Stände:** Entwicklungsstand 3.2 im Commit „EUROLITY 3.2“, Entwicklungsstand 2.0 (Regelversion 2) im Git-Verlauf vor Commit „Regelversion 3“; der Vorgänger EUROPA 4.0 im Git-Tag `v4.0.0-beta.1`.

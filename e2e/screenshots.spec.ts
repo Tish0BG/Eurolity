@@ -39,7 +39,7 @@ async function until(page: Page, check: () => Promise<boolean>, act: () => Promi
 async function toMyActions(page: Page) {
   await until(
     page,
-    async () => (await page.getByRole('button', { name: 'Zug beenden' }).isEnabled()) &&
+    async () => (await page.getByRole('button', { name: 'Zug beenden', exact: true }).isEnabled()) &&
       !(await page.locator('.dialog-layer').isVisible()) &&
       !(await page.locator('.compass-dock').isVisible()),
     async () => {
@@ -139,7 +139,8 @@ test('Bildschirmfotos Regelheft, Archiv, 2D-Karte und Spielende', async ({ page 
   await page.getByRole('button', { name: 'Geschichte entdecken' }).click()
   await shot(page, 'archiv', 'epochen')
   await page.getByRole('tab', { name: 'Sehenswürdigkeiten' }).click()
-  await page.locator('.landmark-catalog .lm').first().click()
+  await page.getByTestId('lmk-country').nth(9).scrollIntoViewIfNeeded()
+  await page.getByTestId('lmk-country').nth(9).locator('.lmk-head').first().click()
   await shot(page, 'archiv', 'sehenswuerdigkeiten')
   await page.getByRole('button', { name: 'Zurück' }).first().click()
   await page.getByRole('button', { name: 'Tutorial' }).click()

@@ -91,11 +91,13 @@ export function Compass3D({
     if (!result || failed) return
     setStopped(false)
     const key = spinKey
-    const go = () =>
+    const go = () => {
+      if (!reduce) play('spin')
       api.current?.spinTo(nextRotation(angle.current, result, reduce), reduce ? 0 : SPIN_MS, () => {
         setStopped(true)
         stopRef.current?.(key)
       })
+    }
     if (api.current) go()
     else {
       // Renderer lädt noch: kurz warten

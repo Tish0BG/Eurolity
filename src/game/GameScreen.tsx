@@ -1,11 +1,11 @@
 /** Spielansicht: Karte, obere Leiste, eigenes Tableau, Ereignisfenster. */
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type MutableRefObject, type ReactNode } from 'react'
-import { BookOpen, Hammer, Handshake, Landmark as LandmarkIcon, Menu as MenuIcon, ScrollText, SkipForward } from 'lucide-react'
-import { BALANCE, RES, sectorName, type SectorId } from '../core/balance'
+import { Hammer, Handshake, Landmark as LandmarkIcon, Menu as MenuIcon, ScrollText, SkipForward } from 'lucide-react'
+import { BALANCE, RES, sectorName, sectorText, type SectorId } from '../core/balance'
 import { formatTime } from '../core/clock'
 import { capitals, links } from '../core/map'
 import { colorHex, type GameAction, type GameState, type LogEntry } from '../core/model'
-import { getLegalActions, incomeOf, sabotageTargets, settlementsOf, validateAction, winnerText } from '../core/rules'
+import { getLegalActions, nextIncome, sabotageTargets, settlementsOf, validateAction, winnerText } from '../core/rules'
 import { epochs, isTestContent } from '../content'
 import { landmarkById } from '../data/landmarks'
 import { Avatar, ColorMark, Logo, ResAmount, ResIcon } from '../ui/brand'
@@ -17,7 +17,7 @@ import { FlyLayer, useFlights } from './FlyLayer'
 import { play, setMusicEpoch, type Prefs } from '../ui/settings'
 import { exportSession, type Session } from '../ui/saves'
 import type { WorldView } from '../rendering/hexWorld'
-import { CompassDial, SPIN_MS } from './Compass'
+import { COMPASS_FILL, CompassDial, SPIN_MS } from './Compass'
 import { CompassDialog, EffectDialog, EpochIntro, OfferDialog, QuestionDialog, QuestionResult, lastSpin, useTicker, Dialog } from './dialogs'
 import { GameMap } from './Map'
 import { ChroniclePanel, actorOfEntry, type ChronicleItem } from './Chronicle'
@@ -128,7 +128,6 @@ export function GameScreen({ session, prefs, setPrefs, onExit, onNewGame, onRule
         setEffects((x) => [...x.slice(-6), { city: e.city, kind: 'shake', n }])
         if (e.target === me) play('sabotage')
       }
-      if (e.kind === 'turn' && e.p === me) play('turn')
       if (e.kind === 'income' && e.p === me && e.total.K + e.total.I + e.total.W > 0) {
         play('income')
         // kurz warten, bis Karte und Leiste stehen
@@ -176,7 +175,9 @@ export function GameScreen({ session, prefs, setPrefs, onExit, onNewGame, onRule
   const compassBusy = spinningNow || (s.active === me && (s.phase === 'compass' || !!unseenSpin || (s.phase === 'effect' && s.sector === 'aussetzen')))
   const busyRef = useRef(compassBusy)
   busyRef.current = compassBusy
-  const myTurn = s.phase === 'actions' && s.active === me && !s.offer && !compassBusy
+  /** Eigene Aktionsphase: nur dann darf gehandelt und investiert werden */
+  const ownTurn = s.phase === 'actions' && s.active === me && !compassBusy
+  const myTurn = ownTurn && !s.offer
   tutorial?.observe(s, compassBusy)
   // Lernpartie: nur der Knopf des aktuellen Schritts ist frei und leuchtet
   const [, tutTick] = useReducer((x: number) => x + 1, 0)
@@ -239,10 +240,8 @@ export function GameScreen({ session, prefs, setPrefs, onExit, onNewGame, onRule
     return () => setMusicEpoch(0)
   }, [s.round])
   useEffect(() => {
-    if (!myTurn) {
-      setPanel((p) => (p === 'build' ? null : p))
-    }
-  }, [myTurn])
+    if (!myTurn) setPanel((p) => (p === 'build' || !ownTurn ? null : p))
+  }, [myTurn, ownTurn])
   // Während der Kompass dreht, schließen offene Fenster (Handeln, Investieren, Zielkarte)
   useEffect(() => {
     if (!compassBusy) return
@@ -285,7 +284,7 @@ export function GameScreen({ session, prefs, setPrefs, onExit, onNewGame, onRule
   // Fremde Drehung: Anzeige bis zum Stillstand, danach solange der Zug dieser Delegation läuft
   const botSpin =
     !!anySpin && anySpin.e.kind === 'spin' && (anySpin.e.p !== me || (spinningNow && s.active !== me)) && s.phase !== 'end' && (spinningNow || (s.active === anySpin.e.p && !!spin && s.phase !== 'question' && s.phase !== 'questionResult' && s.phase !== 'epoch'))
-  const income = incomeOf(s, me)
+  const income = nextIncome(s, me)
   // Solange der eigene Kompass noch dreht, zeigt die Leiste den Bonus noch nicht (sonst verrät sie das Ergebnis).
   const pendingBonus = unseenSpin && s.active === me ? s.log.slice(spin!.i).find((e) => e.kind === 'bonus' && e.p === me) : undefined
   const shown = (r: (typeof RES)[number]) => my.stock[r] - (pendingBonus && pendingBonus.kind === 'bonus' ? pendingBonus.gain[r] : 0)
@@ -340,7 +339,7 @@ export function GameScreen({ session, prefs, setPrefs, onExit, onNewGame, onRule
       {RES.map((r) => (
         <span key={r} className="res-slot" title={`${my.stock[r]} ${{ K: 'Kapital', I: 'Industrie', W: 'Wissen', D: 'Diplomatie' }[r]}${r !== 'D' && income[r] ? ` · nächste Einnahme +${income[r]}` : ''}`}>
           <ResIcon r={r} size={24} />
-          <b data-testid={'res-' + r}>{shown(r)}</b>
+          <b key={shown(r)} data-testid={'res-' + r}>{shown(r)}</b>
           {r !== 'D' && income[r] > 0 && <small>+{income[r]}</small>}
         </span>
       ))}
@@ -357,7 +356,10 @@ export function GameScreen({ session, prefs, setPrefs, onExit, onNewGame, onRule
       <main className="stage">
         <GameMap s={s} view={view} onPick={onPick} compass={tableSpin} onCompassStop={(k) => setTableStopped((x) => Math.max(x, k))} graphics={prefs.graphics} reduceMotion={prefs.reduceMotion} mood={prefs.mood} grid={prefs.grid} cinematic={cinematic} onTerritory={(t) => setPrefs({ ...prefs, territory: t })} focus={camFocus} effects={effects} onFallback={() => setPrefs({ ...prefs, graphics: '2d' })} inset={dockH ? dockH + 10 : 0} onTableView={setTableView} />
         <PlayerList g={g} hidden={hiddenGain} />
-        {botSpin && anySpin && anySpin.e.kind === 'spin' && (
+        {botSpin && onTable && anySpin && anySpin.e.kind === 'spin' && (
+          <SpinCaption s={s} me={me} player={anySpin.e.p} sector={anySpin.e.sector} done={tableStopped >= anySpin.i} />
+        )}
+        {botSpin && !onTable && anySpin && anySpin.e.kind === 'spin' && (
           <BotCompass name={s.players[anySpin.e.p].name} sector={anySpin.e.sector} angle={anySpin.e.angle} spinKey={anySpin.i} reduce={prefs.reduceMotion} table={onTable} tableStopped={tableStopped} onStopped={(k) => setTableStopped((x) => Math.max(x, k))} />
         )}
         {target && !modal && s.phase === 'setup' && target.kind === 'city' && <StartCard g={g} city={target.id} onClose={() => setTarget(null)} />}
@@ -411,16 +413,16 @@ export function GameScreen({ session, prefs, setPrefs, onExit, onNewGame, onRule
           <div className="dock-hint" aria-live="polite">
             {hint}
           </div>
-          <div className="dock-bar">
+          <div className={'dock-bar' + (myTurn ? ' my-turn' : '')}>
             {resSlots}
             <div className="actions-bar">
               <button className={'btn action' + (panel === 'build' ? ' on' : '') + tutCls('build')} disabled={!myTurn || !tutOk('build')} onClick={() => (setPanel(panel === 'build' ? null : 'build'), setBuildKind(null), setTarget(null))} title="Gültige Bauplätze auf der Karte anzeigen">
                 <Hammer size={20} /> Bauen
               </button>
-              <button className={'btn action' + (panel === 'trade' ? ' on' : '') + tutCls('trade')} disabled={ended || compassBusy || !tutOk('trade')} onClick={() => (setPanel(panel === 'trade' ? null : 'trade'), setTarget(null))}>
+              <button className={'btn action' + (panel === 'trade' ? ' on' : '') + tutCls('trade')} disabled={!ownTurn || !tutOk('trade')} title={ownTurn ? undefined : 'Handeln nur im eigenen Zug'} onClick={() => (setPanel(panel === 'trade' ? null : 'trade'), setTarget(null))}>
                 <Handshake size={20} /> Handeln
               </button>
-              <button className={'btn action' + (panel === 'invest' ? ' on' : '') + tutCls('invest')} disabled={ended || compassBusy || !tutOk('invest')} onClick={() => (setPanel(panel === 'invest' ? null : 'invest'), setTarget(null))}>
+              <button className={'btn action' + (panel === 'invest' ? ' on' : '') + tutCls('invest')} disabled={!ownTurn || !tutOk('invest')} title={ownTurn ? undefined : 'Investieren nur im eigenen Zug'} onClick={() => (setPanel(panel === 'invest' ? null : 'invest'), setTarget(null))}>
                 <LandmarkIcon size={20} /> Investieren
               </button>
               <button
@@ -439,9 +441,6 @@ export function GameScreen({ session, prefs, setPrefs, onExit, onNewGame, onRule
             <div className="tools">
               <button className="icon" title="Chronik" aria-label="Chronik" onClick={() => setShowLog(!showLog)}>
                 <ScrollText size={20} />
-              </button>
-              <button className="icon" title="Spielregeln" aria-label="Spielregeln" onClick={() => setMenu(true)}>
-                <BookOpen size={20} />
               </button>
             </div>
           </div>
@@ -531,10 +530,13 @@ function TopBar({ g, onMenu, online }: { g: Game; onMenu: () => void; online?: b
       </div>
       <div className="tb-active">
         <small>Am Zug</small>
-        <b data-testid="active">
+        <b data-testid="active" key={active?.id ?? -1} className="tb-active-name">
           {active && (
             <>
-              <ColorMark c={active.color} size={16} /> {active.id === g.me ? 'Du' : active.name}
+              <span className="tb-face" style={{ ['--c' as string]: colorHex[active.color] }}>
+                <Avatar i={active.avatar} color={colorHex[active.color]} size={22} />
+              </span>
+              <ColorMark c={active.color} size={14} /> {active.id === g.me ? 'Du' : active.name}
             </>
           )}
         </b>
@@ -566,11 +568,19 @@ function PlayerList({ g, hidden }: { g: Game; hidden: { p: number; gain: Record<
                 <b className="pl-name">{id === me ? 'Du' : p.name}</b>
                 <span className="pl-ep" title="Europapunkte">
                   <ResIcon r="EP" size={16} />
-                  <b>{p.points}</b>
+                  <b key={p.points}>{p.points}</b>
                 </span>
               </span>
               <span className="pl-sub">
-                {cities.length} {cities.length === 1 ? 'Stadt' : 'Städte'} · {p.landmarks.length} Sehensw.
+                {active ? (
+                  <span className="pl-turn">
+                    <i aria-hidden="true" /> am Zug
+                  </span>
+                ) : (
+                  <>
+                    {cities.length} {cities.length === 1 ? 'Stadt' : 'Städte'} · {p.landmarks.length} Sehensw.
+                  </>
+                )}
               </span>
               <span className="pl-res">
                 {RES.map((r) => (
@@ -713,6 +723,35 @@ function EndScreen({ g, onExit, onNewGame, onStage, quick }: { g: Game; onExit: 
 /** Anzahl bezahlbarer Bau- und Investitionsaktionen in der eigenen Aktionsphase (ohne Markt und Handel). */
 function possibleActions(s: GameState) {
   return getLegalActions(s).filter((a) => a.type !== 'end' && a.type !== 'market' && a.type !== 'reply').length
+}
+
+/** Tischansicht: wer gerade dreht, nach dem Stillstand das Ergebnis – als Beschriftung oben im Bild. */
+function SpinCaption({ s, me, player, sector, done }: { s: GameState; me: number; player: number; sector: SectorId; done: boolean }) {
+  const p = s.players[player]
+  const who = player === me ? 'Du' : p.name
+  return (
+    <div className={'spin-caption' + (done ? ' done' : '')} style={{ ['--c' as string]: colorHex[p.color], ['--s' as string]: COMPASS_FILL[sector] }} role="status" aria-live="polite" data-testid="spin-caption">
+      <Avatar i={p.avatar} color={colorHex[p.color]} size={40} />
+      <div>
+        <span className="spin-caption-kicker">Europakompass</span>
+        {done ? (
+          <b key="r">
+            {who}: <span className="spin-caption-sector">{sectorName[sector]}</span>
+          </b>
+        ) : (
+          <b key="d">
+            {player === me ? 'Du drehst' : `${who} dreht`}
+            <span className="spin-dots" aria-hidden="true">
+              <i />
+              <i />
+              <i />
+            </span>
+          </b>
+        )}
+        {done && <small>{sectorText[sector]}</small>}
+      </div>
+    </div>
+  )
 }
 
 /** Kleiner Kompass bei fremden Zügen: Der Feldname erscheint erst, wenn die Scheibe stillsteht. */

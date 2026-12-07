@@ -1,6 +1,6 @@
 {
   "name": "eurolity",
-  "version": "3.2.0",
+  "version": "1.0.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -13,7 +13,7 @@
     "regeln-pdf": "tsx scripts/regeln-pdf.ts"
   },
   "dependencies": {
-    "@fontsource/cormorant-garamond": "5.2.6",
+    "@fontsource-variable/fraunces": "^5.3.1",
     "@fontsource/inter": "5.2.6",
     "@supabase/supabase-js": "^2.120.0",
     "lucide-react": "0.468.0",

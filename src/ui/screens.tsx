@@ -10,9 +10,19 @@ import { exportLegacy, legacySaves, savedInfo } from './saves'
 import { loadPrefs, type Prefs } from './settings'
 
 export function Screen({ title, onBack, children, wide, lead, backLabel = 'Zurück' }: { title: string; onBack: () => void; children: ReactNode; wide?: boolean; lead?: ReactNode; backLabel?: string }) {
+  // Der Titel steht groß über dem Inhalt; in der Kopfleiste erscheint er erst, wenn die Überschrift aus dem Bild gescrollt ist.
+  const h1 = useRef<HTMLHeadingElement>(null)
+  const [stuck, setStuck] = useState(false)
+  useEffect(() => {
+    const el = h1.current
+    if (!el || typeof IntersectionObserver === 'undefined') return
+    const io = new IntersectionObserver(([e]) => setStuck(!e.isIntersecting), { rootMargin: '-64px 0px 0px 0px' })
+    io.observe(el)
+    return () => io.disconnect()
+  }, [])
   return (
     <div className="screen dark">
-      <header className="screen-head">
+      <header className={'screen-head' + (stuck ? ' stuck' : '')}>
         <button className="btn ghost" onClick={onBack}>
           <ArrowLeft size={18} /> {backLabel}
         </button>
@@ -22,7 +32,7 @@ export function Screen({ title, onBack, children, wide, lead, backLabel = 'Zurü
         <Logo size={26} />
       </header>
       <section className={'screen-body' + (wide ? ' wide' : '')}>
-        <h1>{title}</h1>
+        <h1 ref={h1}>{title}</h1>
         {lead && <p className="screen-lead">{lead}</p>}
         {children}
       </section>
@@ -64,12 +74,14 @@ export function MainMenu({ go, error }: { go: (t: MenuTarget) => void; error?: s
           ))}
         </nav>
         {error && <p className="error">{error}</p>}
-        <p className="menu-foot">Version {VERSION} · Regelversion 3.2</p>
+        <p className="menu-foot">EUROLITY {VERSION_LABEL} · offizielle Version</p>
       </main>
     </div>
   )
 }
-export const VERSION = '3.2.0'
+export const VERSION = '1.0.0'
+/** Anzeigename der Version */
+export const VERSION_LABEL = '1.0'
 
 /** Bild für die Auswahlkarten: Tisch mit Figuren (offline) bzw. verbundene Plätze (online). */
 function ChoiceArt({ kind }: { kind: 'offline' | 'online' }) {
@@ -456,7 +468,7 @@ export function SettingsScreen({ prefs, setPrefs, onBack, onImport, error }: { p
             {legacy.length > 0 && (
               <div className="legacy-box">
                 <p>
-                  Im Browser {legacy.length === 1 ? 'liegt 1 alter Spielstand' : `liegen ${legacy.length} alte Spielstände`} (früheres Spiel EUROPA oder EUROLITY mit alten Regeln). Diese Version kann sie nicht fortsetzen.
+                  Im Browser {legacy.length === 1 ? 'liegt 1 alter Spielstand' : `liegen ${legacy.length} alte Spielstände`} (früheres Spiel EUROPA oder eine Vorabversion von EUROLITY). EUROLITY 1.0 kann sie nicht fortsetzen.
                 </p>
                 <button className="btn small" onClick={exportLegacy}>
                   <Download size={14} /> Alte Spielstände exportieren
@@ -468,7 +480,7 @@ export function SettingsScreen({ prefs, setPrefs, onBack, onImport, error }: { p
         {tab === 'ueber' && (
           <section className="card">
             <Credits />
-            <p className="muted small">Version {VERSION} · Regelversion 3.2</p>
+            <p className="muted small">EUROLITY {VERSION_LABEL} – offizielle Version ({VERSION})</p>
           </section>
         )}
       </div>
@@ -492,7 +504,7 @@ function Credits() {
         docs/HISTORICAL_SOURCES.md.
       </p>
       <h3>Technik und Schriften</h3>
-      <p>React, Three.js, Vite, lucide-Symbole (ISC), qrcode-generator (MIT), Schriften Inter und Cormorant Garamond (SIL Open Font License). Alle Modelle, Symbole, Klänge und das Logo sind eigene, prozedural erzeugte Arbeiten.</p>
+      <p>React, Three.js, Vite, lucide-Symbole (ISC), qrcode-generator (MIT), Schriften Inter und Fraunces (SIL Open Font License). Alle Modelle, Symbole, Klänge und das Logo sind eigene, prozedural erzeugte Arbeiten.</p>
     </div>
   )
 }

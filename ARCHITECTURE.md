@@ -79,12 +79,12 @@ Es ist immer höchstens ein Dialog offen. Die Reihenfolge ist:
 ## Präsentationswarteschlange (`src/game/presentation.ts`)
 - Neue Logeinträge werden zu Meldungen mit Priorität, Mindestdauer und Bestätigungspflicht.
 - Kritisch und mit „Verstanden“ zu bestätigen: Raub gegen dich, Sabotage mit Reparatur, Verlust einer Siedlung, Aussetzen. Diese Fenster schließen sich nie von selbst, auch nicht im Schnellmodus.
-- Selbstschließend: eigener Zugbeginn (groß, mit Porträt, etwa 1,4 s), fremder Zugbeginn (kompakt, 1,4 s), danach die Ankündigung „Geschichtsfrage“ (1,1 s), fremdes Aussetzen (Banner), Beginn der zweiten Runde einer Epoche, Sehenswürdigkeit, neue Siedlung, neue Stadt, eigener Raub, Kompassbonus.
+- Selbstschließend, als Karte in der Bildmitte (`PresentationLayer.tsx`, Klang je Art über `play`): eigener Zugbeginn (groß, mit Porträt, 1,7 s), fremder Zugbeginn (1,5 s), danach die Ankündigung „Geschichtsfrage“ (1,4 s), fremdes Aussetzen (Banner), Beginn der zweiten Runde einer Epoche, Sehenswürdigkeit, neue Siedlung, neue Stadt, eigener Raub, Kompassbonus.
 - Solange eine Meldung läuft, hält `useGame` über `hold` Computerzüge und das Aufdecken der Frage zurück. Die Fragekarte wird erst eingeblendet, wenn keine Meldung mehr läuft; sie deckt sich danach in etwa 0,5 s auf. Die Regeln und Zeitstempel bleiben unverändert.
 - Eingehende Handelsangebote haben ihr eigenes Fenster und warten ebenfalls auf eine Antwort.
 
 ## Zug, Runden und Kompass in der Oberfläche
-- **Runden:** `GameState.round` ist die Epoche (1–5), `GameState.pass` die Runde darin (1–2). `finishTurn` beginnt nach der letzten Delegation zuerst die zweite Runde (Logeintrag `pass`), erst danach Auswertung und nächste Epoche. Spielstände ohne `pass` (3.1) werden als `LegacySaveError('rules3')` erkannt.
+- **Runden:** `GameState.round` ist die Epoche (1–5), `GameState.pass` die Runde darin (1–2). `finishTurn` beginnt nach der letzten Delegation zuerst die zweite Runde (Logeintrag `pass`), erst danach Auswertung und nächste Epoche. Spielstände ohne `pass` (3.1) und Spielstände der Regelversion 3 (3.2) werden als `LegacySaveError` erkannt; EUROLITY 1.0 setzt nur Regelversion 4 fort. `nextIncome(s, p)` sagt die Einnahmen des nächsten eigenen Zuges voraus (erste oder zweite Runde).
 - **`compassBusy`** (`GameScreen.tsx`): wahr, solange der eigene Kompass dreht, sein Ergebnis noch nicht gesehen wurde oder „Aussetzen“ auf Bestätigung wartet. Dann sind alle Dock-Knöpfe und Klicks auf den Vorrat gesperrt, offene Fenster schließen sich, und ein Kompassbonus wird im Vorrat erst danach gezeigt.
 - **Tutorial** (`tutorial.tsx`): zehn Schritte; Schritte mit Aufgabe haben eine Bedingung `done(s, me, busy)` und gehen nur weiter, wenn sie erfüllt ist (`next(from)` verhindert doppeltes Weiterschalten). `allow` gibt die freien Dock-Knöpfe vor; der passende Knopf pulsiert (`.tut-target`). `createGame` mit `config.tutorial`: der Mensch beginnt, hat genug Ressourcen, sein Kompass zeigt einen Bonus.
 - **Chronik** (`Chronicle.tsx`): Einträge nach Zügen gruppiert (neuester Zug oben), Überschriften „Epoche · Runde“, Symbol und Farbe je Ereignis, Filter Alles/Ich/Bauen/Handel/Kompass.
@@ -129,8 +129,9 @@ Es ist immer höchstens ein Dialog offen. Die Reihenfolge ist:
 - „Bewegungen reduzieren“ schaltet Flüge, Wachstum und Verkehr ab.
 
 **Klang**
-- WebAudio-Oszillatoren erzeugen Effekte und Musik. Es gibt keine Audiodateien.
-- Eigene Signale u. a. für Zugbeginn, Bau, Einnahmen, Raub, Sabotage, Epochenbeginn und Kompassklicks.
+- WebAudio erzeugt Effekte und Musik (`src/ui/settings.ts`). Es gibt keine Audiodateien.
+- Effekte laufen über einen gemeinsamen Bus mit Kompressor und kurzem Hall (`ConvolverNode` mit erzeugtem Impuls); Bausteine sind Stimme (mehrere Oszillatoren), gefiltertes Rauschen, Glocke, Blech und Holzklick.
+- Eigene Signale u. a. für eigenen und fremden Zugbeginn, Fragenankündigung, Uhr der Geschichtsfrage (Tick/Tack je Sekunde, schneller in den letzten 5 s, Signal bei Zeitablauf), richtig/falsch, Bau, Stadt, Einnahmen, Handel, Raub, Sabotage, Kompass (Anlauf und Klicks), Epochenbeginn und Spielende.
 - Musik: generative Streicherfläche mit klavierähnlichem Arpeggio; jede Epoche hat eine eigene Akkordfolge. Es ist eine schlichte Synthese, keine aufgenommene Instrumentalmusik.
 
 ## Prüfansichten (nur Entwicklung)

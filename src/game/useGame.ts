@@ -261,6 +261,10 @@ export function useGame(initial: Session, opts: GameOptions) {
         else ackFrom(me)
         return null
       }
+      // Nur die eigene Delegation handelt (wie online beim Gastgeber geprüft): kein Handeln oder Bauen im fremden Zug
+      const cur = session.current.state
+      if (a.type !== 'ack' && a.type !== 'tick' && a.type !== 'showQuestion' && (a.type === 'answer' ? a.player !== me : actorOf(cur, a) !== me))
+        return 'Du bist gerade nicht am Zug.'
       if (!guest) return apply(a)
       // Gast: vorab prüfen (für sofortige Rückmeldung), dann an den Gastgeber senden
       const problem = validateAction(session.current.state, { ...a, ms: 0 } as GameAction)

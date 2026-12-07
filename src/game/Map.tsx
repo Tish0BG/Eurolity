@@ -74,6 +74,8 @@ function World3D({ s, view, onPick, graphics, reduceMotion, focus, effects, onFa
   const runSpin = (w: World, c: NonNullable<MapProps['compass']>) => {
     if (c.key <= spun.current) return
     spun.current = c.key
+    // Anschwung kurz nach der Kamerafahrt zum Kompass
+    setTimeout(() => play('spin'), 380)
     w.spinCompass({ sector: c.sector, angle: c.angle, player: c.player }, () => stopRef.current?.(c.key))
   }
   const [mode, setMode] = useState<CameraMode>('perspective')

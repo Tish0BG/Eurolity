@@ -90,7 +90,7 @@ function Option({ g, action, title, cost, gain, children }: { g: Game; action: G
         disabled={!!problem}
         onClick={() => {
           const err = g.act(action)
-          if (!err) play(action.type === 'invest' ? 'invest' : 'build')
+          if (!err) play(action.type === 'invest' ? 'invest' : action.type === 'upgrade' ? 'city' : 'build')
         }}
       >
         {title}
@@ -187,7 +187,7 @@ export function TargetCard({ g, target, onClose, onInvest }: { g: Game; target: 
           action={{ type: 'upgrade', city: c.id }}
           title="Zur Stadt ausbauen"
           cost={upgradeCost()}
-          gain={<span>+1 Europapunkt, +1 {resName[profileOf(c.id).spec]} je Zug, große Sehenswürdigkeiten möglich</span>}
+          gain={<span>+{BALANCE.settlementPoints.perLevel} Europapunkt, +{BALANCE.production.levelBonus} {resName[profileOf(c.id).spec]} je Zug, große Sehenswürdigkeiten möglich</span>}
         />
       )}
       {mine && landmarksIn(c.id).length > 0 && (
@@ -427,9 +427,12 @@ const specName = { K: 'Kapital-Stadt', I: 'Industrie-Stadt', W: 'Wissens-Stadt' 
 /** „2 Kapital, 1 Industrie, 1 Wissen“ – Ertrag einer Siedlung auf Stufe level */
 export function incomeText(city: string, level: number) {
   const p = profileOf(city)
-  const n = { K: 1, I: 1, W: 1 }
-  n[p.spec] += p.bonus + (level >= 2 ? 1 : 0)
-  return `${n.K} Kapital, ${n.I} Industrie, ${n.W} Wissen`
+  const P = BALANCE.production
+  const n = { K: P.base, I: P.base, W: P.base }
+  const spec = p.bonus + (level >= 2 ? P.levelBonus : 0)
+  n[p.spec] += spec
+  const full = `${n.K} Kapital, ${n.I} Industrie, ${n.W} Wissen`
+  return P.secondPassBase ? full : `${full} (2. Runde: ${spec} ${resName[p.spec]})`
 }
 function settlementPointsText(s: GameState, city: string) {
   const n = settlementPoints(s, city)

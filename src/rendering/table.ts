@@ -10,10 +10,9 @@
  */
 import * as T from 'three'
 import { colorHex, type GameState } from '../core/model'
-import { resName, sectorName, type Res, type SectorId } from '../core/balance'
+import { resName, type Res } from '../core/balance'
 import { capitalById } from '../core/map'
 import { profileOf } from '../data/cityProfiles'
-import { COMPASS_FILL, COMPASS_SYMBOL } from '../game/Compass'
 import { buildCompassModel, type CompassModel } from './compassModel'
 import { seatLayout } from './seats'
 import { blobShadow, brassTexture, leatherTexture, plankTexture, woodTexture } from './textures'
@@ -41,7 +40,6 @@ export interface TableApi {
   /** Kleines Modell einer Figur in Spielerfarbe (für den Flug) */
   pieceModel(kind: SupplyKind, color: string): T.Object3D
   /** Schild über dem Kompass: wer dreht, danach das Ergebnis */
-  compassSign(info: { player: number; sector?: SectorId } | null): void
   update(s: GameState, me: number): void
   tick(t: number, reduce: boolean): void
   dispose(): void
@@ -623,58 +621,8 @@ export function buildTable(
   compass.group.scale.setScalar(6.4)
   compass.group.rotation.y = -0.3
   group.add(compass.group)
-  const signTex = canvasTex(768, 192, () => {})
-  const sign = new T.Mesh(new T.PlaneGeometry(13, 3.25), new T.MeshBasicMaterial({ map: signTex, transparent: true, depthWrite: false }))
-  sign.position.copy(compassAt).add(new T.Vector3(0, 5.2, -5.8))
-  sign.rotation.x = -0.55
-  sign.visible = false
-  group.add(sign)
-  let signFade = 0
-  function compassSign(info: { player: number; sector?: SectorId } | null) {
-    if (!info || !lastState) {
-      sign.visible = false
-      return
-    }
-    const pl = lastState.players[info.player]
-    const col = pl ? colorHex[pl.color] : '#182c42'
-    canvasTex(768, 192, (c) => {
-      c.fillStyle = 'rgba(251,248,240,0.97)'
-      roundRect(c, 4, 4, 760, 184, 34)
-      c.fill()
-      c.lineWidth = 8
-      c.strokeStyle = info.sector ? COMPASS_FILL[info.sector] : col
-      roundRect(c, 8, 8, 752, 176, 30)
-      c.stroke()
-      c.textAlign = 'center'
-      c.textBaseline = 'middle'
-      const who = info.player === lastMe ? 'Du' : (pl?.name ?? '')
-      if (!info.sector) {
-        c.fillStyle = col
-        c.beginPath()
-        c.arc(92, 96, 26, 0, Math.PI * 2)
-        c.fill()
-        c.fillStyle = '#182c42'
-        c.font = `800 60px ${FONT}`
-        c.fillText(info.player === lastMe ? 'Du drehst …' : `${who} dreht …`, 410, 98, 560)
-      } else {
-        c.fillStyle = COMPASS_FILL[info.sector]
-        c.beginPath()
-        c.arc(100, 96, 58, 0, Math.PI * 2)
-        c.fill()
-        c.fillStyle = '#fff'
-        c.font = "64px 'Apple Symbols','Segoe UI Symbol',sans-serif"
-        c.fillText(COMPASS_SYMBOL[info.sector], 100, 100)
-        c.fillStyle = '#5f6a70'
-        c.font = `700 38px ${FONT}`
-        c.fillText(info.player === lastMe ? 'Dein Ergebnis' : `Ergebnis für ${who}`, 440, 56, 560)
-        c.fillStyle = '#182c42'
-        c.font = `800 62px ${FONT}`
-        c.fillText(sectorName[info.sector], 440, 124, 560)
-      }
-    }, signTex)
-    sign.visible = true
-    signFade = 1
-  }
+  // Wer dreht und das Ergebnis zeigt eine Beschriftung im Bild (GameScreen), kein Schild im Raum:
+  // ein flaches Schild an der Tischkante schnitt in die Kartenplatte und flackerte.
 
   // ------------------------------------------------------------ Aktualisieren
   let myColor = ''
@@ -779,10 +727,6 @@ export function buildTable(
       const m = seat.glow.material as T.MeshBasicMaterial
       if (m.opacity > 0 && !reduce) m.opacity = 0.55 + Math.sin(t / 300) * 0.3
     }
-    if (sign.visible && !reduce) {
-      signFade = Math.min(1, signFade + 0.08)
-      sign.position.y = compassAt.y + 5.2 + Math.sin(t / 500) * 0.12
-    }
   }
 
   return {
@@ -793,13 +737,11 @@ export function buildTable(
     supplyAt,
     seatAt,
     pieceModel,
-    compassSign,
     update,
     tick,
     dispose() {
       compass.dispose()
       statusTex.dispose()
-      signTex.dispose()
       glowTex.dispose()
       for (const s of seats.values()) s.tex.dispose()
       for (const c of cardMeshes.values()) c.tex.dispose()

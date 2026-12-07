@@ -1,6 +1,6 @@
-# Testbericht EUROLITY 3.2.0
+# Testbericht EUROLITY 1.0.0
 
-Stand: 7. Dezember 2026, Version 3.2.0 (zwei Runden je Epoche, gleich große Kompassfelder, geführtes Tutorial, Regeln nur als PDF; Abschnitt „Durchsicht 3.2“). Davor 3.1.0 (neue Oberfläche, Online-Modus, überarbeiteter Spieltisch, Regeln als PDF, Smartphone und Tablet). Regelversion 3 unverändert: Europapunkte aus Siedlungen, Spezialisierungen der Städte, Diplomatie nur aus richtigen Antworten und als Handelsgebühr. Dazu kommen die endgültigen Inhalte für fünf Epochen und der Spieltisch aus Sicht der eigenen Delegation.
+Stand: 8. Dezember 2026, **EUROLITY 1.0.0 – offizielle Version** (Regelversion 4; Abschnitt „Durchsicht 1.0“). Davor die Entwicklungsstände 3.2.0 (zwei Runden je Epoche, gleich große Kompassfelder, geführtes Tutorial, Regeln als PDF) und 3.1.0 (neue Oberfläche, Online-Modus, Spieltisch, Smartphone und Tablet).
 
 Alle Zahlen stammen aus automatischen Tests, Bot-Simulationen und Browser-Läufen dieses Standes. **Mit Menschen wurde nicht getestet.** Eine Vorlage für solche Tests liegt in [SPIELTEST-PROTOKOLL.md](SPIELTEST-PROTOKOLL.md).
 
@@ -9,11 +9,11 @@ Alle Zahlen stammen aus automatischen Tests, Bot-Simulationen und Browser-Läufe
 | Prüfung | Ergebnis |
 |---|---|
 | `npx tsc --noEmit` | ohne Fehler |
-| `npm test` (Vitest, `tests/eurolity.test.ts`, `tests/online.test.ts`, `tests/supabase.test.ts`) | 70 Tests bestanden (Stand 3.2; 54 Regeltests, 7 Online-Tests, 9 Tests der Supabase-Datenschicht) |
+| `npm test` (Vitest, `tests/eurolity.test.ts`, `tests/online.test.ts`, `tests/supabase.test.ts`) | 72 Tests bestanden (Stand 1.0; 56 Regeltests, 7 Online-Tests, 9 Tests der Supabase-Datenschicht) |
 | `npm run build` | erfolgreich; 45 Dateien im Offline-Cache; Hinweis von Vite auf Teile über 500 kB (Anwendung, Three.js) |
-| Playwright `e2e/eurolity.spec.ts` + `e2e/online.spec.ts` | Stand 3.2: siehe „Durchsicht 3.2“ (12 Tests; 10 im Gesamtlauf bestanden, 2 nach Korrektur der Tests einzeln bestanden). Stand 3.1: 11 Tests bestanden (3,4 min, Lauf vom 7. Dezember nach allen Änderungen, auch nach der Überarbeitung der Spielansicht), 1 übersprungen: die Echtzeitmessung „Gemessene Spieldauer“ läuft nur auf Anforderung |
+| Playwright `e2e/eurolity.spec.ts` + `e2e/online.spec.ts` | Stand 1.0: 14 Tests bestanden, 1 übersprungen (5,1 min). Stand 3.2: siehe „Durchsicht 3.2“ (12 Tests; 10 im Gesamtlauf bestanden, 2 nach Korrektur der Tests einzeln bestanden). Stand 3.1: 11 Tests bestanden (3,4 min, Lauf vom 7. Dezember nach allen Änderungen, auch nach der Überarbeitung der Spielansicht), 1 übersprungen: die Echtzeitmessung „Gemessene Spieldauer“ läuft nur auf Anforderung |
 | Playwright `e2e/screenshots.spec.ts` (`BILDER=1`) | Gesamtlauf vom 7. Dezember: 9 von 10 Tests bestanden (7,3 min); der zehnte („Regelheft, Archiv, 2D-Karte und Spielende“) nach einer Korrektur am Test einzeln bestanden (46 s). 84 Bilder in [bilder-eurolity](bilder-eurolity/) |
-| `npm run regeln-pdf` | `public/eurolity-spielregeln.pdf`, 7 Seiten A4, 2,5 MB (Stand 3.2); Seiten in der Druckansicht `?druck=regeln` ohne Überlauf geprüft |
+| `npm run regeln-pdf` | `public/eurolity-spielregeln.pdf`, 7 Seiten A4, 2,1 MB (Stand 1.0); Seiten in der Druckansicht `?druck=regeln` ohne Überlauf geprüft |
 
 **Regeltests (Vitest)**
 - **Einkommen:** Jede Siedlung bringt je 1 Kapital, Industrie und Wissen plus ihre Spezialisierung. Der Ausbau zur Stadt gibt +1 auf die Spezialisierung. Siedlungen bringen nie Diplomatie. Alle 31 Hauptstädte haben eine Spezialisierung mit Bonus 1 oder 2.
@@ -195,6 +195,46 @@ Ehrlich: Mit doppelt so vielen Zügen wachsen die Einnahmen stärker, und **die 
 
 **Nicht geprüft:** echte Geräte (nur Fenstergrößen im Browser), Leistung der Wolkenschatten auf schwachen Geräten, eine vollständige Online-Partie über zwei Runden mit Menschen.
 
+## Durchsicht 1.0 (8. Dezember 2026): Balance, Zugregeln, Meldungen, Klang, Gestaltung
+
+**Was sich geändert hat** (Einzelheiten in [CHANGELOG.md](../CHANGELOG.md))
+- **Balance (Regelversion 4):** In der zweiten Runde einer Epoche zahlt jede Siedlung nur ihre Spezialisierung. Raub und Sabotage zielen nur auf Delegationen mit mindestens so vielen Europapunkten (Aufholregel).
+- **Zugregeln:** Handeln und Investieren nur im eigenen Zug; die Engine lehnt Aktionen ab, die nicht von der Delegation am Zug kommen (`useGame.act`, offline wie online).
+- **Kompass fremder Delegationen:** Die schwebende 3D-Tafel über dem Tisch ragte beim Kameraflug in die Karte und flackerte. Sie ist entfernt; eine HTML-Einblendung oben zeigt „X dreht“ und danach das Ergebnis. Ändert sich die Dockhöhe während einer Kamerafahrt, wird der neue Bildausschnitt erst nach der Fahrt übernommen.
+- **Meldungen:** Zugbeginn, Fragenankündigung, zweite Runde, Aussetzen, Bauwerke und Boni als Karte in der Bildmitte mit eigenem Klang. Uhr der Geschichtsfrage tickt hörbar.
+- **Gestaltung:** Fraunces und Inter, keine Schrift unter 11 px, neue Gestaltungsschicht für Kopfleiste, Spielerkarten, Dock, Fenster, Meldungen, Menü und Unterseiten; Sehenswürdigkeiten nach Ländern.
+
+**Balance (Simulation, 1.200 Partien, Seed 50001, normale Schwierigkeit)**
+
+| Wert | 3.2 | 1.0 |
+|---|---|---|
+| Europapunkte je Delegation | 41,0 | 18,7 |
+| Siegerpunkte Ø | 65,3 | 26,3 |
+| Abstand Sieger – Zweiter Ø | 16,2 | 4,2 |
+| Abstand im Verhältnis zu den Siegerpunkten | 25 % | 16 % |
+| Siedlungen / Ausbauten / Sehenswürdigkeiten je Delegation | 6,5 / 4,5 / 9,6 | 5,6 / 1,8 / 4,3 |
+| Restvorrat am Ende | 36,3 | 17,2 |
+| Züge ohne mögliche Aktion | 3,9 % | 4,0 % |
+| Sabotage / Raub / Aussetzen | 8339 / 8618 / 8454 | 7360 / 7783 / 8454 |
+| Siegquote je Startstadt, Streuung | 13,6 Prozentpunkte | 10,0 Prozentpunkte |
+| Siegquote je Persönlichkeit | 19,5–20,5 % | 18,1–22,4 % |
+| Blockaden (Züge ab Runde 2) | 0,2 % | 0,2 % |
+| Simulierte Dauer 4 / 5 / 6 Delegationen | 7,1 / 8,8 / 10,4 min | 6,7 / 8,3 / 9,9 min |
+
+Ziel war ein Sieger bei etwa 20–30 EP mit kleinem Abstand. Das trifft die Simulation (26,3 EP, Abstand 4,2). Der Abstand ist noch größer als in 3.1 (2,0 bei 17,3 EP). **Mit Menschen ist das nicht geprüft.**
+
+**Geprüft**
+- `npx tsc --noEmit`: ohne Fehler. `npm test`: 72 Tests bestanden (neu: zweite Runde zahlt nur die Spezialisierung; Aufholregel für Raub und Sabotage; Spielstände der Regelversion 3 werden als Vorabversion erkannt). `npm run build`: erfolgreich.
+- Neue Browser-Tests: „1.0: Meldungen in der Bildmitte, Handeln nur im eigenen Zug, Dock und Frage ohne Kleintext“ (Meldungskarte höchstens 8 % der Breite und 15 % der Höhe von der Bildmitte entfernt; im fremden Zug sind Handeln und Investieren gesperrt; im Dock nur die Chronik; in der Frage keine Zeilen „Richtige Antwort:“/„Richtig:“) und „1.0: Sehenswürdigkeiten nach Ländern, mit Suche“ (31 Länder, Belarus zuerst, Suche „Eiffel“ ergibt Frankreich, Karte klappt auf). Der erste Test schlug im ersten Lauf fehl, weil er den eigenen Zug nicht beendete, wenn die eigene Delegation begann; danach korrigiert und zweimal bestanden.
+- Playwright `e2e/eurolity.spec.ts` + `e2e/online.spec.ts`, Gesamtlauf: 14 bestanden, 1 übersprungen (Echtzeitmessung nur auf Anforderung), 5,1 min.
+- `NETZ=echt npx playwright test e2e/online.spec.ts` gegen das Supabase-Projekt: bestanden (12,9 s).
+- Bildschirmfotos `BILDER=1`: im Gesamtlauf 7 von 10 bestanden; die drei Fehler lagen am Testskript (mehrdeutiger Knopfname „Zug beenden“ neben „Verstanden – Zug beenden“, alter Selektor des Archivs). Nach der Korrektur die drei einzeln bestanden (1,7 min). Entfernt: das veraltete `smartphone-09-baukarte.png` (wird nur aufgenommen, wenn ein Bauziel im Bild liegt). Die Regelbilder in `public/regeln/` stammen aus diesem Lauf.
+- Im Browser angesehen (1366 × 768 und 375 × 812): fremder Kompass am Tisch über mehrere Drehungen (Einblendung oben, keine Tafel in der Karte), Meldungen in der Mitte, Bestätigungsfenster bei Raub, Handelsangebot, Handelsfenster, aktives Dock mit pulsierendem „Zug beenden“, Archiv der Sehenswürdigkeiten, Hauptmenü. Auf dem Telefon lief die Kopfleiste zunächst 73 px über den Rand; behoben und mit Messung im Browser geprüft (Breite 375 px).
+- Klang: nur technisch geprüft (die Signale werden ohne Fehler erzeugt und geplant). **Nicht angehört** und nicht von Menschen bewertet.
+- Die PDF-Seiten wurden als Bilder einzeln angesehen (7 Seiten, 2,1 MB, kein Überlauf).
+
+**Nicht geprüft:** echte Geräte, Klangeindruck, Balance mit Menschen, Lesbarkeit für Menschen mit Sehschwäche (nur Mindestgröße der Schrift umgesetzt).
+
 ## Simulation
 
 Befehle und Rohdaten liegen in [simulation/](simulation/). Alle Läufe sind über den Seed wiederholbar.
@@ -207,7 +247,7 @@ Befehle und Rohdaten liegen in [simulation/](simulation/). Alle Läufe sind übe
 | ohne Raub und Sabotage | 600 | `ohne-raub-sabotage` |
 | simulierter Mensch mit 5 / 15 / 30 s Antwortzeit | je 300 | `mensch-5`, `mensch-15`, `mensch-30` |
 
-### Ergebnisse des Standardlaufs (1.200 Partien, Regelversion 3)
+### Ergebnisse des Standardlaufs (1.200 Partien, Regelversion 3, Stand 3.1 – aktuelle Werte im Abschnitt „Durchsicht 1.0“)
 
 **Je Delegation**
 

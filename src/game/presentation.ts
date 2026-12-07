@@ -26,6 +26,8 @@ export interface Presentation {
   needsAck: boolean
   /** Mindestdauer in ms (bei Meldungen ohne Bestätigung: Anzeigedauer) */
   minMs: number
+  /** kleine Zeile über dem Titel (z. B. „Epoche 2 · Runde 1 von 2“) */
+  kicker?: string
   title: string
   text: string
   tone: 'bad' | 'good' | 'turn'
@@ -81,32 +83,32 @@ export function presentationsFor(s: GameState, entries: LogEntry[], me: number, 
         break
       case 'skipTurn':
         // Eigenes Aussetzen bestätigt das Kompassfenster; fremdes kurz als Banner
-        if (e.p !== me) out.push({ id: nextId(), kind: 'skipOther', priority: 4, needsAck: false, minMs: 1800, title: `${name(e.p)} setzt aus`, text: 'Der Europakompass zeigt „Aussetzen“.', tone: 'bad', actor: e.p })
+        if (e.p !== me) out.push({ id: nextId(), kind: 'skipOther', priority: 4, needsAck: false, minMs: 1800, kicker: 'Europakompass', title: `${name(e.p)} setzt aus`, text: '', tone: 'bad', actor: e.p })
         break
       case 'pass':
-        out.push({ id: nextId(), kind: 'pass', priority: 7, needsAck: false, minMs: 2000, title: 'Zweite Runde', text: `Epoche ${e.round}: Jede Delegation ist noch einmal am Zug.`, tone: 'turn' })
+        out.push({ id: nextId(), kind: 'pass', priority: 7, needsAck: false, minMs: 2200, kicker: `Epoche ${e.round}`, title: 'Zweite Runde', text: 'Jede Delegation ist noch einmal am Zug.', tone: 'turn' })
         break
       case 'invest':
         if (e.p === me) {
           const l = landmarkById(e.landmark)
-          out.push({ id: nextId(), kind: 'landmark', priority: 5, needsAck: false, minMs: 2600, title: l?.name ?? 'Sehenswürdigkeit', text: `Gefördert! +${e.points} Europapunkte.`, tone: 'good', city: l?.city })
+          out.push({ id: nextId(), kind: 'landmark', priority: 5, needsAck: false, minMs: 2600, kicker: 'Sehenswürdigkeit gefördert', title: l?.name ?? 'Sehenswürdigkeit', text: `+${e.points} Europapunkte`, tone: 'good', city: l?.city })
         }
         break
       case 'upgrade':
-        if (e.p === me) out.push({ id: nextId(), kind: 'city', priority: 5, needsAck: false, minMs: 2200, title: 'Neue Stadt', text: `${cityName(e.city)} ist jetzt eine Stadt. +1 Europapunkt.`, tone: 'good', city: e.city })
+        if (e.p === me) out.push({ id: nextId(), kind: 'city', priority: 5, needsAck: false, minMs: 2200, kicker: 'Neue Stadt', title: cityName(e.city), text: `+${BALANCE.settlementPoints.perLevel} Europapunkt`, tone: 'good', city: e.city })
         break
       case 'settle':
-        if (e.p === me) out.push({ id: nextId(), kind: 'city', priority: 5, needsAck: false, minMs: 2000, title: 'Neue Siedlung', text: `${cityName(e.city)} gehört jetzt dir. +1 Europapunkt.`, tone: 'good', city: e.city })
+        if (e.p === me) out.push({ id: nextId(), kind: 'city', priority: 5, needsAck: false, minMs: 2000, kicker: 'Neue Siedlung', title: cityName(e.city), text: `+${BALANCE.settlementPoints.perLevel} Europapunkt`, tone: 'good', city: e.city })
         break
       case 'bonus':
-        if (e.p === me) out.push({ id: nextId(), kind: 'bonus', priority: 3, needsAck: false, minMs: 1800, title: 'Kompassbonus', text: 'Der Europakompass bringt dir Ressourcen.', tone: 'good', amount: e.gain })
+        if (e.p === me) out.push({ id: nextId(), kind: 'bonus', priority: 3, needsAck: false, minMs: 1800, kicker: 'Europakompass', title: 'Kompassbonus', text: '', tone: 'good', amount: e.gain })
         break
       case 'turn': {
-        const r = e.pass ? ` · Runde ${e.pass} von ${BALANCE.passes}` : ''
-        if (e.p === me) out.push({ id: nextId(), kind: 'turnMine', priority: 2, needsAck: false, minMs: 1400, title: 'Du bist am Zug', text: `Epoche ${e.round}${r}`, tone: 'turn', actor: e.p })
-        else out.push({ id: nextId(), kind: 'turnOther', priority: 2, needsAck: false, minMs: 1400, title: `${name(e.p)} ist am Zug`, text: `Epoche ${e.round}${r}`, tone: 'turn', actor: e.p })
-        // Danach kündigt sich die Frage an; sie erscheint erst, wenn beide Banner gelaufen sind.
-        out.push({ id: nextId(), kind: 'questionIntro', priority: 2, needsAck: false, minMs: 1100, title: 'Geschichtsfrage', text: 'Alle antworten – richtig bringt 1 Diplomatie.', tone: 'turn' })
+        const kicker = `Epoche ${e.round}` + (e.pass ? ` · Runde ${e.pass} von ${BALANCE.passes}` : '')
+        if (e.p === me) out.push({ id: nextId(), kind: 'turnMine', priority: 2, needsAck: false, minMs: 1700, kicker, title: 'Du bist am Zug', text: '', tone: 'turn', actor: e.p })
+        else out.push({ id: nextId(), kind: 'turnOther', priority: 2, needsAck: false, minMs: 1500, kicker, title: `${name(e.p)} ist am Zug`, text: '', tone: 'turn', actor: e.p })
+        // Danach kündigt sich die Frage an; sie erscheint erst, wenn beide Meldungen gelaufen sind.
+        out.push({ id: nextId(), kind: 'questionIntro', priority: 2, needsAck: false, minMs: 1400, kicker: `Epoche ${e.round}`, title: 'Geschichtsfrage', text: 'Alle antworten gleichzeitig', tone: 'turn' })
         break
       }
     }

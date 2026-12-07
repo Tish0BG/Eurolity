@@ -189,6 +189,7 @@ export function createWorld(
         if (!locked) {
           peekLimits()
           controls.enabled = mode === 'perspective'
+          flushInset()
         }
         done?.()
       }
@@ -770,6 +771,14 @@ export function createWorld(
     if (inset > 0 && h > inset) ortho.bottom -= ((ortho.top - ortho.bottom) * inset) / (h - inset)
     ortho.updateProjectionMatrix()
   }
+  /** Dockhöhe, die während einer Kamerafahrt eintraf */
+  let pendingInset: number | null = null
+  function flushInset() {
+    if (pendingInset === null) return
+    inset = pendingInset
+    pendingInset = null
+    resize()
+  }
   const ro = new ResizeObserver(resize)
   ro.observe(host)
   resize()
@@ -885,18 +894,11 @@ export function createWorld(
   function spinCompass(result: { sector: SectorId; angle: number; player?: number }, onStop: () => void) {
     const id = ++compassBusy
     const to = nextRotation(table.compass.angle, result, opts.reducedMotion)
-    const who = result.player ?? -1
-    const stop = () => {
-      if (who >= 0) table.compassSign({ player: who, sector: result.sector })
-      onStop()
-      // Schild bleibt eine Weile stehen und verschwindet dann wieder
-      setTimeout(() => id === compassBusy && table.compassSign(null), 6000)
-    }
+    const stop = () => onStop()
     if (opts.reducedMotion || mode !== 'perspective' || frozen) {
       table.compass.spinTo(to, 0, stop)
       return
     }
-    if (who >= 0) table.compassSign({ player: who })
     // Kamera zum Kompass, nach dem Stillstand zurück in die Ruheansicht
     clearTimeout(returnTimer)
     locked = true
@@ -909,6 +911,7 @@ export function createWorld(
         setTimeout(() => {
           if (id !== compassBusy) return
           locked = false
+          flushInset()
           goRest(800)
         }, 1700)
       })
@@ -951,6 +954,12 @@ export function createWorld(
     },
     setInset(px: number) {
       const v = Math.max(0, Math.round(px))
+      // Während einer Kamerafahrt (Kompass) erst danach übernehmen – sonst springt das Bild
+      if (moving || locked) {
+        pendingInset = v === inset ? null : v
+        return
+      }
+      pendingInset = null
       if (v === inset) return
       inset = v
       resize()

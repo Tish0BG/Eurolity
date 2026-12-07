@@ -18,6 +18,7 @@ import {
   settlementPoints,
   buildableRoads,
   repairPayment,
+  robTargets,
   sabotageTargets,
   serializeGame,
   validateAction,
@@ -333,6 +334,27 @@ describe('Bauen, Produktion und Investitionen', () => {
     want[prof.spec] += 1
     expect(incomeOf(s, p)).toEqual(want)
     expect(incomeOf(s, p).D).toBe(0)
+  })
+  it('zweite Runde einer Epoche: jede Siedlung zahlt nur ihre Spezialisierung', () => {
+    expect(BALANCE.production.secondPassBase).toBe(false)
+    const s = ready()
+    const p = s.active
+    const prof = profileOf(s.players[p].start!)
+    const want = stock()
+    want[prof.spec] = prof.bonus
+    expect(incomeOf(s, p, 2)).toEqual(want)
+  })
+  it('Aufholregel: Raub nur gegen Delegationen mit mindestens so vielen Europapunkten', () => {
+    expect(BALANCE.compass.onlyAhead).toBe(true)
+    const s = ready()
+    const p = s.active
+    const other = s.players.find((x) => x.id !== p)!.id
+    for (const x of s.players) x.stock = stock({ K: 2 })
+    expect(robTargets(s, p)).toContain(other)
+    for (const c of capitals.map((c) => c.id).filter((c) => !s.settlements[c]).slice(0, 3)) s.settlements[c] = { owner: p, level: 2 }
+    expect(pointsOf(s, p)).toBeGreaterThan(pointsOf(s, other))
+    expect(robTargets(s, p)).toEqual([])
+    expect(robTargets(s, other)).toContain(p)
   })
   it('alle 31 Hauptstädte haben eine Spezialisierung mit Bonus 1 oder 2 und ohne Diplomatie', () => {
     for (const c of capitals) {
@@ -651,6 +673,7 @@ describe('Determinismus und Spielstände', () => {
     expect(() => deserializeGame(JSON.stringify({ format: 'EUROPA', version: 4 }))).toThrow(LegacySaveError)
     expect(() => deserializeGame(JSON.stringify({ format: 'EUROLITY', rules: 1, actions: [] }))).toThrow(/gemeinsamen Straßen/)
     expect(() => deserializeGame(JSON.stringify({ format: 'EUROLITY', rules: 2, actions: [] }))).toThrow(/Industrieanlagen/)
+    expect(() => deserializeGame(JSON.stringify({ format: 'EUROLITY', rules: 3, actions: [] }))).toThrow(LegacySaveError)
   })
   it('getLegalActions liefert nur gültige Aktionen', () => {
     const s = until(applyAction(afterSetup(4, 5, 0), { type: 'ack' }), (x) => x.phase === 'actions')

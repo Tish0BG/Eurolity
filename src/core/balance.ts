@@ -1,5 +1,5 @@
 /**
- * Zentrale Spielwerte von EUROLITY (Regelversion 3).
+ * Zentrale Spielwerte von EUROLITY 1.0.
  * Alle Zahlen im Regelheft, in Vorschauen und in der Simulation stammen von hier.
  * Änderungen nur nach einer Simulation (npm run simulate), siehe docs/TESTBERICHT-EUROLITY.md.
  */
@@ -32,8 +32,9 @@ export const BALANCE = {
    * Produktion je eigener Siedlung zu Beginn des eigenen Zuges:
    * 1 Kapital, 1 Industrie, 1 Wissen, dazu der Bonus der Spezialisierung (src/data/cityProfiles.ts).
    * Stufe 2 erhöht den Bonus um 1. Siedlungen bringen nie Diplomatie.
+   * secondPassBase false: In der zweiten Runde einer Epoche zahlt jede Siedlung nur ihre Spezialisierung.
    */
-  production: { base: 1, levelBonus: 1 },
+  production: { base: 1, levelBonus: 1, secondPassBase: false },
   /** Europapunkte je Siedlung: Stufe 1 = 1, Stufe 2 = 2; die Startstadt zählt einen Punkt weniger. */
   settlementPoints: { perLevel: 1, startMalus: 1 },
   landmark: {
@@ -58,6 +59,8 @@ export const BALANCE = {
     ] as { id: SectorId; weight: number }[],
     bonus: { kapital: 2, industrie: 2, wissen: 2, wahl: 2 },
     robMax: 3,
+    /** Aufholregel: Raub und Sabotage treffen nur Delegationen mit mindestens so vielen Europapunkten */
+    onlyAhead: true,
     /** bevorzugte Reparatur; fehlt etwas, zählt Kapital, Industrie oder Wissen (insgesamt 2, nie Diplomatie) */
     repair: stock({ K: 1, I: 1 }),
   },
@@ -84,11 +87,11 @@ export const sectorName: Record<SectorId, string> = {
   aussetzen: 'Aussetzen',
 }
 export const sectorText: Record<SectorId, string> = {
-  kapital: '+2 Kapital',
-  industrie: '+2 Industrie',
-  wissen: '+2 Wissen',
-  wahl: '2 Kapital, Industrie oder Wissen nach Wahl',
-  raub: 'Nimm einer Delegation bis zu 3 Ressourcen',
+  kapital: `+${BALANCE.compass.bonus.kapital} Kapital`,
+  industrie: `+${BALANCE.compass.bonus.industrie} Industrie`,
+  wissen: `+${BALANCE.compass.bonus.wissen} Wissen`,
+  wahl: `${BALANCE.compass.bonus.wahl} Kapital, Industrie oder Wissen nach Wahl`,
+  raub: `Nimm einer Delegation bis zu ${BALANCE.compass.robMax} Ressourcen`,
   sabotage: 'Beschädige eine gegnerische Siedlung',
   aussetzen: 'Deine Aktionsphase entfällt',
 }

@@ -4,6 +4,7 @@
  * onStop meldet, wenn die Scheibe wirklich stillsteht – erst dann darf das Ergebnis erscheinen.
  */
 import { useEffect, useRef, useState } from 'react'
+import { ArrowLeftRight, BookOpen, Cog, Euro, Pause, Sparkles, TriangleAlert, type LucideIcon } from 'lucide-react'
 import { BALANCE, sectorName, type SectorId } from '../core/balance'
 
 export const COMPASS_FILL: Record<SectorId, string> = {
@@ -23,6 +24,20 @@ export const COMPASS_SYMBOL: Record<SectorId, string> = {
   raub: '⇄',
   sabotage: '⚠︎',
   aussetzen: '⏸︎',
+}
+const SECTOR_ICON: Record<SectorId, LucideIcon> = {
+  kapital: Euro,
+  industrie: Cog,
+  wissen: BookOpen,
+  wahl: Sparkles,
+  raub: ArrowLeftRight,
+  sabotage: TriangleAlert,
+  aussetzen: Pause,
+}
+/** Feldsymbol als Vektor-Icon für die Oberfläche (die Scheibe selbst zeichnet COMPASS_SYMBOL) */
+export function SectorIcon({ id, size = 18 }: { id: SectorId; size?: number }) {
+  const I = SECTOR_ICON[id]
+  return <I size={size} strokeWidth={2.2} aria-hidden="true" />
 }
 /** Kurze Beschriftung auf der Scheibe */
 export const COMPASS_LABEL: Record<SectorId, string> = {
@@ -156,7 +171,7 @@ export function CompassLegend() {
       {spans().map((x) => (
         <li key={x.id}>
           <span className="swatch" style={{ background: COMPASS_FILL[x.id] }}>
-            {COMPASS_SYMBOL[x.id]}
+            <SectorIcon id={x.id} size={13} />
           </span>
           {sectorName[x.id]} <small>{Math.round(x.share * 100)} %</small>
         </li>

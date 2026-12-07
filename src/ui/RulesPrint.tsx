@@ -38,7 +38,7 @@ function Page({ n, title, kicker, children }: { n: number; title?: string; kicke
       )}
       <div className="pp-body">{children}</div>
       <footer className="pp-foot">
-        <span>EUROLITY · Spielregeln</span>
+        <span>EUROLITY 1.0 · Spielregeln</span>
         <span>{n}</span>
       </footer>
     </section>
@@ -58,7 +58,7 @@ function Shot({ name, caption, step }: { name: string; caption: ReactNode; step?
 }
 
 const TURN: { t: string; d: ReactNode }[] = [
-  { t: 'Am Zug', d: <>Eine Meldung zeigt, wer am Zug ist. Jede Siedlung dieser Delegation zahlt jetzt ihre Einnahmen.</> },
+  { t: 'Am Zug', d: <>Eine Meldung zeigt, wer am Zug ist. Jede Siedlung dieser Delegation zahlt jetzt ihre Einnahmen{B.production.secondPassBase ? '' : ' (in der zweiten Runde nur die Spezialisierung)'}.</> },
   { t: 'Geschichtsfrage', d: <>Die Frage wird angekündigt, dann antworten alle gleichzeitig, {B.question.seconds} Sekunden. Richtig: +{B.question.reward} Diplomatie.</> },
   { t: 'Europakompass', d: <>Wer am Zug ist, dreht einmal. Erst wenn die Scheibe stillsteht, gilt das Feld – vorher ist keine Aktion möglich.</> },
   { t: 'Freie Aktionen', d: <>Bauen, handeln, investieren – so oft deine Ressourcen reichen.</> },
@@ -94,7 +94,7 @@ export function RulesPrint() {
           <b>Ziel:</b> Baue Straßen zwischen Hauptstädten, gründe Siedlungen, baue sie zu Städten aus und fördere Sehenswürdigkeiten. Wer nach {B.rounds} Epochen die meisten <b>Europapunkte</b> hat, gewinnt.
         </p>
         <footer className="pp-foot">
-          <span>EUROLITY · Entdecke Europa. Baue Geschichte.</span>
+          <span>EUROLITY 1.0 · Entdecke Europa. Baue Geschichte.</span>
           <span>1</span>
         </footer>
       </section>
@@ -256,6 +256,7 @@ export function RulesPrint() {
             </ul>
             <p className="pp-small">
               Beispiel: Eine Siedlung in einer Industrie-Hauptstadt (+1) bringt {B.production.base} Kapital, {B.production.base + 1} Industrie und {B.production.base} Wissen; als Stadt {B.production.base + 1 + B.production.levelBonus} Industrie. Neue Siedlungen liefern erst in deinem nächsten Zug. Siedlungen bringen nie Diplomatie.
+              {!B.production.secondPassBase && <> <b>In der zweiten Runde einer Epoche</b> zahlt jede Siedlung nur ihre Spezialisierung.</>}
             </p>
           </div>
         </div>
@@ -304,7 +305,7 @@ export function RulesPrint() {
                   <td>
                     <b>{sectorName[x.id]}</b>
                   </td>
-                  <td className="num">{pct(x.weight)}</td>
+                  <td className="num nowrap">{pct(x.weight)}</td>
                   <td>{sectorText[x.id]}</td>
                 </tr>
               ))}
@@ -341,7 +342,14 @@ export function RulesPrint() {
           <p>
             <b>Sabotage:</b> Du wählst eine gegnerische Siedlung. Ihr Besitzer zahlt sofort {B.compass.repair.K + B.compass.repair.I} Ressourcen Reparatur (bevorzugt {cost(B.compass.repair)}, sonst Kapital, Industrie oder Wissen). Kann er das nicht, verliert er die Siedlung und ihre Europapunkte; Straßen und geförderte Sehenswürdigkeiten bleiben. Die letzte Siedlung einer Delegation ist geschützt.
           </p>
-          <p className="pp-small">Gibt es kein gültiges Ziel, entfällt der Effekt.</p>
+          <p>
+            {B.compass.onlyAhead && (
+              <>
+                <b>Aufholregel:</b> Raub und Sabotage treffen nur Delegationen mit mindestens so vielen Europapunkten wie du.{' '}
+              </>
+            )}
+            Gibt es kein gültiges Ziel, entfällt der Effekt.
+          </p>
         </div>
       </Page>
 

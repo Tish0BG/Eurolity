@@ -170,8 +170,8 @@ export interface Clock {
 
 export interface GameState {
   format: 'EUROLITY'
-  /** Regelversion 3: exklusive Straßen, kein Gesamtzeitlimit, Europapunkte aus Siedlungen, Spezialisierungen, Diplomatie als Handelswährung. */
-  rules: 3
+  /** Regelversion 4 = EUROLITY 1.0: exklusive Straßen, zwei Runden je Epoche, gleich große Kompassfelder, zweite Runde nur Spezialisierung, Aufholregel. */
+  rules: 4
   config: GameConfig
   seed: number
   rng: number

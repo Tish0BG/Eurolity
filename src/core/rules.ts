@@ -1,5 +1,5 @@
 /**
- * EUROLITY – Spielregeln (Regelversion 3: exklusive Straßen, kein Gesamtzeitlimit,
+ * EUROLITY 1.0 – Spielregeln (Regelversion 4, aufbauend auf Regelversion 3: exklusive Straßen, kein Gesamtzeitlimit,
  * Europapunkte aus Siedlungen, Spezialisierungen der Hauptstädte, Diplomatie als Handelswährung).
  * Die Engine ist rein und deterministisch: Gleicher Seed + gleiche Aktionen = gleiche Partie.
  * Die Oberfläche fragt hier nach, was erlaubt ist, und implementiert keine eigenen Regeln.
@@ -70,7 +70,7 @@ export function createGame(config: GameConfig, seed: number): GameState {
   if (n < 4 || n > 6) throw new Error('EUROLITY wird mit vier bis sechs Delegationen gespielt.')
   const s: GameState = {
     format: 'EUROLITY',
-    rules: 3,
+    rules: 4,
     config,
     seed,
     rng: seed >>> 0 || 1,
@@ -183,12 +183,14 @@ export function unlockEpoch(l: Landmark) {
   return i < 0 ? 5 : i + 1
 }
 
-export function incomeRows(s: GameState, p: number): IncomeRow[] {
+export function incomeRows(s: GameState, p: number, pass = s.pass): IncomeRow[] {
   const P = BALANCE.production
   return settlementsOf(s, p).map((city) => {
     const x = s.settlements[city]
     const prof = profileOf(city)
-    const row: IncomeRow = { city, K: P.base, I: P.base, W: P.base, notes: [] }
+    // In der zweiten Runde einer Epoche zahlt jede Siedlung nur ihre Spezialisierung
+    const base = pass === 1 || P.secondPassBase ? P.base : 0
+    const row: IncomeRow = { city, K: base, I: base, W: base, notes: [] }
     const bonus = prof.bonus + (x.level >= 2 ? P.levelBonus : 0)
     row[prof.spec] += bonus
     row.notes.push(`${prof.reason}: +${bonus} ${resName[prof.spec]}`)
@@ -218,14 +220,20 @@ export function marketRate(s: GameState, p: number, give: Res): number | null {
 }
 /** Diplomatie-Gebühr eines Handelsangebots: 1 je Ressource, die die anbietende Delegation erhält. */
 export const tradeFee = (get: Stock) => total(get) * BALANCE.tradeFee
-export function incomeOf(s: GameState, p: number): Stock {
+export function incomeOf(s: GameState, p: number, pass = s.pass): Stock {
   const out = stock()
-  for (const r of incomeRows(s, p)) {
+  for (const r of incomeRows(s, p, pass)) {
     out.K += r.K
     out.I += r.I
     out.W += r.W
   }
   return out
+}
+/** Einnahmen im nächsten eigenen Zug (in der zweiten Runde einer Epoche nur die Spezialisierung). */
+export function nextIncome(s: GameState, p: number): Stock {
+  const done = s.phase !== 'epoch' && s.phase !== 'setup' && s.order.indexOf(p) <= s.slot
+  const pass = !done ? s.pass : s.pass < BALANCE.passes ? s.pass + 1 : 1
+  return incomeOf(s, p, pass)
 }
 
 /**
@@ -252,13 +260,17 @@ export function repairPayment(have: Stock): Stock | null {
 /** Gültige Sabotageziele: fremde Siedlungen, aber nie die letzte Siedlung einer Delegation. */
 export function sabotageTargets(s: GameState, p: number) {
   return Object.entries(s.settlements)
-    .filter(([, x]) => x.owner !== p && settlementsOf(s, x.owner).length > 1)
+    .filter(([, x]) => x.owner !== p && settlementsOf(s, x.owner).length > 1 && notBehind(s, x.owner, p))
     .map(([city]) => city)
+}
+/** Raub und Sabotage treffen nur Delegationen mit mindestens so vielen Europapunkten (Aufholregel). */
+function notBehind(s: GameState, target: number, p: number) {
+  return !BALANCE.compass.onlyAhead || pointsOf(s, target) >= pointsOf(s, p)
 }
 /** Raubbare Ressourcen: Kapital, Industrie und Wissen (Diplomatie gibt es nur für richtige Antworten). */
 const robbable = (x: Stock) => x.K + x.I + x.W
 export const robTargets = (s: GameState, p: number) =>
-  s.players.filter((x) => x.id !== p && robbable(x.stock) > 0).map((x) => x.id)
+  s.players.filter((x) => x.id !== p && robbable(x.stock) > 0 && notBehind(s, x.id, p)).map((x) => x.id)
 
 /** Darf diese Hauptstadt als Startstadt gewählt werden? */
 function startAllowed(s: GameState, city: string) {
@@ -837,14 +849,14 @@ export function getLegalActions(s: GameState): GameAction[] {
 // ------------------------------------------------------------------ Speichern und Laden
 export interface SaveFile {
   format: 'EUROLITY'
-  rules: 3
+  rules: 4
   config: GameConfig
   seed: number
   actions: GameAction[]
   state: GameState
 }
 export function serializeGame(state: GameState, actions: GameAction[]) {
-  const save: SaveFile = { format: 'EUROLITY', rules: 3, config: state.config, seed: state.seed, actions, state }
+  const save: SaveFile = { format: 'EUROLITY', rules: 4, config: state.config, seed: state.seed, actions, state }
   return JSON.stringify(save)
 }
 /** Lädt einen Spielstand und prüft ihn durch Wiederholung aller Aktionen. */
@@ -858,8 +870,8 @@ export function deserializeGame(json: string): { state: GameState; actions: Game
   if (data.format === 'EUROPA') throw new LegacySaveError()
   if (data.format === 'EUROLITY' && (data.rules as number) === 1) throw new LegacySaveError('rules1')
   if (data.format === 'EUROLITY' && (data.rules as number) === 2) throw new LegacySaveError('rules2')
-  if (data.format !== 'EUROLITY' || data.rules !== 3) throw new Error('Diese Regelversion kennt EUROLITY nicht.')
-  if (data.state && (data.state as Partial<GameState>).pass === undefined) throw new LegacySaveError('rules3')
+  if (data.format === 'EUROLITY' && (data.rules as number) === 3) throw new LegacySaveError('rules3')
+  if (data.format !== 'EUROLITY' || data.rules !== 4) throw new Error('Diese Regelversion kennt EUROLITY nicht.')
   let s = createGame(data.config, data.seed)
   for (const a of data.actions) s = applyAction(s, a)
   if (JSON.stringify(s) !== JSON.stringify(data.state)) throw new Error('Der Spielstand wurde verändert und kann nicht geladen werden.')
@@ -871,10 +883,10 @@ export class LegacySaveError extends Error {
       kind === 'europa'
         ? 'Dies ist ein Spielstand des früheren Spiels EUROPA. Er kann exportiert, aber nicht in EUROLITY gespielt werden.'
         : kind === 'rules1'
-          ? 'Dieser Spielstand stammt aus EUROLITY 1.0 mit gemeinsamen Straßen und Zeitlimit. Er kann exportiert, aber nach den neuen Regeln nicht fortgesetzt werden.'
+          ? 'Dieser Spielstand stammt aus einer Vorabversion (Entwicklungsstand 1) mit gemeinsamen Straßen und Zeitlimit. Er kann exportiert, aber in EUROLITY 1.0 nicht fortgesetzt werden.'
           : kind === 'rules3'
-            ? 'Dieser Spielstand stammt aus EUROLITY 3.1 mit einer Runde je Epoche. Er kann exportiert, aber nach den neuen Regeln (zwei Runden je Epoche, gleich große Kompassfelder) nicht fortgesetzt werden.'
-            : 'Dieser Spielstand stammt aus EUROLITY 2.0 mit Industrieanlagen, Instituten und Metropolen. Er kann exportiert, aber nach den neuen Regeln nicht fortgesetzt werden.'
+            ? 'Dieser Spielstand stammt aus einer Vorabversion (Entwicklungsstand 3.x). Er kann exportiert, aber mit den Regeln von EUROLITY 1.0 (neue Einnahmen in der zweiten Runde, Aufholregel) nicht fortgesetzt werden.'
+            : 'Dieser Spielstand stammt aus einer Vorabversion (Entwicklungsstand 2) mit Industrieanlagen, Instituten und Metropolen. Er kann exportiert, aber in EUROLITY 1.0 nicht fortgesetzt werden.'
     )
   }
 }

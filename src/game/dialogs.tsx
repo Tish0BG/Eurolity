@@ -7,7 +7,7 @@ import { robTargets, sabotageTargets, repairPayment, total, tradeFee, unlockEpoc
 import { landmarks } from '../data/landmarks'
 import { Avatar, ColorMark, ResAmount, ResIcon } from '../ui/brand'
 import { Emblem } from '../ui/emblems'
-import { COMPASS_FILL, COMPASS_SYMBOL, CompassLegend } from './Compass'
+import { COMPASS_FILL, CompassLegend, SectorIcon } from './Compass'
 import { Compass3D } from './Compass3D'
 import { amount, cityName } from './text'
 import type { Game } from './useGame'
@@ -139,7 +139,7 @@ export function EpochIntro({ g }: { g: Game }) {
 
 // ------------------------------------------------------------------ Frage
 export function QuestionDialog({ g }: { g: Game }) {
-  useTicker(200)
+  useTicker(100)
   const { s, me } = g
   const qs = s.question!
   const q = questionById(qs.id)!
@@ -150,6 +150,16 @@ export function QuestionDialog({ g }: { g: Game }) {
   const revealed = qs.shown
   const used = revealed ? s.clock.question + g.elapsed() / 1000 : 0
   const left = Math.max(0, qs.limit - used)
+  // Uhr: jede Sekunde „tik“ oder „tak“, in den letzten 5 Sekunden doppelt so schnell und heller; danach ein kurzer Ton
+  const half = timed && revealed ? Math.ceil(left * 2) : -1
+  useEffect(() => {
+    if (half < 0) return
+    if (half === 0) {
+      if (mine === null) play('timeUp')
+    } else if (left <= 5) play('clockUrgent')
+    else if (half % 2 === 0) play(half % 4 === 0 ? 'clockTick' : 'clockTock')
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [half])
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const n = Number(e.key)
@@ -201,9 +211,6 @@ export function QuestionDialog({ g }: { g: Game }) {
             )
           })}
         </footer>
-        <p className="muted small">
-          Richtige Antwort: +{BALANCE.question.reward} Diplomatie. Antworten bleiben bis zur Auflösung verdeckt. Tasten 1–4 wählen.
-        </p>
       </div>
     </Dialog>
   )
@@ -242,9 +249,6 @@ export function QuestionResult({ g }: { g: Game }) {
         </p>
         <p>{q.explanation}</p>
         {entry && <p className="muted small">Archiv: {entry.title}</p>}
-        <p className="muted small">
-          Richtig: {s.players.map((p, i) => (qs.answers[i] === qs.correct ? (i === me ? 'Du' : p.name) : null)).filter(Boolean).join(', ') || 'niemand'}
-        </p>
         <button className="btn primary" autoFocus disabled={g.ackWaiting} onClick={() => g.act({ type: 'ack' })}>
           {g.ackWaiting ? 'Warte auf die anderen …' : 'Weiter'}
         </button>
@@ -291,7 +295,7 @@ export function CompassDialog({ g, shownSpin, onDone, onStopped, reduce, table }
         {spinning && revealed && sector && (
           <>
             <h3 className="sector-result" style={{ ['--c' as string]: COMPASS_FILL[sector] }}>
-              <span aria-hidden="true">{COMPASS_SYMBOL[sector]}</span> {sectorName[sector]}
+              <SectorIcon id={sector} size={20} /> {sectorName[sector]}
             </h3>
             <p>{effectText(s, sector)}</p>
             <ResultButton g={g} sector={sector} onDone={() => onDone(spin!.i)} />
@@ -322,7 +326,7 @@ export function CompassDialog({ g, shownSpin, onDone, onStopped, reduce, table }
         {spinning && revealed && sector && (
           <>
             <h3 className="sector-result" style={{ ['--c' as string]: COMPASS_FILL[sector] }}>
-              <span aria-hidden="true">{COMPASS_SYMBOL[sector]}</span> {sectorName[sector]}
+              <SectorIcon id={sector} size={20} /> {sectorName[sector]}
             </h3>
             <p>{effectText(s, sector)}</p>
             <ResultButton g={g} sector={sector} onDone={() => onDone(spin!.i)} />
@@ -391,7 +395,10 @@ export function EffectDialog({ g, pickCity, onPickCity }: { g: Game; pickCity: s
     const max = t ? Math.min(BALANCE.compass.robMax, total(t.stock)) : 0
     return (
       <Dialog title="Ressourcenraub" wide>
-        <p>Wähle eine Delegation und nimm bis zu {BALANCE.compass.robMax} ihrer vorhandenen Ressourcen.</p>
+        <p>
+          Wähle eine Delegation und nimm bis zu {BALANCE.compass.robMax} ihrer vorhandenen Ressourcen.
+          {BALANCE.compass.onlyAhead && ' Nur Delegationen mit mindestens so vielen Europapunkten wie du.'}
+        </p>
         <div className="target-row">
           {targets.map((p) => {
             const pl = s.players[p]
@@ -455,7 +462,10 @@ export function EffectDialog({ g, pickCity, onPickCity }: { g: Game; pickCity: s
     const pay = owner ? repairPayment(owner.stock) : null
     return (
       <Dialog title="Sabotage" wide>
-        <p>Wähle eine gegnerische Siedlung – auf der Karte oder in der Liste. Die letzte Siedlung einer Delegation ist geschützt.</p>
+        <p>
+          Wähle eine gegnerische Siedlung – auf der Karte oder in der Liste. Die letzte Siedlung einer Delegation ist geschützt
+          {BALANCE.compass.onlyAhead ? ', ebenso Delegationen mit weniger Europapunkten als du.' : '.'}
+        </p>
         <div className="target-row">
           {targets.map((c) => {
             const x = s.settlements[c]

@@ -154,11 +154,11 @@ test('Speichern und Fortsetzen ohne doppelte Effekte', async ({ page }) => {
   await pickStart(page)
   // Im Testmodus ?schnell bestätigt sich die Epochenkarte selbst
   await expect(page.locator('.question')).toBeVisible({ timeout: 15000 })
-  const before = await page.evaluate(() => JSON.parse(localStorage.getItem('eurolity-autosave-3')!).state)
+  const before = await page.evaluate(() => JSON.parse(localStorage.getItem('eurolity-autosave-4')!).state)
   await page.reload()
   await page.locator('.menu-item', { hasText: 'Spielen' }).click()
   await page.locator('.continue-card').getByRole('button', { name: 'Fortsetzen' }).click()
-  const after = await page.evaluate(() => JSON.parse(localStorage.getItem('eurolity-autosave-3')!).state)
+  const after = await page.evaluate(() => JSON.parse(localStorage.getItem('eurolity-autosave-4')!).state)
   expect(after.players.map((p: { stock: unknown }) => p.stock)).toEqual(before.players.map((p: { stock: unknown }) => p.stock))
   expect(after.clock.played).toBeGreaterThanOrEqual(before.clock.played)
   await expect(page.locator('.question')).toBeVisible()
@@ -376,7 +376,7 @@ test('Gemessene Spieldauer', async ({ page }) => {
     await page.waitForTimeout(250)
   }
   const wall = (Date.now() - t0) / 1000
-  const played = await page.evaluate(() => JSON.parse(localStorage.getItem('eurolity-autosave-3')!).state.clock.played)
+  const played = await page.evaluate(() => JSON.parse(localStorage.getItem('eurolity-autosave-4')!).state.clock.played)
   console.log(`DAUER ${players} Delegationen: Echtzeit ${(wall / 60).toFixed(1)} min, Stoppuhr ${(played / 60).toFixed(1)} min`)
   // Kein Limit mehr: Stoppuhr und Echtzeit sollen übereinstimmen
   expect(Math.abs(played - wall)).toBeLessThan(30)
@@ -397,4 +397,74 @@ test('Territorien: Startstadt erzeugt ein Gebiet, „Besitz anzeigen“ schaltet
   await expect(page.getByRole('button', { name: /^Besitz anzeigen: Nur Grenzen/ })).toBeVisible()
   // Nur Grenzen: keine Füllflächen mehr
   await expect(page.getByTestId('territory').locator('path[opacity="0.22"], path[opacity="0.32"]')).toHaveCount(0)
+})
+
+test('1.0: Meldungen in der Bildmitte, Handeln nur im eigenen Zug, Dock und Frage ohne Kleintext', async ({ page }) => {
+  test.setTimeout(240000)
+  await prepare(page, '2d', { 'eurolity-prefs': JSON.stringify({ music: 0, effects: 0, graphics: '2d', botSpeed: 'fast', reduceMotion: false }) })
+  // Entwicklungsparameter: der eigene Kompass zeigt immer den Kapitalbonus (kein Ziel zu wählen)
+  await page.goto('/?kompass=kapital')
+  await page.locator('.menu-item', { hasText: 'Spielen' }).click()
+  await page.getByRole('button', { name: /Gegen Computer/ }).click()
+  await page.getByRole('button', { name: 'Partie starten' }).click()
+  await pickStart(page)
+  await page.getByRole('button', { name: 'Epoche beginnen' }).click({ timeout: 15000 })
+  // Im Dock gibt es nur noch die Chronik als Werkzeug (Spielregeln und Pause stehen im Menü oben rechts)
+  await expect(page.locator('.dock .tools button')).toHaveCount(1)
+  await expect(page.locator('.dock .tools button')).toHaveAttribute('aria-label', 'Chronik')
+  const vp = page.viewportSize()!
+  let bannerChecked = false
+  let foreignChecked = false
+  let questionChecked = false
+  const until = Date.now() + 150000
+  const spin = page.getByRole('button', { name: 'Kompass drehen', exact: true })
+  const endTurn = page.getByRole('button', { name: 'Zug beenden' })
+  while (Date.now() < until && !(bannerChecked && foreignChecked && questionChecked)) {
+    // Meldungskarte: in der Mitte des Bildschirms
+    const box = await page.locator('.pres-banner-card').boundingBox().catch(() => null)
+    if (box) {
+      expect(Math.abs(box.x + box.width / 2 - vp.width / 2)).toBeLessThan(vp.width * 0.08)
+      expect(Math.abs(box.y + box.height / 2 - vp.height / 2)).toBeLessThan(vp.height * 0.15)
+      bannerChecked = true
+    }
+    // Fremder Zug: Handeln und Investieren gesperrt
+    const active = (await page.getByTestId('active').textContent().catch(() => '')) ?? ''
+    if (!foreignChecked && active && !active.includes('Du') && !(await page.locator('.dialog-layer').isVisible().catch(() => false))) {
+      await expect(page.getByRole('button', { name: 'Handeln' })).toBeDisabled()
+      await expect(page.getByRole('button', { name: 'Investieren' })).toBeDisabled()
+      foreignChecked = true
+    }
+    // Geschichtsfrage: keine Zusatzzeilen zur Belohnung und zu den richtigen Antworten (nur noch die Farbmarken)
+    if (await page.locator('.question').isVisible().catch(() => false)) {
+      await expect(page.locator('.question')).not.toContainText('Richtige Antwort:')
+      await expect(page.locator('.question')).not.toContainText(/Richtig: \S/)
+      questionChecked = true
+    }
+    if (await page.getByRole('button', { name: 'Verstanden', exact: true }).isVisible()) await page.getByRole('button', { name: 'Verstanden', exact: true }).click({ timeout: 3000 }).catch(() => undefined)
+    else if (await page.locator('.question button.answer:not([disabled])').first().isVisible().catch(() => false)) await page.keyboard.press('1')
+    else if (await page.getByRole('button', { name: 'Weiter', exact: true }).isVisible()) await page.getByRole('button', { name: 'Weiter', exact: true }).click({ timeout: 3000 }).catch(() => undefined)
+    else if (await page.getByRole('button', { name: 'Ablehnen', exact: true }).isVisible()) await page.getByRole('button', { name: 'Ablehnen', exact: true }).click({ timeout: 3000 }).catch(() => undefined)
+    // Eigener Zug (falls die eigene Delegation beginnt): drehen, Zug beenden, damit fremde Züge folgen
+    else if (await spin.isVisible().catch(() => false)) await spin.click({ timeout: 3000 }).catch(() => undefined)
+    else if (!(await page.locator('.dialog-layer').isVisible().catch(() => false)) && (await endTurn.isEnabled().catch(() => false))) await endTurn.click({ timeout: 3000 }).catch(() => undefined)
+    else await page.waitForTimeout(50)
+  }
+  expect(bannerChecked).toBe(true)
+  expect(questionChecked).toBe(true)
+  expect(foreignChecked).toBe(true)
+})
+
+test('1.0: Sehenswürdigkeiten nach Ländern, mit Suche', async ({ page }) => {
+  await prepare(page, '2d')
+  await page.goto('/?schnell')
+  await page.locator('.menu-item', { hasText: 'Geschichte entdecken' }).click()
+  await page.getByRole('tab', { name: 'Sehenswürdigkeiten' }).click()
+  const countries = page.getByTestId('lmk-country')
+  await expect(countries).toHaveCount(31)
+  await expect(countries.first().locator('h2')).toHaveText('Belarus')
+  await page.getByRole('searchbox', { name: 'Suchen' }).fill('Eiffel')
+  await expect(countries).toHaveCount(1)
+  await expect(countries.first().locator('h2')).toHaveText('Frankreich')
+  await countries.first().locator('.lmk-head').first().click()
+  await expect(countries.first().locator('.lmk-body')).toBeVisible()
 })
