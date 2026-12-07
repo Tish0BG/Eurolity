@@ -5,17 +5,19 @@
  *   Diese Fenster schließen sich nie von selbst; sie warten auf „Verstanden“.
  *   (Eingehende Handelsangebote haben bereits ein eigenes Fenster, das auf eine Antwort wartet.)
  * - Erfolg (schließt sich selbst): eigene Sehenswürdigkeit, neue Siedlung oder Stadt, eigener Raub, Kompassbonus.
- * - Zugbeginn: eigener Zug groß, fremder Zug kompakt.
+ * - Zugbeginn: eigener Zug groß, fremder Zug kompakt, danach der Hinweis auf die Geschichtsfrage.
+ * - Eigenes Aussetzen zeigt das Kompassfenster („Verstanden“ beendet den Zug); fremdes Aussetzen ist ein Banner.
  * Solange eine Meldung läuft, hält `useGame` Computerzüge und das Aufdecken der Frage zurück (`hold`).
  * Die Spielregeln ändern sich dadurch nicht; Zeitstempel der Aktionen bleiben gültig.
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { capitalById } from '../core/map'
+import { BALANCE } from '../core/balance'
 import type { GameState, LogEntry } from '../core/model'
 import type { Stock } from '../core/balance'
 import { landmarkById } from '../data/landmarks'
 
-export type PresKind = 'rob' | 'repair' | 'loss' | 'skip' | 'landmark' | 'city' | 'robbed' | 'bonus' | 'turnMine' | 'turnOther'
+export type PresKind = 'rob' | 'repair' | 'loss' | 'skip' | 'skipOther' | 'landmark' | 'city' | 'robbed' | 'bonus' | 'turnMine' | 'turnOther' | 'questionIntro' | 'pass'
 export interface Presentation {
   id: number
   kind: PresKind
@@ -78,7 +80,11 @@ export function presentationsFor(s: GameState, entries: LogEntry[], me: number, 
           })
         break
       case 'skipTurn':
-        if (e.p === me) out.push({ id: nextId(), kind: 'skip', priority: 8, needsAck: true, minMs: 600, title: 'Du setzt aus', text: 'Der Europakompass zeigt „Aussetzen“: Deine Aktionsphase entfällt in diesem Zug.', tone: 'bad' })
+        // Eigenes Aussetzen bestätigt das Kompassfenster; fremdes kurz als Banner
+        if (e.p !== me) out.push({ id: nextId(), kind: 'skipOther', priority: 4, needsAck: false, minMs: 1800, title: `${name(e.p)} setzt aus`, text: 'Der Europakompass zeigt „Aussetzen“.', tone: 'bad', actor: e.p })
+        break
+      case 'pass':
+        out.push({ id: nextId(), kind: 'pass', priority: 7, needsAck: false, minMs: 2000, title: 'Zweite Runde', text: `Epoche ${e.round}: Jede Delegation ist noch einmal am Zug.`, tone: 'turn' })
         break
       case 'invest':
         if (e.p === me) {
@@ -95,10 +101,14 @@ export function presentationsFor(s: GameState, entries: LogEntry[], me: number, 
       case 'bonus':
         if (e.p === me) out.push({ id: nextId(), kind: 'bonus', priority: 3, needsAck: false, minMs: 1800, title: 'Kompassbonus', text: 'Der Europakompass bringt dir Ressourcen.', tone: 'good', amount: e.gain })
         break
-      case 'turn':
-        if (e.p === me) out.push({ id: nextId(), kind: 'turnMine', priority: 6, needsAck: false, minMs: 1250, title: 'Du bist am Zug', text: `Epoche ${e.round} · Zuerst die Geschichtsfrage`, tone: 'turn', actor: e.p })
-        else out.push({ id: nextId(), kind: 'turnOther', priority: 1, needsAck: false, minMs: 900, title: `${name(e.p)} ist am Zug`, text: '', tone: 'turn', actor: e.p })
+      case 'turn': {
+        const r = e.pass ? ` · Runde ${e.pass} von ${BALANCE.passes}` : ''
+        if (e.p === me) out.push({ id: nextId(), kind: 'turnMine', priority: 2, needsAck: false, minMs: 1400, title: 'Du bist am Zug', text: `Epoche ${e.round}${r}`, tone: 'turn', actor: e.p })
+        else out.push({ id: nextId(), kind: 'turnOther', priority: 2, needsAck: false, minMs: 1400, title: `${name(e.p)} ist am Zug`, text: `Epoche ${e.round}${r}`, tone: 'turn', actor: e.p })
+        // Danach kündigt sich die Frage an; sie erscheint erst, wenn beide Banner gelaufen sind.
+        out.push({ id: nextId(), kind: 'questionIntro', priority: 2, needsAck: false, minMs: 1100, title: 'Geschichtsfrage', text: 'Alle antworten – richtig bringt 1 Diplomatie.', tone: 'turn' })
         break
+      }
     }
   }
   return out
@@ -106,8 +116,9 @@ export function presentationsFor(s: GameState, entries: LogEntry[], me: number, 
 
 /** Reihenfolge: kritische zuerst, sonst nach Priorität, bei Gleichstand in Eingangsreihenfolge. */
 export function enqueue(queue: Presentation[], items: Presentation[]): Presentation[] {
-  // Ältere fremde Zugbanner verfallen, wenn neue Ereignisse kommen
-  const q = [...queue.filter((x) => !(x.kind === 'turnOther' && items.some((i) => i.kind.startsWith('turn')))), ...items]
+  // Ältere Zugbanner und Fragehinweise verfallen, wenn schon der nächste Zug beginnt
+  const next = items.some((i) => i.kind.startsWith('turn'))
+  const q = [...queue.filter((x) => !(next && (x.kind === 'turnOther' || x.kind === 'questionIntro'))), ...items]
   return q.sort((a, b) => Number(b.needsAck) - Number(a.needsAck) || b.priority - a.priority || a.id - b.id)
 }
 

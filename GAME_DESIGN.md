@@ -7,7 +7,7 @@ Alle Zahlen stehen in `src/core/balance.ts`. Regelheft, Vorschauen, Bots und Sim
 ## Überblick
 
 - **Spieler:** 4 bis 6 Delegationen: ein Mensch und 3 bis 5 Computer-Delegationen. Es gibt nur einen Spielmodus.
-- **Ablauf:** 5 Runden. Jede Runde ist eine Epoche: 1945–1957 Die Anfänge Europas, 1958–1989 Gemeinsamer Markt und Erweiterungen, 1989–1993 Mauerfall, Wiedervereinigung und Maastricht, 1993–2026 Erweiterung der EU und Bulgariens Weg, 2016–heute Brexit und die EU heute. In jeder Runde ist jede Delegation genau einmal am Zug. Der Startspieler rückt jede Runde um einen Platz weiter.
+- **Ablauf:** 5 Epochen mit je 2 Runden (`BALANCE.passes`). Die Epochen: 1945–1957 Die Anfänge Europas, 1958–1989 Gemeinsamer Markt und Erweiterungen, 1989–1993 Mauerfall, Wiedervereinigung und Maastricht, 1993–2026 Erweiterung der EU und Bulgariens Weg, 2016–heute Brexit und die EU heute. In jeder Runde ist jede Delegation genau einmal am Zug, in einer Epoche also zweimal. Der Startspieler rückt jede Runde um einen Platz weiter. Die obere Leiste zeigt „Epoche N von 5“ und darunter die Runde mit zwei Punkten; der Beginn der zweiten Runde wird angekündigt. Nach der zweiten Runde folgen Auswertung und Epochenkarte.
 - **Dauer:** kein Zeitlimit. Eine Stoppuhr zählt die gespielte Zeit ab 00:00 hoch.
 - **Ziel:** die meisten Europapunkte (EP) aus Siedlungen, Städten und geförderten Sehenswürdigkeiten.
 - **Gleichstand:** Zuerst entscheidet die Zahl der Sehenswürdigkeiten. Sind auch diese gleich, gewinnen die Delegationen gemeinsam.
@@ -61,7 +61,7 @@ Dazu kommen 18 Flüsse.
 ## Ablauf eines Zuges
 
 1. **Einnahmen**, nur zu Beginn des eigenen Zuges. Neue Siedlungen liefern erst im nächsten eigenen Zug.
-2. **Meldung „Du bist am Zug“** (etwa 1,2 s), danach sofort die **Geschichtsfrage für alle**
+2. **Meldung „Du bist am Zug“** bzw. „X ist am Zug“ (etwa 1,4 s), dann die Ankündigung **„Geschichtsfrage“** (etwa 1,1 s), danach die **Geschichtsfrage für alle**
    - Die Frage wird zufällig aus der laufenden Epoche gezogen, ohne Wiederholung innerhalb der Partie. Nicht jede Frage kommt in jeder Partie vor.
    - Die vier Antworten werden je Frage aus dem Spielzufall gemischt.
    - Alle Delegationen beantworten gleichzeitig dieselbe Frage. Jede richtige Antwort bringt +1 Diplomatie – die einzige Quelle für Diplomatie.
@@ -124,17 +124,21 @@ Jede der 31 Hauptstädte hat 1 bis 3 Sehenswürdigkeiten, zusammen 65. Jahreszah
 
 ## Europakompass
 
-Die Felder sind so groß, wie sie wahrscheinlich sind. Das Ergebnis zieht die Engine, bevor die Animation startet; gezeigt wird es erst, wenn die Scheibe stillsteht (`onStop`). Bis dahin halten Computer-Delegationen an, und Meldungen zum Ergebnis warten.
+Alle sieben Felder sind gleich groß und gleich wahrscheinlich (je 1/7 ≈ 14 %). Das Ergebnis zieht die Engine, bevor die Animation startet; gezeigt wird es erst, wenn die Scheibe stillsteht (`onStop`). Bis dahin halten Computer-Delegationen an, und Meldungen zum Ergebnis warten.
 
 | Feld | Gewicht | Wirkung |
 |---|---|---|
-| Kapitalbonus | 20 | +2 Kapital |
-| Industriebonus | 20 | +2 Industrie |
-| Wissensbonus | 20 | +2 Wissen |
-| Freie Wahl | 17 | 2 Kapital, Industrie oder Wissen nach Wahl |
-| Ressourcenraub | 10 | Nimm einer Delegation bis zu 3 Kapital, Industrie oder Wissen (keine Diplomatie) |
-| Sabotage | 8 | Eine gegnerische Siedlung wird beschädigt |
-| Aussetzen | 5 | Die Aktionsphase entfällt |
+| Kapitalbonus | 1 | +2 Kapital |
+| Industriebonus | 1 | +2 Industrie |
+| Wissensbonus | 1 | +2 Wissen |
+| Freie Wahl | 1 | 2 Kapital, Industrie oder Wissen nach Wahl |
+| Ressourcenraub | 1 | Nimm einer Delegation bis zu 3 Kapital, Industrie oder Wissen (keine Diplomatie) |
+| Sabotage | 1 | Eine gegnerische Siedlung wird beschädigt |
+| Aussetzen | 1 | Die Aktionsphase entfällt |
+
+**Aussetzen:** Der Zug endet nicht sofort. Die Engine geht in die Phase `effect`; der Mensch sieht das Ergebnis und bestätigt mit „Verstanden – Zug beenden“ (Aktion `skip`), erst dann ist die nächste Delegation am Zug. Computer-Delegationen bestätigen nach einer kurzen Pause, online bestätigt der Gastgeber für abwesende Menschen nach 9 s. Setzt eine andere Delegation aus, erscheint ein Banner.
+
+**Bis zum Ergebnis ist nichts möglich:** Solange der eigene Kompass dreht oder sein Ergebnis noch nicht gezeigt wurde, sind Bauen, Handeln, Investieren und „Zug beenden“ gesperrt, und ein Kompassbonus erscheint erst danach im Vorrat.
 
 **Sabotage im Einzelnen**
 - Der Besitzer zahlt sofort 2 Ressourcen zur Reparatur, bevorzugt 1 Kapital und 1 Industrie, sonst Kapital, Industrie oder Wissen (nie Diplomatie).
@@ -162,6 +166,7 @@ Die Felder sind so groß, wie sie wahrscheinlich sind. Das Ergebnis zieht die En
 
 **Fairness**
 - Bots nutzen dieselben Regeln und Prüfungen wie der Mensch.
+- **Tempo:** Bots handeln Schritt für Schritt wie ein Mensch: Grundabstand 1,5 s je Aktion (Einstellung „schnell“: 0,6 s), mit zufälliger Streuung von 0,85- bis 1,3-fach. Vor dem Kompass zeigt ein Hinweis „X dreht den Europakompass …“.
 - Sie haben keine versteckten Ressourcen und sehen keine Antworten.
 
 **Vorgehen**
@@ -177,7 +182,7 @@ Die Felder sind so groß, wie sie wahrscheinlich sind. Das Ergebnis zieht die En
   - Die Startstadt wird zufälliger gewählt.
   - Bots handeln seltener.
   - Sabotageziele werden zufällig gewählt.
-- **Normal und schwer:** Ab Runde 3 halten Bots Ressourcen für die beste in Kürze erreichbare Sehenswürdigkeit zurück.
+- **Normal und schwer:** Ab Epoche 3 halten Bots Ressourcen für die beste in Kürze erreichbare Sehenswürdigkeit zurück.
 - **Schwer:**
   - Die Bots schauen weiter voraus.
   - Sie richten Sabotage stärker gegen Führende.

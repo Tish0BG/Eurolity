@@ -76,6 +76,7 @@ export function createGame(config: GameConfig, seed: number): GameState {
     rng: seed >>> 0 || 1,
     phase: 'setup',
     round: 1,
+    pass: 1,
     turn: 0,
     order: [],
     slot: 0,
@@ -108,7 +109,15 @@ export function createGame(config: GameConfig, seed: number): GameState {
     winners: [],
     series: [],
   }
-  const first = Math.floor(random(s) * n)
+  let first = Math.floor(random(s) * n)
+  if (config.tutorial) {
+    // Lernpartie: Der Mensch zieht zuerst und hat genug Vorrat, um jede Aktion einmal auszuprobieren.
+    const human = s.players.findIndex((p) => !p.bot)
+    if (human >= 0) {
+      first = human
+      s.players[human].stock = stock({ K: 9, I: 8, W: 8, D: 4 })
+    }
+  }
   s.order = Array.from({ length: n }, (_, i) => (first + i) % n)
   // Wer zuletzt zieht, wählt die Startstadt zuerst.
   s.setupOrder = [...s.order].reverse()
@@ -450,7 +459,7 @@ function startTurn(s: GameState) {
   s.sector = null
   s.offer = null
   s.clock.question = 0
-  s.log.push({ kind: 'turn', p, round: s.round })
+  s.log.push({ kind: 'turn', p, round: s.round, pass: s.pass })
   // Einnahmen nur zu Beginn des eigenen Zuges
   const rows = incomeRows(s, p)
   const got = incomeOf(s, p)
@@ -518,6 +527,17 @@ export function compassWeights() {
   return BALANCE.compass.sectors.map((x) => x.weight)
 }
 function rollSector(s: GameState): { sector: SectorId; angle: number } {
+  if (s.config.testSector && !s.players[s.active].bot) {
+    random(s)
+    return { sector: s.config.testSector, angle: 0.5 }
+  }
+  // Lernpartie: nur Bonusfelder, damit niemand beraubt wird oder aussetzt; der Mensch erhält Kapital.
+  if (s.config.tutorial) {
+    const v = random(s)
+    if (!s.players[s.active].bot) return { sector: 'kapital', angle: 0.3 + v * 0.4 }
+    const ids: SectorId[] = ['kapital', 'industrie', 'wissen', 'wahl']
+    return { sector: ids[Math.floor(v * ids.length)], angle: 0.5 }
+  }
   const sectors = BALANCE.compass.sectors
   const sum = sectors.reduce((a, b) => a + b.weight, 0)
   let v = random(s) * sum
@@ -565,9 +585,10 @@ function spin(s: GameState) {
       }
       return
     case 'aussetzen':
+      // Der Zug endet erst, wenn das Ergebnis gezeigt und bestätigt ist (Aktion 'skip').
       me.stats.skipped++
       s.log.push({ kind: 'skipTurn', p })
-      finishTurn(s)
+      s.phase = 'effect'
       return
   }
 }
@@ -578,13 +599,20 @@ function finishTurn(s: GameState) {
   s.sector = null
   s.slot++
   if (s.slot < s.order.length) return startTurn(s)
-  s.series.push(s.players.map((p) => p.points))
-  if (s.round >= BALANCE.rounds) return endGame(s)
-  s.round++
   // Der Startspieler wechselt jede Runde um einen Platz.
   const n = s.players.length
   s.order = s.order.map((p) => (p + 1) % n)
   s.slot = 0
+  if (s.pass < BALANCE.passes) {
+    // Zweite Runde derselben Epoche: gleiche Fragen-Epoche, jede Delegation ist noch einmal am Zug.
+    s.pass++
+    s.log.push({ kind: 'pass', round: s.round, pass: s.pass })
+    return startTurn(s)
+  }
+  s.series.push(s.players.map((p) => p.points))
+  if (s.round >= BALANCE.rounds) return endGame(s)
+  s.round++
+  s.pass = 1
   s.phase = 'epoch'
   s.log.push({ kind: 'epoch', round: s.round })
 }
@@ -645,7 +673,8 @@ export function applyAction(state: GameState, a: GameAction): GameState {
       spin(s)
       break
     case 'skip':
-      s.phase = 'actions'
+      if (s.sector === 'aussetzen') finishTurn(s)
+      else s.phase = 'actions'
       break
     case 'choose': {
       const g = stock({ [a.res]: BALANCE.compass.bonus.wahl })
@@ -830,19 +859,22 @@ export function deserializeGame(json: string): { state: GameState; actions: Game
   if (data.format === 'EUROLITY' && (data.rules as number) === 1) throw new LegacySaveError('rules1')
   if (data.format === 'EUROLITY' && (data.rules as number) === 2) throw new LegacySaveError('rules2')
   if (data.format !== 'EUROLITY' || data.rules !== 3) throw new Error('Diese Regelversion kennt EUROLITY nicht.')
+  if (data.state && (data.state as Partial<GameState>).pass === undefined) throw new LegacySaveError('rules3')
   let s = createGame(data.config, data.seed)
   for (const a of data.actions) s = applyAction(s, a)
   if (JSON.stringify(s) !== JSON.stringify(data.state)) throw new Error('Der Spielstand wurde verändert und kann nicht geladen werden.')
   return { state: s, actions: data.actions }
 }
 export class LegacySaveError extends Error {
-  constructor(readonly kind: 'europa' | 'rules1' | 'rules2' = 'europa') {
+  constructor(readonly kind: 'europa' | 'rules1' | 'rules2' | 'rules3' = 'europa') {
     super(
       kind === 'europa'
         ? 'Dies ist ein Spielstand des früheren Spiels EUROPA. Er kann exportiert, aber nicht in EUROLITY gespielt werden.'
         : kind === 'rules1'
           ? 'Dieser Spielstand stammt aus EUROLITY 1.0 mit gemeinsamen Straßen und Zeitlimit. Er kann exportiert, aber nach den neuen Regeln nicht fortgesetzt werden.'
-          : 'Dieser Spielstand stammt aus EUROLITY 2.0 mit Industrieanlagen, Instituten und Metropolen. Er kann exportiert, aber nach den neuen Regeln nicht fortgesetzt werden.'
+          : kind === 'rules3'
+            ? 'Dieser Spielstand stammt aus EUROLITY 3.1 mit einer Runde je Epoche. Er kann exportiert, aber nach den neuen Regeln (zwei Runden je Epoche, gleich große Kompassfelder) nicht fortgesetzt werden.'
+            : 'Dieser Spielstand stammt aus EUROLITY 2.0 mit Industrieanlagen, Instituten und Metropolen. Er kann exportiert, aber nach den neuen Regeln nicht fortgesetzt werden.'
     )
   }
 }

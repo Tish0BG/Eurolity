@@ -1,6 +1,6 @@
-# Testbericht EUROLITY 3.1.0
+# Testbericht EUROLITY 3.2.0
 
-Stand: 7. Dezember 2026, Version 3.1.0 (neue Oberfläche, Online-Modus, überarbeiteter Spieltisch, Regeln als PDF, Smartphone und Tablet). Regelversion 3 unverändert: Europapunkte aus Siedlungen, Spezialisierungen der Städte, Diplomatie nur aus richtigen Antworten und als Handelsgebühr. Dazu kommen die endgültigen Inhalte für fünf Epochen und der Spieltisch aus Sicht der eigenen Delegation.
+Stand: 7. Dezember 2026, Version 3.2.0 (zwei Runden je Epoche, gleich große Kompassfelder, geführtes Tutorial, Regeln nur als PDF; Abschnitt „Durchsicht 3.2“). Davor 3.1.0 (neue Oberfläche, Online-Modus, überarbeiteter Spieltisch, Regeln als PDF, Smartphone und Tablet). Regelversion 3 unverändert: Europapunkte aus Siedlungen, Spezialisierungen der Städte, Diplomatie nur aus richtigen Antworten und als Handelsgebühr. Dazu kommen die endgültigen Inhalte für fünf Epochen und der Spieltisch aus Sicht der eigenen Delegation.
 
 Alle Zahlen stammen aus automatischen Tests, Bot-Simulationen und Browser-Läufen dieses Standes. **Mit Menschen wurde nicht getestet.** Eine Vorlage für solche Tests liegt in [SPIELTEST-PROTOKOLL.md](SPIELTEST-PROTOKOLL.md).
 
@@ -9,11 +9,11 @@ Alle Zahlen stammen aus automatischen Tests, Bot-Simulationen und Browser-Läufe
 | Prüfung | Ergebnis |
 |---|---|
 | `npx tsc --noEmit` | ohne Fehler |
-| `npm test` (Vitest, `tests/eurolity.test.ts`, `tests/online.test.ts`, `tests/supabase.test.ts`) | 70 Tests bestanden (54 Regeltests, 7 Online-Tests, 9 Tests der Supabase-Datenschicht) |
+| `npm test` (Vitest, `tests/eurolity.test.ts`, `tests/online.test.ts`, `tests/supabase.test.ts`) | 70 Tests bestanden (Stand 3.2; 54 Regeltests, 7 Online-Tests, 9 Tests der Supabase-Datenschicht) |
 | `npm run build` | erfolgreich; 45 Dateien im Offline-Cache; Hinweis von Vite auf Teile über 500 kB (Anwendung, Three.js) |
-| Playwright `e2e/eurolity.spec.ts` + `e2e/online.spec.ts` | 11 Tests bestanden (3,4 min, Lauf vom 7. Dezember nach allen Änderungen, auch nach der Überarbeitung der Spielansicht), 1 übersprungen: die Echtzeitmessung „Gemessene Spieldauer“ läuft nur auf Anforderung |
+| Playwright `e2e/eurolity.spec.ts` + `e2e/online.spec.ts` | Stand 3.2: siehe „Durchsicht 3.2“ (12 Tests; 10 im Gesamtlauf bestanden, 2 nach Korrektur der Tests einzeln bestanden). Stand 3.1: 11 Tests bestanden (3,4 min, Lauf vom 7. Dezember nach allen Änderungen, auch nach der Überarbeitung der Spielansicht), 1 übersprungen: die Echtzeitmessung „Gemessene Spieldauer“ läuft nur auf Anforderung |
 | Playwright `e2e/screenshots.spec.ts` (`BILDER=1`) | Gesamtlauf vom 7. Dezember: 9 von 10 Tests bestanden (7,3 min); der zehnte („Regelheft, Archiv, 2D-Karte und Spielende“) nach einer Korrektur am Test einzeln bestanden (46 s). 84 Bilder in [bilder-eurolity](bilder-eurolity/) |
-| `npm run regeln-pdf` | `public/eurolity-spielregeln.pdf`, 5 Seiten A4, 2,0 MB; Seiten in der Druckansicht `?druck=regeln` ohne Überlauf geprüft |
+| `npm run regeln-pdf` | `public/eurolity-spielregeln.pdf`, 7 Seiten A4, 2,5 MB (Stand 3.2); Seiten in der Druckansicht `?druck=regeln` ohne Überlauf geprüft |
 
 **Regeltests (Vitest)**
 - **Einkommen:** Jede Siedlung bringt je 1 Kapital, Industrie und Wissen plus ihre Spezialisierung. Der Ausbau zur Stadt gibt +1 auf die Spezialisierung. Siedlungen bringen nie Diplomatie. Alle 31 Hauptstädte haben eine Spezialisierung mit Bonus 1 oder 2.
@@ -152,6 +152,48 @@ Geprüft in Chrome mit Gerätesimulation (375 × 812, 390 × 844, 768 × 1024, 8
 - `NETZ=echt npx playwright test e2e/online.spec.ts` gegen das Supabase-Projekt: bestanden (16,4 s).
 - Entfernt wurden drei Bilder aus früheren Läufen mit der alten Fußleiste (`1920x1080-04-epoche`, `1366x768-09-baukarte`, `smartphone-09-baukarte`).
 - Nicht geprüft: echte Geräte (nur Browser-Fenstergrößen), Leistung auf schwachen Geräten.
+
+## Durchsicht 3.2 (7. Dezember 2026): Runden, Kompass, Tutorial, Regeln als PDF, Karte
+
+**Was sich geändert hat**
+- **Zwei Runden je Epoche:** Jede Delegation ist pro Epoche zweimal am Zug (10 Züge je Partie). Die obere Leiste zeigt „Epoche N von 5“ und zwei Punkte für die Runde; der Beginn der zweiten Runde wird angekündigt. Der Startspieler wechselt jede Runde.
+- **Europakompass:** alle sieben Felder gleich wahrscheinlich (vorher 20/20/20/17/10/8/5).
+- **Aussetzen:** Der Zug endet nicht mehr während der Drehung. Das Ergebnis bleibt stehen, bis „Verstanden – Zug beenden“ gedrückt wird; erst dann kommt die nächste Delegation. Vorher war der Fehler: der nächste Zug (mit Einnahmen und Frage) begann, während der Kompass noch drehte.
+- **Nichts vor dem Ergebnis:** Solange der eigene Kompass dreht oder sein Ergebnis nicht gesehen wurde, sind Bauen, Handeln, Investieren und „Zug beenden“ gesperrt.
+- **Ablauf und Tempo:** „X ist am Zug“ (1,4 s) → „Geschichtsfrage“ (1,1 s) → Frage → „X dreht den Europakompass …“ → Drehung → Aktionen der Computer-Delegationen einzeln, normal etwa 1,5 s je Schritt mit Streuung.
+- **Fragen:** 12 je Epoche (60 statt 40). Die 20 neuen Fragen sind mit Quellen belegt, aber **noch nicht von einem Menschen geprüft** (Liste in [INHALTE-LIEFERN.md](INHALTE-LIEFERN.md)).
+- **Tutorial:** zehn Schritte; Aufgaben gehen erst weiter, wenn sie erledigt sind; nur der passende Knopf ist frei und leuchtet.
+- **Chronik:** nach Zügen gruppiert, Symbole, Farben der Delegationen, Filter.
+- **Kamera:** kehrt erst 8 s nach der letzten Bewegung zurück (vorher 1,1 s); Knopf „Zurück zum Tisch“.
+- **Spielregeln:** nur noch das PDF (7 Seiten) im Bildschirm; auf Telefonen dieselben Seiten als Blätter.
+- **Karte:** kräftigere Grüntöne, breiterer Strand, türkisfarbene Küsten, tieferes Blau, weicherer Schaum, etwas höhere Gebirge, Schattierung in Tälern, ziehende Wolkenschatten (nicht bei Grafik „niedrig“), wärmeres Licht, Raster standardmäßig „Dezent“. Weiterhin prozedurales Gelände und einfache Modelle, keine neuen Modelle.
+
+**Geprüft**
+- `npx tsc --noEmit`: ohne Fehler. `npm test`: 70 Tests bestanden (neu u. a.: gleiche Kompassanteile über 1400 Seeds, Aussetzen mit Phase `effect` und `skip`, 10 Züge je Delegation, Startspieler wechselt je Runde, keine Frage doppelt je Epoche, 12 Fragen je Epoche). `npm run build`: erfolgreich.
+- Playwright `e2e/eurolity.spec.ts` + `e2e/online.spec.ts`, Gesamtlauf: 10 bestanden, 2 fehlgeschlagen, 1 übersprungen (6,0 min). Beide Fehler lagen an den Tests, nicht am Spiel:
+  - „Nichts läuft von selbst weiter“: Der Test drückte nach dem Kompass nicht „Weiter“; nach der neuen Regel bleibt „Zug beenden“ bis dahin gesperrt.
+  - „Zugbeginn“: Die Schleife bis zum eigenen Zug war auf 400 Durchgänge begrenzt; mit den langsameren Computerzügen reichte das nicht. Jetzt nach Zeit begrenzt.
+  - Nach der Korrektur einzeln bestanden (2 Tests, 2,8 min). Die vollständige Partie mit 4 Delegationen dauerte im Test 85 s (schnelle Bots, Testmodus).
+- Neue Browser-Tests: Spielregeln als PDF (iframe, Download, PDF wird ausgeliefert; bei 390 px Breite 7 Blätter), Tutorial ohne „Weiter“ bei Aufgaben, Aussetzen über den Entwicklungsparameter `?kompass=aussetzen` (Knöpfe während der Drehung gesperrt, Ergebnis wartet 4 s, erst der Klick gibt den Zug weiter).
+- `NETZ=echt npx playwright test e2e/online.spec.ts` gegen das Supabase-Projekt: bestanden (46,4 s).
+- Bildschirmfotos `BILDER=1`: 10 von 10 Tests bestanden (3,5 min); das Bild der Regelseite danach einzeln neu aufgenommen. Entfernt: drei Bilder des alten Kapitel-Regelhefts und drei veraltete Bilder (`1280x800-04-epoche`, `1366x768-04-epoche`, `1280x800-09-baukarte`).
+- Die sieben PDF-Seiten wurden als Bilder einzeln angesehen; in der Druckansicht läuft keine Seite über.
+- Im Browser angesehen (1366 × 768 und 375 × 812): Karte in Tisch- und Draufsicht, Alpen, Regelbildschirm, Kamera mit „Zurück zum Tisch“, Chronik.
+
+**Balance mit zwei Runden und gleichem Kompass (Simulation, 1200 Partien, Seed 50001)**
+
+| Wert | 3.1 (eine Runde, alter Kompass) | 3.2 |
+|---|---|---|
+| Europapunkte je Delegation | 12,9 | 41,0 |
+| Siegerpunkte Ø | 17,3 | 65,3 |
+| Abstand Sieger – Zweiter Ø | 2,0 | 16,2 |
+| Sabotage / Raub / Aussetzen | 2202 / 3016 / 1440 | 8339 / 8618 / 8454 |
+| Siegquote je Startstadt, Streuung | 10,6 Prozentpunkte | 13,6 Prozentpunkte |
+| Simulierte Dauer für 4 / 5 / 6 Delegationen (Zeitmodell der Simulation) | 3,6 / 4,4 / 5,3 min | 7,1 / 8,8 / 10,4 min |
+
+Ehrlich: Mit doppelt so vielen Zügen wachsen die Einnahmen stärker, und **die Partien werden deutlich weniger knapp** (Abstand des Siegers 16 statt 2 Punkte). Die Startstadt wiegt etwas mehr. Raub, Sabotage und Aussetzen kommen durch den gleichen Kompass viel häufiger vor. Die Werte in `balance.ts` (Kosten, Punkte) wurden dafür noch nicht angepasst; das braucht Spieltests mit Menschen. Die Spieldauer mit Menschen ist nicht gemessen; die Zahlen oben enthalten keine Wartezeiten für Banner, Fragen und Computerzüge.
+
+**Nicht geprüft:** echte Geräte (nur Fenstergrößen im Browser), Leistung der Wolkenschatten auf schwachen Geräten, eine vollständige Online-Partie über zwei Runden mit Menschen.
 
 ## Simulation
 

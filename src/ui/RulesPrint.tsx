@@ -1,6 +1,7 @@
 /**
- * Kurzregeln zum Drucken (A4), Grundlage der PDF-Datei `public/eurolity-spielregeln.pdf`.
- * Aufruf: `?druck=regeln`. Alle Zahlen kommen aus balance.ts, die Bilder sind echte Bildschirmfotos des Spiels
+ * Die Spielregeln von EUROLITY (A4). Einzige Regelquelle: daraus entsteht `public/eurolity-spielregeln.pdf`
+ * (`npm run regeln-pdf`, Aufruf `?druck=regeln`), und auf Telefonen zeigt der Bildschirm „Spielregeln“ dieselben Seiten.
+ * Alle Zahlen kommen aus balance.ts und net/room.ts, die Bilder sind echte Bildschirmfotos des Spiels
  * (`public/regeln/`, erzeugt von den Browser-Tests).
  */
 import type { ReactNode } from 'react'
@@ -10,10 +11,13 @@ import { profileOf } from '../data/cityProfiles'
 import { landmarks } from '../data/landmarks'
 import { CompassDial } from '../game/Compass'
 import { Logo, ResAmount, ResIcon } from './brand'
+import { ONLINE_AUTO_ACK, WAIT_SECONDS } from '../net/room'
 
 const B = BALANCE
 const L = B.landmark
 const sum = B.compass.sectors.reduce((a, b) => a + b.weight, 0)
+const equal = B.compass.sectors.every((x) => x.weight === B.compass.sectors[0].weight)
+const pct = (w: number) => `${Math.round((w / sum) * 100)} %`
 const cost = (x: Stock) => (
   <span className="cost-inline">
     {RES.filter((r) => x[r]).map((r) => (
@@ -34,7 +38,7 @@ function Page({ n, title, kicker, children }: { n: number; title?: string; kicke
       )}
       <div className="pp-body">{children}</div>
       <footer className="pp-foot">
-        <span>EUROLITY · Spielregeln (Kurzfassung)</span>
+        <span>EUROLITY · Spielregeln</span>
         <span>{n}</span>
       </footer>
     </section>
@@ -54,9 +58,9 @@ function Shot({ name, caption, step }: { name: string; caption: ReactNode; step?
 }
 
 const TURN: { t: string; d: ReactNode }[] = [
-  { t: 'Einnahmen', d: <>Jede deiner Siedlungen zahlt je {B.production.base} Kapital, Industrie und Wissen plus den Bonus ihrer Spezialisierung.</> },
-  { t: 'Geschichtsfrage', d: <>Alle antworten gleichzeitig, {B.question.seconds} Sekunden. Richtig: +{B.question.reward} Diplomatie.</> },
-  { t: 'Europakompass', d: <>Einmal drehen, das Feld bestimmt einen Bonus oder ein Ereignis.</> },
+  { t: 'Am Zug', d: <>Eine Meldung zeigt, wer am Zug ist. Jede Siedlung dieser Delegation zahlt jetzt ihre Einnahmen.</> },
+  { t: 'Geschichtsfrage', d: <>Die Frage wird angekündigt, dann antworten alle gleichzeitig, {B.question.seconds} Sekunden. Richtig: +{B.question.reward} Diplomatie.</> },
+  { t: 'Europakompass', d: <>Wer am Zug ist, dreht einmal. Erst wenn die Scheibe stillsteht, gilt das Feld – vorher ist keine Aktion möglich.</> },
   { t: 'Freie Aktionen', d: <>Bauen, handeln, investieren – so oft deine Ressourcen reichen.</> },
   { t: 'Zug beenden', d: <>Du beendest deinen Zug selbst. Es gibt keine Zugzeit.</> },
 ]
@@ -69,7 +73,7 @@ export function RulesPrint() {
         <div className="cover-top">
           <Logo size={58} light claim />
           <h1>Spielregeln</h1>
-          <p className="cover-sub">Die Kurzfassung mit Bildern: alles, was du für deine erste Partie brauchst.</p>
+          <p className="cover-sub">Alles, was du zum Spielen brauchst – mit Bildern aus dem Spiel.</p>
         </div>
         <img className="cover-img" src={img('spieltisch')} alt="" />
         <ul className="cover-facts">
@@ -78,8 +82,8 @@ export function RulesPrint() {
             <span>Delegationen – offline gegen Computer oder online mit Freunden</span>
           </li>
           <li>
-            <b>{B.rounds}</b>
-            <span>Runden, eine je Epoche europäischer Geschichte seit 1945</span>
+            <b>{B.rounds} × {B.passes}</b>
+            <span>Epochen europäischer Geschichte seit 1945, jede mit {B.passes} Runden</span>
           </li>
           <li>
             <b>{capitals.length}</b>
@@ -87,7 +91,7 @@ export function RulesPrint() {
           </li>
         </ul>
         <p className="cover-goal">
-          <b>Ziel:</b> Baue Straßen zwischen Hauptstädten, gründe Siedlungen, baue sie zu Städten aus und fördere Sehenswürdigkeiten. Wer nach {B.rounds} Runden die meisten <b>Europapunkte</b> hat, gewinnt.
+          <b>Ziel:</b> Baue Straßen zwischen Hauptstädten, gründe Siedlungen, baue sie zu Städten aus und fördere Sehenswürdigkeiten. Wer nach {B.rounds} Epochen die meisten <b>Europapunkte</b> hat, gewinnt.
         </p>
         <footer className="pp-foot">
           <span>EUROLITY · Entdecke Europa. Baue Geschichte.</span>
@@ -108,7 +112,15 @@ export function RulesPrint() {
             </li>
           ))}
         </ol>
-        <p className="pp-note">Jede Runde ist eine Epoche; jede Delegation ist pro Runde einmal am Zug. Der Startspieler wechselt jede Runde um einen Platz.</p>
+        <div className="pp-note pp-rounds">
+          <span className="pp-dots" aria-hidden="true">
+            <i className="now" />
+            <i />
+          </span>
+          <p>
+            <b>Epochen und Runden:</b> Die Partie hat {B.rounds} Epochen, jede Epoche hat {B.passes} Runden. In jeder Runde ist jede Delegation einmal am Zug – in einer Epoche also zweimal. Die Punkte unter „Runde“ oben im Bildschirm zeigen, welche Runde läuft. Der Startspieler wechselt jede Runde um einen Platz. Mit jeder Epoche kommen neue Fragen und neue Sehenswürdigkeiten.
+          </p>
+        </div>
         <div className="pp-cols">
           <div className="pp-box">
             <h3>Die vier Ressourcen</h3>
@@ -162,6 +174,10 @@ export function RulesPrint() {
             <p className="pp-small">Restliche Ressourcen zählen am Ende nicht. Gleichstand: mehr geförderte Sehenswürdigkeiten gewinnt, sonst geteilter Sieg.</p>
           </div>
         </div>
+      </Page>
+
+      {/* 3 – Ein Zug in Bildern */}
+      <Page n={3} kicker="Vorbereitung und ein Zug in Bildern" title="Start, Frage, Kompass, Aktionen">
         <div className="pp-cols start">
           <Shot name="startstadt" caption={<>Vor der ersten Runde: Startstadt wählen. Die Infokarte zeigt Ertrag, freie Wege und Sehenswürdigkeiten.</>} />
           <div className="pp-box">
@@ -173,10 +189,6 @@ export function RulesPrint() {
             </ul>
           </div>
         </div>
-      </Page>
-
-      {/* 3 – Ein Zug in Bildern */}
-      <Page n={3} kicker="Ein Zug in Bildern" title="Frage, Kompass, Aktionen">
         <div className="pp-shots">
           <Shot step={1} name="frage" caption={<>Alle beantworten dieselbe Frage. Die Zeit läuft erst, wenn die Karte aufgedeckt ist; Antworten bleiben bis zur Auflösung verdeckt.</>} />
           <Shot step={2} name="kompass" caption={<>Der Europakompass dreht einmal. Das Feld unter dem roten Zeiger gilt, sobald die Scheibe stillsteht.</>} />
@@ -281,8 +293,8 @@ export function RulesPrint() {
         </div>
       </Page>
 
-      {/* 5 – Kompass, Handel */}
-      <Page n={5} kicker="Ereignisse und Handel" title="Europakompass, Handel und Bank">
+      {/* 5 – Kompass */}
+      <Page n={5} kicker="Ereignisse" title="Der Europakompass">
         <div className="pp-compass">
           <CompassDial result={null} spinKey={0} size={170} />
           <table className="pp-table">
@@ -292,32 +304,123 @@ export function RulesPrint() {
                   <td>
                     <b>{sectorName[x.id]}</b>
                   </td>
-                  <td className="num">{Math.round((x.weight / sum) * 100)} %</td>
+                  <td className="num">{pct(x.weight)}</td>
                   <td>{sectorText[x.id]}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
+        <p>
+          {equal ? (
+            <>
+              <b>Alle {B.compass.sectors.length} Felder sind gleich groß und gleich wahrscheinlich</b> (je 1/{B.compass.sectors.length}).{' '}
+            </>
+          ) : null}
+          Die Scheibe dreht sich, der rote Zeiger oben steht fest. Das Feld gilt erst, wenn die Scheibe stillsteht. Solange sie dreht, kann niemand bauen, handeln, investieren oder den Zug beenden. Bei jeder Drehung – auch der anderen Delegationen – fährt die Kamera zum Kompass und danach zurück.
+        </p>
         <div className="pp-cols">
           <div className="pp-box">
-            <h3>Raub und Sabotage</h3>
+            <h3>Boni</h3>
             <p>
-              <b>Raub:</b> Nimm einer Delegation bis zu {B.compass.robMax} Kapital, Industrie oder Wissen.
-            </p>
-            <p>
-              <b>Sabotage:</b> Der Besitzer einer fremden Siedlung zahlt {B.compass.repair.K + B.compass.repair.I} Ressourcen Reparatur – sonst verliert er die Siedlung. Die letzte Siedlung ist geschützt.
+              <b>{sectorName.kapital}, {sectorName.industrie}, {sectorName.wissen}:</b> {sectorText.kapital}, {sectorText.industrie} oder {sectorText.wissen}. <b>{sectorName.wahl}:</b> {sectorText.wahl}.
             </p>
           </div>
           <div className="pp-box">
-            <h3>Handel und Bank</h3>
+            <h3>Aussetzen</h3>
             <p>
-              Biete anderen Delegationen Kapital, Industrie oder Wissen an. Wer das Angebot macht, zahlt <b>{B.tradeFee} Diplomatie je Ressource, die er bekommt</b>.
-            </p>
-            <p>
-              <b>Bank:</b> {B.market.diplomacyRate} Diplomatie → 1 Ressource. Ab {B.market.minSettlements} Siedlungen auch {B.market.rate}:1 mit Kapital, Industrie oder Wissen.
+              Dein Zug endet ohne Aktionen. Das Ergebnis bleibt sichtbar, bis du <b>„Verstanden – Zug beenden“</b> drückst; erst dann ist die nächste Delegation am Zug. Setzt eine andere Delegation aus, zeigt eine kurze Meldung das an.
             </p>
           </div>
+        </div>
+        <div className="pp-box">
+          <h3>Ressourcenraub und Sabotage</h3>
+          <p>
+            <b>Raub:</b> Du nimmst einer Delegation bis zu {B.compass.robMax} Kapital, Industrie oder Wissen deiner Wahl (keine Diplomatie).
+          </p>
+          <p>
+            <b>Sabotage:</b> Du wählst eine gegnerische Siedlung. Ihr Besitzer zahlt sofort {B.compass.repair.K + B.compass.repair.I} Ressourcen Reparatur (bevorzugt {cost(B.compass.repair)}, sonst Kapital, Industrie oder Wissen). Kann er das nicht, verliert er die Siedlung und ihre Europapunkte; Straßen und geförderte Sehenswürdigkeiten bleiben. Die letzte Siedlung einer Delegation ist geschützt.
+          </p>
+          <p className="pp-small">Gibt es kein gültiges Ziel, entfällt der Effekt.</p>
+        </div>
+      </Page>
+
+      {/* 6 – Handel, Zeit, Spielende */}
+      <Page n={6} kicker="Handel und Wertung" title="Handel, Zeit und Spielende">
+        <div className="pp-cols">
+          <div className="pp-box">
+            <h3>Handel mit Delegationen</h3>
+            <p>
+              In deiner Aktionsphase machst du anderen Delegationen Angebote („Du gibst“ / „Du bekommst“). Sie nehmen an, lehnen ab oder machen einen Gegenvorschlag, auf den du antwortest. Gehandelt werden Kapital, Industrie und Wissen.
+            </p>
+            <p>
+              <b>Wer das Angebot macht, zahlt {B.tradeFee} Diplomatie je Ressource, die er bekommt.</b>
+            </p>
+          </div>
+          <div className="pp-box">
+            <h3>Bank</h3>
+            <p>
+              {B.market.diplomacyRate} Diplomatie → 1 Kapital, Industrie oder Wissen, jederzeit in deinem Zug. Ab {B.market.minSettlements} eigenen Siedlungen tauscht die Bank auch Kapital, Industrie und Wissen {B.market.rate}:1.
+            </p>
+          </div>
+        </div>
+        <div className="pp-cols">
+          <div className="pp-box">
+            <h3>Geschichtsfragen</h3>
+            <p>
+              In jedem Zug beantworten alle dieselbe Frage mit vier Antworten. Die {B.question.seconds} Sekunden beginnen erst, wenn die Karte aufgedeckt ist; die Frage endet, sobald alle geantwortet haben. Antworten bleiben bis zur Auflösung verdeckt. Computer-Delegationen kennen je nach Schwierigkeit {Math.round(B.knowledge.einfach * 100)} / {Math.round(B.knowledge.normal * 100)} / {Math.round(B.knowledge.schwer * 100)} % der Antworten.
+            </p>
+          </div>
+          <div className="pp-box">
+            <h3>Zeit</h3>
+            <p>
+              Es gibt kein Zeitlimit für die Partie und keine Zugzeit. Epochen und Auswertungen bestätigst du mit „Epoche beginnen“ und „Weiter“. Die Stoppuhr oben zeigt die gespielte Zeit; im Pausenmenü steht sie still.
+            </p>
+          </div>
+        </div>
+        <div className="pp-box">
+          <h3>Spielende und Wertung</h3>
+          <p>
+            Nach der {B.passes}. Runde der {B.rounds}. Epoche endet die Partie. Es zählen Europapunkte aus Siedlungen, Städten und Sehenswürdigkeiten; restliche Ressourcen zählen nicht. Bei Gleichstand gewinnt, wer mehr Sehenswürdigkeiten gefördert hat; ist auch das gleich, teilen sich die Delegationen den Sieg.
+          </p>
+        </div>
+        <div>
+          <div className="pp-box">
+            <h3>Online spielen</h3>
+            <p>
+              <b>Spielen → Mit Freunden.</b> Der Gastgeber teilt Code oder QR-Code, alle melden sich bereit, dann startet er. Freie Plätze übernehmen Computer. Nach Epoche und Auswertung geht es weiter, sobald alle „Weiter“ gedrückt haben, spätestens nach {ONLINE_AUTO_ACK / 1000} Sekunden. Trennt sich jemand, wartet die Partie {WAIT_SECONDS} Sekunden; danach spielt der Computer, bis die Person zurück ist.
+            </p>
+          </div>
+        </div>
+      </Page>
+
+      {/* 7 – Karte und Hauptstädte */}
+      <Page n={7} kicker="Nachschlagen" title="Die Karte und ihre Hauptstädte">
+        <p>
+          Die Karte besteht aus Sechseckfeldern: Ebene, Wald, Hügelland, Gebirge, Küste und Meer, dazu Flüsse. Spielbar sind nur die {capitals.length} Hauptstädte; ihre {links.length} Verbindungen sind als Feldwege vorgezeichnet. Aufwendige Verbindungen führen durch Gebirge, Fähren über das Meer. In der 3D-Ansicht liegt das Brett auf einem Spieltisch; du kannst die Kamera drehen und zoomen, nach einigen Sekunden oder mit „Zurück zum Tisch“ kehrt sie an deinen Platz zurück.
+        </p>
+        <div className="pp-box">
+          <h3>Besitzgrenzen</h3>
+          <p>
+            Farbige Konturen zeigen, welche Felder zu wem gehören: das Feld jeder Siedlung, die Felder rundherum und die Felder entlang eigener Straßen. Weiß umrandete Felder sind umstritten. Die Grenzen sind nur eine Anzeige und ändern keine Regel.
+          </p>
+        </div>
+        <div className="pp-box">
+          <h3>Spezialisierungen der Hauptstädte</h3>
+          <p className="pp-small">
+            Jede Hauptstadt bringt zusätzlich zu je {B.production.base} Kapital, Industrie und Wissen einen Bonus von +1 oder +2. Die Zuordnung ist eine spielerische Vereinfachung, keine Statistik.
+          </p>
+          <ul className="pp-spec">
+            {(['K', 'I', 'W'] as const).map((r) => (
+              <li key={r}>
+                <ResIcon r={r} size={18} /> <b>{resName[r]}:</b>{' '}
+                {capitals
+                  .filter((c) => profileOf(c.id).spec === r)
+                  .map((c) => `${c.name} +${profileOf(c.id).bonus}`)
+                  .join(', ')}
+              </li>
+            ))}
+          </ul>
         </div>
         <div className="pp-cols">
           <div className="pp-box tips">
@@ -326,16 +429,24 @@ export function RulesPrint() {
               <li>Frühe Siedlungen vervielfachen deine Einnahmen.</li>
               <li>Jede richtige Antwort zählt – ohne Diplomatie kein Handel.</li>
               <li>Halte 2 Ressourcen für eine Reparatur bereit.</li>
+              <li>Fehlt dir eine einzelne Ressource, tauscht die Bank sie immer gegen {B.market.diplomacyRate} Diplomatie.</li>
             </ul>
           </div>
-          <div className="pp-box">
-            <h3>Online spielen</h3>
-            <p>
-              <b>Spielen → Mit Freunden.</b> Der Gastgeber teilt Code oder QR-Code, alle melden sich bereit, dann startet er. Trennt sich jemand, wartet die Partie 60 Sekunden; danach spielt der Computer, bis die Person zurück ist.
-            </p>
-          </div>
+        <div className="pp-box">
+          <h3>Spielmaterial</h3>
+          <ul>
+            <li>
+              Europakarte mit {capitals.length} Hauptstädten und {links.length} Verbindungen
+            </li>
+            <li>Vier Ressourcen: {RES.map((r) => resName[r]).join(', ')}</li>
+            <li>Europakompass mit {B.compass.sectors.length} gleich großen Feldern</li>
+            <li>{landmarks.length} Sehenswürdigkeiten in drei Größen</li>
+            <li>
+              {B.rounds} Epochen mit Archivtexten und je mindestens 12 Geschichtsfragen
+            </li>
+          </ul>
         </div>
-        <p className="pp-small">Das vollständige Regelheft mit allen Kapiteln steht im Spiel unter „Spielregeln“.</p>
+        </div>
       </Page>
     </div>
   )

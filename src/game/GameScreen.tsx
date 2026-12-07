@@ -1,5 +1,5 @@
 /** Spielansicht: Karte, obere Leiste, eigenes Tableau, Ereignisfenster. */
-import { useCallback, useEffect, useMemo, useRef, useState, type MutableRefObject, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type MutableRefObject, type ReactNode } from 'react'
 import { BookOpen, Hammer, Handshake, Landmark as LandmarkIcon, Menu as MenuIcon, ScrollText, SkipForward } from 'lucide-react'
 import { BALANCE, RES, sectorName, type SectorId } from '../core/balance'
 import { formatTime } from '../core/clock'
@@ -20,11 +20,12 @@ import type { WorldView } from '../rendering/hexWorld'
 import { CompassDial, SPIN_MS } from './Compass'
 import { CompassDialog, EffectDialog, EpochIntro, OfferDialog, QuestionDialog, QuestionResult, lastSpin, useTicker, Dialog } from './dialogs'
 import { GameMap } from './Map'
+import { ChroniclePanel, actorOfEntry, type ChronicleItem } from './Chronicle'
 import { InvestPanel, StartCard, TargetCard, TradePanel } from './panels'
 import { amount, cityName, describe, type Message } from './text'
 import { humanOf, useGame, type Game, type NetOptions } from './useGame'
 import { ONLINE_AUTO_ACK } from '../net/room'
-import type { Tutorial } from './tutorial'
+import type { TutAction, Tutorial } from './tutorial'
 import { TutorialGuide } from './tutorial'
 
 interface Props {
@@ -54,7 +55,7 @@ type Toast = Message & { id: number }
 export function GameScreen({ session, prefs, setPrefs, onExit, onNewGame, onRules, tutorial, net, online, gameRef }: Props) {
   const [menu, setMenu] = useState(false)
   const [toasts, setToasts] = useState<Toast[]>([])
-  const [chronicle, setChronicle] = useState<Toast[]>([])
+  const [chronicle, setChronicle] = useState<ChronicleItem[]>([])
   const [showLog, setShowLog] = useState(false)
   const [panel, setPanel] = useState<'build' | 'invest' | 'trade' | null>(null)
   // Bedien-Dock unten: seine Höhe hält die 3D-Kamera frei; Ressourcenfelder nur ohne sichtbare Tischkarten
@@ -96,7 +97,7 @@ export function GameScreen({ session, prefs, setPrefs, onExit, onNewGame, onRule
   const onLog = useCallback((all: LogEntry[], s: GameState, force = false) => {
     const me = meRef.current
     const msgs: Toast[] = []
-    const logged: Toast[] = []
+    const logged: ChronicleItem[] = []
     let entries = all
     if (!force) {
       const at = all.findIndex((e) => e.kind === 'spin')
@@ -116,7 +117,7 @@ export function GameScreen({ session, prefs, setPrefs, onExit, onNewGame, onRule
       presRef.current.push(big)
       if (m) {
         const t = { ...m, id: ++counter.current }
-        logged.push(t)
+        logged.push({ ...t, kind: e.kind, p: actorOfEntry(e), round: s.round, pass: s.pass ?? 1 })
         // Was groß gezeigt wird, erscheint nicht zusätzlich als Kurzmeldung (bleibt aber in der Chronik)
         if (!big.length) msgs.push(t)
       }
@@ -149,14 +150,16 @@ export function GameScreen({ session, prefs, setPrefs, onExit, onNewGame, onRule
   }, [])
 
   const g = useGame(session, {
-    botDelay: fast ? 30 : prefs.botSpeed === 'fast' ? 260 : 650,
+    // Computer spielen in menschlichem Tempo: eine Aktion nach der anderen, gut zu verfolgen
+    botDelay: fast ? 30 : prefs.botSpeed === 'fast' ? 600 : 1500,
     paused: menu,
     // Bots warten auch, bis eine Kompassdrehung wirklich stillsteht (Tisch oder Bild)
     // Online warten die anderen nicht auf die eigenen Einblendungen
     hold: net ? false : pres.blocking,
     holdIf: (st) => (lastSpinAny(st)?.i ?? -1) > Math.max(tableStopped, firstSpin.current),
     autoAck: fast ? 100 : net ? ONLINE_AUTO_ACK : null,
-    revealDelay: fast ? 50 : prefs.reduceMotion ? 150 : 480,
+    // Online halten Einblendungen nichts an; die Pause lässt Zugbanner und Fragehinweis bei allen durchlaufen
+    revealDelay: fast ? 50 : net ? 2600 : prefs.reduceMotion ? 150 : 480,
     onLog,
     net,
   })
@@ -164,8 +167,23 @@ export function GameScreen({ session, prefs, setPrefs, onExit, onNewGame, onRule
   const { s, me } = g
   meRef.current = me
   const my = s.players[me]
-  const myTurn = s.phase === 'actions' && s.active === me && !s.offer
-  tutorial?.observe(s)
+  const spin = lastSpin(s)
+  // letzte Drehung überhaupt (auch wenn der Zug danach endete)
+  const anySpin = lastSpinAny(s)
+  const spinningNow = !!anySpin && anySpin.i > Math.max(tableStopped, firstSpin.current)
+  const unseenSpin = spin && spin.i > shownSpin
+  /** Kompass läuft oder sein Ergebnis ist noch nicht gezeigt: dann ist keine andere Aktion möglich. */
+  const compassBusy = spinningNow || (s.active === me && (s.phase === 'compass' || !!unseenSpin || (s.phase === 'effect' && s.sector === 'aussetzen')))
+  const busyRef = useRef(compassBusy)
+  busyRef.current = compassBusy
+  const myTurn = s.phase === 'actions' && s.active === me && !s.offer && !compassBusy
+  tutorial?.observe(s, compassBusy)
+  // Lernpartie: nur der Knopf des aktuellen Schritts ist frei und leuchtet
+  const [, tutTick] = useReducer((x: number) => x + 1, 0)
+  useEffect(() => tutorial?.subscribe(tutTick), [tutorial])
+  const tutAllow = tutorial && s.phase !== 'end' ? tutorial.allowed() : null
+  const tutOk = (a: TutAction) => !tutAllow || tutAllow.includes(a)
+  const tutCls = (a: TutAction) => (tutAllow?.includes(a) && (a === 'end' || a === 'trade' || a === 'invest' ? !compassBusy : myTurn) ? ' tut-target' : '')
 
   // Karte folgt fremden Aktionen nicht automatisch; Ziele werden hervorgehoben
   const view = useMemo<WorldView>(() => {
@@ -190,9 +208,9 @@ export function GameScreen({ session, prefs, setPrefs, onExit, onNewGame, onRule
       if (kind === 'supply') {
         // Figur aus dem eigenen Vorrat: Baumodus nur für diese Art
         play('click')
-        const mineNow = cur.phase === 'actions' && cur.active === g.me && !cur.offer
+        const mineNow = cur.phase === 'actions' && cur.active === g.me && !cur.offer && !busyRef.current
         if (!mineNow) {
-          const t = { text: 'Bauen geht nur in deiner Aktionsphase.', tone: 'info' as const, mine: true, id: ++counter.current }
+          const t = { text: busyRef.current ? 'Warte, bis der Europakompass sein Ergebnis zeigt.' : 'Bauen geht nur in deiner Aktionsphase.', tone: 'info' as const, mine: true, id: ++counter.current }
           setToasts((x) => [...x, t].slice(-4))
           setTimeout(() => setToasts((x) => x.filter((y) => y.id !== t.id)), 3500)
           return
@@ -225,16 +243,18 @@ export function GameScreen({ session, prefs, setPrefs, onExit, onNewGame, onRule
       setPanel((p) => (p === 'build' ? null : p))
     }
   }, [myTurn])
+  // Während der Kompass dreht, schließen offene Fenster (Handeln, Investieren, Zielkarte)
+  useEffect(() => {
+    if (!compassBusy) return
+    setPanel(null)
+    setTarget(null)
+    setConfirmEnd(false)
+  }, [compassBusy])
 
   // ---------------------------------------------------------------- Zentrales Fenster (höchstens eines)
-  const spin = lastSpin(s)
-  // letzte Drehung überhaupt (auch wenn der Zug danach sofort endete, z. B. bei „Aussetzen“)
-  const anySpin = lastSpinAny(s)
-  const spinningNow = !!anySpin && anySpin.i > Math.max(tableStopped, firstSpin.current)
   // Auf schmalen Bildschirmen (Handy hochkant) liegt der Tischrand außerhalb des Bildes: Kompass dann im Fenster
   const narrow = useMedia('(max-width: 760px), (orientation: portrait) and (max-width: 1024px)')
   const onTable = prefs.graphics !== '2d' && !narrow
-  const unseenSpin = spin && spin.i > shownSpin
   let modal: React.ReactNode = null
   if (s.phase === 'end') modal = <EndScreen g={g} onExit={onExit} onNewGame={onNewGame} onStage={setCinematic} quick={fast || prefs.reduceMotion} />
   else if (s.phase === 'epoch') modal = <EpochIntro g={g} />
@@ -269,6 +289,12 @@ export function GameScreen({ session, prefs, setPrefs, onExit, onNewGame, onRule
   // Solange der eigene Kompass noch dreht, zeigt die Leiste den Bonus noch nicht (sonst verrät sie das Ergebnis).
   const pendingBonus = unseenSpin && s.active === me ? s.log.slice(spin!.i).find((e) => e.kind === 'bonus' && e.p === me) : undefined
   const shown = (r: (typeof RES)[number]) => my.stock[r] - (pendingBonus && pendingBonus.kind === 'bonus' ? pendingBonus.gain[r] : 0)
+  // Auch in der Spielerliste erscheint ein Kompassbonus erst nach dem Stillstand (bzw. für mich nach dem Ergebnisfenster)
+  const hiddenGain = (() => {
+    if (!anySpin || !(spinningNow || (anySpin.e.kind === 'spin' && anySpin.e.p === me && unseenSpin))) return null
+    const b = s.log.slice(anySpin.i).find((e) => e.kind === 'bonus')
+    return b && b.kind === 'bonus' ? { p: b.p, gain: b.gain } : null
+  })()
   const ended = s.phase === 'end'
   // Kamera: nur beim Bauen (Bauplätze, gewähltes Ziel), bei der Startstadt und beim Investieren näher heran, sonst Grundstellung
   // Beim Bauen ohne gewähltes Ziel: alle gültigen Bauplätze ins Bild
@@ -294,7 +320,13 @@ export function GameScreen({ session, prefs, setPrefs, onExit, onNewGame, onRule
       ) : (
         <span role="status">{s.players[s.setupOrder[s.slot]].name} wählt eine Starthauptstadt …</span>
       )
-    ) : modal || ended ? null : myTurn && !panel && !target ? (
+    ) : modal || ended ? null : s.phase === 'compass' && s.active !== me ? (
+      <span role="status">
+        <Avatar i={s.players[s.active].avatar} color={colorHex[s.players[s.active].color]} size={22} /> {s.players[s.active].name} dreht den Europakompass …
+      </span>
+    ) : spinningNow ? (
+      <span role="status">Der Europakompass dreht sich …</span>
+    ) : myTurn && !panel && !target ? (
       <span>
         <b>Dein Zug:</b> bauen, handeln, investieren – dann „Zug beenden“.
       </span>
@@ -324,7 +356,7 @@ export function GameScreen({ session, prefs, setPrefs, onExit, onNewGame, onRule
       <TopBar g={g} onMenu={() => setMenu(true)} online={!!online} />
       <main className="stage">
         <GameMap s={s} view={view} onPick={onPick} compass={tableSpin} onCompassStop={(k) => setTableStopped((x) => Math.max(x, k))} graphics={prefs.graphics} reduceMotion={prefs.reduceMotion} mood={prefs.mood} grid={prefs.grid} cinematic={cinematic} onTerritory={(t) => setPrefs({ ...prefs, territory: t })} focus={camFocus} effects={effects} onFallback={() => setPrefs({ ...prefs, graphics: '2d' })} inset={dockH ? dockH + 10 : 0} onTableView={setTableView} />
-        <PlayerList g={g} />
+        <PlayerList g={g} hidden={hiddenGain} />
         {botSpin && anySpin && anySpin.e.kind === 'spin' && (
           <BotCompass name={s.players[anySpin.e.p].name} sector={anySpin.e.sector} angle={anySpin.e.angle} spinKey={anySpin.i} reduce={prefs.reduceMotion} table={onTable} tableStopped={tableStopped} onStopped={(k) => setTableStopped((x) => Math.max(x, k))} />
         )}
@@ -342,6 +374,8 @@ export function GameScreen({ session, prefs, setPrefs, onExit, onNewGame, onRule
         )}
         {panel === 'invest' && !modal && <InvestPanel g={g} onClose={() => (setPanel(null), setInvestCity(null))} onFocus={setInvestCity} />}
         {panel === 'trade' && !modal && <TradePanel g={g} onClose={() => setPanel(null)} />}
+        <div className={'left-stack' + (tutorial && !ended ? ' with-tutorial' : '')}>
+        {tutorial && !ended && <TutorialGuide t={tutorial} s={s} onExit={onExit} />}
         <div className="toasts" aria-live="polite">
           {toasts.map((t) => (
             <div key={t.id} className={'toast ' + t.tone + (t.mine ? ' mine' : '')}>
@@ -349,23 +383,8 @@ export function GameScreen({ session, prefs, setPrefs, onExit, onNewGame, onRule
             </div>
           ))}
         </div>
-        {showLog && (
-          <aside className="panel chronicle" aria-label="Chronik">
-            <header>
-              <h3>Chronik</h3>
-              <button className="icon" aria-label="Schließen" onClick={() => setShowLog(false)}>
-                ×
-              </button>
-            </header>
-            <ol className="panel-body">
-              {[...chronicle].reverse().map((m) => (
-                <li key={m.id} className={m.tone}>
-                  {m.text}
-                </li>
-              ))}
-            </ol>
-          </aside>
-        )}
+        </div>
+        {showLog && <ChroniclePanel items={chronicle} s={s} me={me} onClose={() => setShowLog(false)} />}
         <FlyLayer flights={fl.flights} />
         <PresentationLayer p={pres.current} ready={pres.ready} onAck={pres.ack} s={s} />
         {confirmEnd && myTurn && (
@@ -387,7 +406,6 @@ export function GameScreen({ session, prefs, setPrefs, onExit, onNewGame, onRule
             </div>
           </Dialog>
         )}
-        {tutorial && !ended && <TutorialGuide t={tutorial} s={s} onExit={onExit} />}
         {online?.banner}
         <div className="dock" ref={dockRef}>
           <div className="dock-hint" aria-live="polite">
@@ -396,18 +414,18 @@ export function GameScreen({ session, prefs, setPrefs, onExit, onNewGame, onRule
           <div className="dock-bar">
             {resSlots}
             <div className="actions-bar">
-              <button className={'btn action' + (panel === 'build' ? ' on' : '')} disabled={!myTurn} onClick={() => (setPanel(panel === 'build' ? null : 'build'), setBuildKind(null), setTarget(null))} title="Gültige Bauplätze auf der Karte anzeigen">
+              <button className={'btn action' + (panel === 'build' ? ' on' : '') + tutCls('build')} disabled={!myTurn || !tutOk('build')} onClick={() => (setPanel(panel === 'build' ? null : 'build'), setBuildKind(null), setTarget(null))} title="Gültige Bauplätze auf der Karte anzeigen">
                 <Hammer size={20} /> Bauen
               </button>
-              <button className={'btn action' + (panel === 'trade' ? ' on' : '')} disabled={ended} onClick={() => (setPanel(panel === 'trade' ? null : 'trade'), setTarget(null))}>
+              <button className={'btn action' + (panel === 'trade' ? ' on' : '') + tutCls('trade')} disabled={ended || compassBusy || !tutOk('trade')} onClick={() => (setPanel(panel === 'trade' ? null : 'trade'), setTarget(null))}>
                 <Handshake size={20} /> Handeln
               </button>
-              <button className={'btn action' + (panel === 'invest' ? ' on' : '')} disabled={ended} onClick={() => (setPanel(panel === 'invest' ? null : 'invest'), setTarget(null))}>
+              <button className={'btn action' + (panel === 'invest' ? ' on' : '') + tutCls('invest')} disabled={ended || compassBusy || !tutOk('invest')} onClick={() => (setPanel(panel === 'invest' ? null : 'invest'), setTarget(null))}>
                 <LandmarkIcon size={20} /> Investieren
               </button>
               <button
-                className="btn action end-turn"
-                disabled={!myTurn}
+                className={'btn action end-turn' + (myTurn ? tutCls('end') : '')}
+                disabled={!myTurn || !tutOk('end')}
                 onClick={() => {
                   setPanel(null)
                   setTarget(null)
@@ -489,16 +507,23 @@ function TopBar({ g, onMenu, online }: { g: Game; onMenu: () => void; online?: b
     <header className="topbar">
       <Logo size={30} />
       <div className="tb-epoch">
-        <small>Epoche {s.round}</small>
+        <small>
+          Epoche {s.round} von {BALANCE.rounds}
+        </small>
         <b>
           {e.period.label} {isTestContent(e) && <span className="badge test">Testinhalt</span>}
         </b>
       </div>
-      <div className="tb-round">
+      <div className="tb-round" title={`Jede Epoche hat ${BALANCE.passes} Runden; in jeder Runde ist jede Delegation einmal am Zug.`}>
         <small>Runde</small>
         <b data-testid="round">
-          {s.round} von {BALANCE.rounds}
+          {s.pass ?? 1} von {BALANCE.passes}
         </b>
+        <span className="pass-dots" aria-hidden="true">
+          {Array.from({ length: BALANCE.passes }, (_, i) => (
+            <i key={i} className={i + 1 < (s.pass ?? 1) ? 'done' : i + 1 === (s.pass ?? 1) ? 'now' : ''} />
+          ))}
+        </span>
       </div>
       <div className={'tb-time' + (g.paused ? ' paused' : '')} title={g.paused ? (online ? 'Die Partie wartet auf eine Delegation.' : 'Die Stoppuhr ist angehalten.') : 'Gespielte Zeit dieser Partie'}>
         <small>Spielzeit</small>
@@ -506,7 +531,7 @@ function TopBar({ g, onMenu, online }: { g: Game; onMenu: () => void; online?: b
       </div>
       <div className="tb-active">
         <small>Am Zug</small>
-        <b>
+        <b data-testid="active">
           {active && (
             <>
               <ColorMark c={active.color} size={16} /> {active.id === g.me ? 'Du' : active.name}
@@ -522,7 +547,7 @@ function TopBar({ g, onMenu, online }: { g: Game; onMenu: () => void; online?: b
 }
 
 // ------------------------------------------------------------------ Delegationen
-function PlayerList({ g }: { g: Game }) {
+function PlayerList({ g, hidden }: { g: Game; hidden: { p: number; gain: Record<string, number> } | null }) {
   const { s, me } = g
   return (
     <aside className="players" aria-label="Delegationen">
@@ -549,7 +574,7 @@ function PlayerList({ g }: { g: Game }) {
               </span>
               <span className="pl-res">
                 {RES.map((r) => (
-                  <ResAmount key={r} r={r} n={p.stock[r]} size={14} />
+                  <ResAmount key={r} r={r} n={p.stock[r] - (hidden && hidden.p === id ? hidden.gain[r] : 0)} size={14} />
                 ))}
               </span>
             </span>
@@ -650,7 +675,7 @@ function EndScreen({ g, onExit, onNewGame, onStage, quick }: { g: Game; onExit: 
         </table>
         {s.series.length > 1 && (
           <figure className="series">
-            <svg viewBox={`0 0 ${W} ${H + 16}`} role="img" aria-label="Europapunkte je Runde">
+            <svg viewBox={`0 0 ${W} ${H + 16}`} role="img" aria-label="Europapunkte je Epoche">
               {s.players.map((p) => (
                 <polyline
                   key={p.id}
@@ -666,7 +691,7 @@ function EndScreen({ g, onExit, onNewGame, onStage, quick }: { g: Game; onExit: 
                 </text>
               ))}
             </svg>
-            <figcaption>Europapunkte am Ende jeder Runde</figcaption>
+            <figcaption>Europapunkte am Ende jeder Epoche</figcaption>
           </figure>
         )}
         <p className="muted small">

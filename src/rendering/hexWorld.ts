@@ -47,6 +47,8 @@ export interface World {
   release(): void
   /** Freier Streifen unten (Pixel) für das Bedien-Dock */
   setInset(px: number): void
+  /** Sofort zurück in die Ruheansicht (Knopf „Zurück zum Tisch“) */
+  home(): void
   setMode(mode: CameraMode): void
   setMood(mood: Mood): void
   setGrid(strength: number): void
@@ -72,6 +74,8 @@ export function createWorld(
     onLost?: () => void
     mood?: Mood
     grid?: number
+    /** Die Kamera hat die Ruheansicht verlassen (true) oder ist zurück (false) */
+    onAway?: (away: boolean) => void
   }
 ): World {
   const renderer = new T.WebGLRenderer({ antialias: opts.quality !== 'low', powerPreference: 'high-performance' })
@@ -130,8 +134,8 @@ export function createWorld(
 
   // ---------------------------------------------------------------- Kamera: Ruheansicht, Nachsehen, Rückkehr
   // Die Kamera ruht in der Grundstellung oder (beim Bauen) über dem gewählten Ziel. Mit Maus oder Fingern
-  // kann man sich umsehen (drehen, kippen, etwas zoomen und verschieben); kurz nach dem Loslassen kehrt
-  // sie von selbst in die Ruheansicht zurück.
+  // kann man sich umsehen (drehen, kippen, zoomen und verschieben). Erst nach 8 s ohne Bedienung kehrt sie
+  // von selbst in die Ruheansicht zurück; „Zurück zum Tisch“ (World.home) holt sie sofort zurück.
   let anchor: { target: T.Vector3; pos: T.Vector3 } | null = null
   const rest = () => anchor ?? HOME
   let camAnim = 0
@@ -154,17 +158,18 @@ export function createWorld(
     const dist = off.length()
     const az = Math.atan2(off.x, off.z)
     const polar = Math.acos(Math.max(-1, Math.min(1, off.y / dist)))
-    controls.minAzimuthAngle = az - 0.6
-    controls.maxAzimuthAngle = az + 0.6
+    controls.minAzimuthAngle = az - 0.8
+    controls.maxAzimuthAngle = az + 0.8
     controls.minPolarAngle = Math.max(0.04, polar - 0.45)
     controls.maxPolarAngle = Math.min(1.28, polar + 0.3)
-    controls.minDistance = dist * 0.4
-    controls.maxDistance = dist * 1.12
+    controls.minDistance = dist * 0.32
+    controls.maxDistance = dist * 1.15
   }
   const ease = (k: number) => (k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2)
   /** Gesteuerte Kamerafahrt; die Bedienung ruht währenddessen */
   function moveCam(toT: T.Vector3, toP: T.Vector3, dur: number, done?: () => void) {
     const id = ++camAnim
+    setAway(false)
     const fromT = controls.target.clone(),
       fromP = persp.position.clone()
     moving = true
@@ -189,18 +194,31 @@ export function createWorld(
       }
     )
   }
+  let away = false
+  const setAway = (v: boolean) => {
+    if (away === v) return
+    away = v
+    opts.onAway?.(v)
+  }
+  const atRest = () => {
+    const r = rest()
+    return persp.position.distanceTo(r.pos) < 0.05 && controls.target.distanceTo(r.target) < 0.05
+  }
   function goRest(dur = 900) {
     clearTimeout(returnTimer)
     const r = rest()
+    setAway(false)
     moveCam(r.target.clone(), r.pos.clone(), dur)
   }
-  function scheduleReturn(delay = 1100) {
+  /** Rückkehr nach einer Pause ohne Bedienung – lang genug, um die Karte in Ruhe anzusehen */
+  const RETURN_MS = 8000
+  function scheduleReturn(delay = RETURN_MS) {
     clearTimeout(returnTimer)
     returnTimer = setTimeout(() => {
       if (interacting || locked || mode !== 'perspective') return
       const r = rest()
-      if (persp.position.distanceTo(r.pos) < 0.05 && controls.target.distanceTo(r.target) < 0.05) return
-      goRest(850)
+      if (persp.position.distanceTo(r.pos) < 0.05 && controls.target.distanceTo(r.target) < 0.05) return setAway(false)
+      goRest(1100)
     }, delay)
   }
   controls.addEventListener('start', () => {
@@ -209,6 +227,7 @@ export function createWorld(
   })
   controls.addEventListener('end', () => {
     interacting = false
+    if (mode === 'perspective' && !locked && !atRest()) setAway(true)
     scheduleReturn()
   })
   // Beim Verschieben nicht zu weit von der Ruheansicht weg
@@ -921,6 +940,9 @@ export function createWorld(
       const dir = HOME.pos.clone().sub(HOME.target).normalize()
       anchor = { target: p, pos: p.clone().add(dir.multiplyScalar(near)) }
       if (mode === 'perspective' && !locked) goRest(900)
+    },
+    home() {
+      if (mode === 'perspective' && !locked) goRest(700)
     },
     release() {
       if (!anchor) return

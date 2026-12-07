@@ -2,7 +2,7 @@
 import { createElement, useEffect, useMemo, useRef, useState } from 'react'
 import type { SectorId } from '../core/balance'
 import { play } from '../ui/settings'
-import { Compass as CompassIcon, Flag, Map as MapIcon, Minus, Plus } from 'lucide-react'
+import { Compass as CompassIcon, Flag, Map as MapIcon, Minus, Plus, Undo2 } from 'lucide-react'
 import { capitals, capitalById, HEX_DIRS, hexCenter, links, rivers, tiles, type Terrain } from '../core/map'
 import { colorHex, colorSymbol, type GameState } from '../core/model'
 import { landmarksIn } from '../data/landmarks'
@@ -82,6 +82,8 @@ function World3D({ s, view, onPick, graphics, reduceMotion, focus, effects, onFa
   const insetRef = useRef(inset)
   insetRef.current = inset
   const [failed, setFailed] = useState(false)
+  /** Kamera steht nicht in der Ruheansicht: Knopf „Zurück zum Tisch“ zeigen */
+  const [away, setAway] = useState(false)
   useEffect(() => {
     let w: World | null = null
     let cancelled = false
@@ -98,6 +100,7 @@ function World3D({ s, view, onPick, graphics, reduceMotion, focus, effects, onFa
             onLost: () => setFailed(true),
             mood,
             grid: GRID[grid],
+            onAway: setAway,
           })
           world.current = w
           w.setInset(insetRef.current)
@@ -177,6 +180,11 @@ function World3D({ s, view, onPick, graphics, reduceMotion, focus, effects, onFa
         </button>
         <TerritoryButton mode={view.territory ?? 'normal'} onChange={onTerritory} />
       </div>
+      {away && mode === 'perspective' && (
+        <button className="btn cam-home" onClick={() => world.current?.home()} title="Kamera zurück in die Grundstellung">
+          <Undo2 size={18} /> Zurück zum Tisch
+        </button>
+      )}
     </div>
   )
 }

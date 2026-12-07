@@ -62,7 +62,7 @@ export function useGame(initial: Session, opts: GameOptions) {
   const [, rerender] = useReducer((x: number) => x + 1, 0)
   const last = useRef(performance.now())
   const pausedAt = useRef<number | null>(null)
-  const step = useRef({ key: "", at: performance.now() })
+  const step = useRef({ key: "", at: performance.now(), jitter: 1 })
   const [hidden, setHidden] = useState(() => typeof document !== 'undefined' && document.visibilityState === 'hidden')
   useEffect(() => {
     const on = () => setHidden(document.visibilityState === 'hidden')
@@ -180,7 +180,8 @@ export function useGame(initial: Session, opts: GameOptions) {
   // neuen Zustand, beginnt aber keinen neuen Schritt – sonst liefen Wartezeiten über 5 s nie ab.
   const held = !!opts.hold || !!opts.holdIf?.(s)
   const stepKey = [s.phase, s.round, s.slot, s.log.length, s.offer ? 1 : 0, s.question?.shown ? 1 : 0, s.question?.answers.join(',') ?? '', held ? 1 : 0].join('|')
-  if (step.current.key !== stepKey) step.current = { key: stepKey, at: performance.now() }
+  // Computer handeln wie Menschen nicht im Takt: jede Wartezeit schwankt etwas (0,85- bis 1,3-fach)
+  if (step.current.key !== stepKey) step.current = { key: stepKey, at: performance.now(), jitter: 0.85 + Math.random() * 0.45 }
   const after = (ms: number) => Math.max(0, ms - (performance.now() - step.current.at))
   useEffect(() => {
     if (guest || paused || s.phase === 'end' || held) return
@@ -197,7 +198,7 @@ export function useGame(initial: Session, opts: GameOptions) {
           if (cur.phase === 'actions' && !cur.offer) apply({ type: 'end' })
           else if (cur.phase === 'effect') apply({ type: 'skip' })
         }
-      }, after(opts.botDelay * factor))
+      }, after(opts.botDelay * factor * step.current.jitter))
     }
     let timer: ReturnType<typeof setTimeout> | null = null
     switch (s.phase) {
@@ -229,14 +230,17 @@ export function useGame(initial: Session, opts: GameOptions) {
         timer = bot(s.active, 1.4)
         break
       case 'effect':
-        timer = bot(s.active, 3.2)
+        if (s.sector === 'aussetzen' && !isBot(s.active)) {
+          // Online: Wer „Aussetzen“ nicht bestätigt, setzt nach der Bestätigungsfrist automatisch aus
+          if (net && s.active !== me) timer = setTimeout(() => apply({ type: 'skip' }), after(opts.autoAck ?? 9000))
+        } else timer = bot(s.active, s.sector === 'aussetzen' ? 1.2 : 2.4)
         break
       case 'actions':
         if (s.offer && net && !isBot(actorOf(s)!) && actorOf(s) !== me)
           // Online: Ein Mensch, der nicht antwortet, lehnt nach 30 s ab
           timer = setTimeout(() => apply({ type: 'reply', accept: false }), after(OFFER_TIMEOUT))
         else if (s.offer) timer = bot(actorOf(s), 2.2)
-        else if (isBot(s.active)) timer = bot(s.active, s.log[s.log.length - 1]?.kind === 'bonus' || s.log[s.log.length - 1]?.kind === 'spin' ? 3 : 1)
+        else if (isBot(s.active)) timer = bot(s.active, s.log[s.log.length - 1]?.kind === 'bonus' || s.log[s.log.length - 1]?.kind === 'spin' ? 2 : 1)
         break
     }
     return () => {

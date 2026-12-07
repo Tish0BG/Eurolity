@@ -25,13 +25,13 @@ export function autosave(s: Session) {
 export function clearAutosave() {
   localStorage.removeItem(AUTO)
 }
-export function savedInfo(): { round: number; players: number; ended: boolean; name: string } | null {
+export function savedInfo(): { round: number; pass: number; players: number; ended: boolean; name: string } | null {
   try {
     const raw = localStorage.getItem(AUTO)
     if (!raw) return null
     const d = JSON.parse(raw)
     if (d.format !== 'EUROLITY') return null
-    return { round: d.state.round, players: d.state.players.length, ended: d.state.phase === 'end', name: d.state.players.find((p: { bot: boolean }) => !p.bot)?.name ?? '' }
+    return { round: d.state.round, pass: d.state.pass ?? 1, players: d.state.players.length, ended: d.state.phase === 'end', name: d.state.players.find((p: { bot: boolean }) => !p.bot)?.name ?? '' }
   } catch {
     return null
   }

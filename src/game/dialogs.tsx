@@ -110,6 +110,14 @@ export function EpochIntro({ g }: { g: Game }) {
             ))}
           </ol>
           <p>{e.intro}</p>
+          <p className="epoch-rounds">
+            <span className="pass-dots" aria-hidden="true">
+              {Array.from({ length: BALANCE.passes }, (_, i) => (
+                <i key={i} className={i === 0 ? 'now' : ''} />
+              ))}
+            </span>
+            {BALANCE.passes} Runden: Jede Delegation ist in dieser Epoche {BALANCE.passes === 2 ? 'zweimal' : BALANCE.passes + '-mal'} am Zug.
+          </p>
           {g.s.round === 1 ? (
             <p className="epoch-new muted small">Zu Beginn sind {fresh.length} Sehenswürdigkeiten förderbar. Später kommen Bauwerke hinzu, sobald ihr Fertigstellungsjahr erreicht ist.</p>
           ) : (
@@ -273,7 +281,7 @@ export function CompassDialog({ g, shownSpin, onDone, onStopped, reduce, table }
         <span className="kicker">Europakompass</span>
         {!spinning && s.phase === 'compass' && s.active === me && (
           <>
-            <p>Der Kompass steht rechts am Tisch. Die Feldgrößen zeigen die Wahrscheinlichkeiten.</p>
+            <p>Der Kompass steht rechts am Tisch. Alle sieben Felder sind gleich wahrscheinlich.</p>
             <button className="btn primary big" autoFocus onClick={() => g.act({ type: 'spin' })}>
               Kompass drehen
             </button>
@@ -286,9 +294,7 @@ export function CompassDialog({ g, shownSpin, onDone, onStopped, reduce, table }
               <span aria-hidden="true">{COMPASS_SYMBOL[sector]}</span> {sectorName[sector]}
             </h3>
             <p>{effectText(s, sector)}</p>
-            <button className="btn primary" autoFocus onClick={() => onDone(spin!.i)}>
-              {s.phase === 'effect' ? 'Effekt ausführen' : 'Weiter'}
-            </button>
+            <ResultButton g={g} sector={sector} onDone={() => onDone(spin!.i)} />
           </>
         )}
       </div>
@@ -306,7 +312,7 @@ export function CompassDialog({ g, shownSpin, onDone, onStopped, reduce, table }
         />
         {!spinning && s.phase === 'compass' && s.active === me && (
           <>
-            <p>Drehe den Kompass. Die Feldgrößen zeigen die Wahrscheinlichkeiten.</p>
+            <p>Drehe den Kompass. Alle sieben Felder sind gleich wahrscheinlich.</p>
             <button className="btn primary big" autoFocus onClick={() => g.act({ type: 'spin' })}>
               Kompass drehen
             </button>
@@ -319,9 +325,7 @@ export function CompassDialog({ g, shownSpin, onDone, onStopped, reduce, table }
               <span aria-hidden="true">{COMPASS_SYMBOL[sector]}</span> {sectorName[sector]}
             </h3>
             <p>{effectText(s, sector)}</p>
-            <button className="btn primary" autoFocus onClick={() => onDone(spin!.i)}>
-              {s.phase === 'effect' ? 'Effekt ausführen' : 'Weiter'}
-            </button>
+            <ResultButton g={g} sector={sector} onDone={() => onDone(spin!.i)} />
           </>
         )}
         <details className="legend">
@@ -332,10 +336,32 @@ export function CompassDialog({ g, shownSpin, onDone, onStopped, reduce, table }
     </Dialog>
   )
 }
+/** Knopf unter dem Kompassergebnis. Bei „Aussetzen“ beendet „Verstanden“ den Zug. */
+function ResultButton({ g, sector, onDone }: { g: Game; sector: SectorId; onDone: () => void }) {
+  const { s } = g
+  if (sector === 'aussetzen' && s.phase === 'effect')
+    return (
+      <button
+        className="btn primary"
+        autoFocus
+        onClick={() => {
+          onDone()
+          g.act({ type: 'skip' })
+        }}
+      >
+        Verstanden – Zug beenden
+      </button>
+    )
+  return (
+    <button className="btn primary" autoFocus onClick={onDone}>
+      {s.phase === 'effect' ? 'Effekt ausführen' : 'Weiter'}
+    </button>
+  )
+}
 function effectText(s: GameState, sector: SectorId) {
   const last = s.log[s.log.length - 1]
   if (last?.kind === 'noTarget') return 'Es gibt kein gültiges Ziel. Der Effekt entfällt.'
-  if (sector === 'aussetzen') return 'Deine Aktionsphase entfällt in diesem Zug.'
+  if (sector === 'aussetzen') return 'Du setzt in diesem Zug aus: kein Bauen, Handeln oder Investieren. Danach ist die nächste Delegation am Zug.'
   return sectorText[sector] + '.'
 }
 
@@ -461,6 +487,17 @@ export function EffectDialog({ g, pickCity, onPickCity }: { g: Game; pickCity: s
       </Dialog>
     )
   }
+  if (s.sector === 'aussetzen')
+    return (
+      <Dialog title="Aussetzen">
+        <p>Der Europakompass zeigt „Aussetzen“. Du setzt in diesem Zug aus; danach ist die nächste Delegation am Zug.</p>
+        <div className="row end">
+          <button className="btn primary" autoFocus onClick={() => g.act({ type: 'skip' })}>
+            Verstanden – Zug beenden
+          </button>
+        </div>
+      </Dialog>
+    )
   return null
 }
 

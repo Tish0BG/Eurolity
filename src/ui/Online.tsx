@@ -517,7 +517,7 @@ function Lobby({ room, me, setMe, onLeave, onStarted }: { room: HostRoom | Guest
             )}
             {!host && (
               <p className="muted small">
-                {view.meta.seats} Plätze · Computer „{view.meta.difficulty}“ · {BALANCE.rounds} Runden, 30 Sekunden je Frage
+                {view.meta.seats} Plätze · Computer „{view.meta.difficulty}“ · {BALANCE.rounds} Epochen à {BALANCE.passes} Runden, 30 Sekunden je Frage
               </p>
             )}
           </section>

@@ -146,7 +146,7 @@ export function TargetCard({ g, target, onClose, onInvest }: { g: Game; target: 
       <p className="spec-line">
         <ResIcon r={profileOf(c.id).spec} size={18} /> <b>{specName[profileOf(c.id).spec]}</b> · {profileOf(c.id).reason}
         <br />
-        <span className="muted small">Ertrag je Runde: {incomeText(c.id, x?.level ?? 1)}</span>
+        <span className="muted small">Ertrag je Zug: {incomeText(c.id, x?.level ?? 1)}</span>
       </p>
       <p>
         {owner ? (
@@ -177,7 +177,7 @@ export function TargetCard({ g, target, onClose, onInvest }: { g: Game; target: 
             />
           ))}
       {myTurn && !x && (
-        <Option g={g} action={{ type: 'settle', city: c.id }} title="Siedlung gründen" cost={BALANCE.cost.settle} gain={<span>Siedlung in {c.name}: +1 Europapunkt, jede Runde {incomeText(c.id, 1)}</span>}>
+        <Option g={g} action={{ type: 'settle', city: c.id }} title="Siedlung gründen" cost={BALANCE.cost.settle} gain={<span>Siedlung in {c.name}: +1 Europapunkt, jeden Zug {incomeText(c.id, 1)}</span>}>
           <ModelPreview kind="settlement" color={color} level={1} size={120} />
         </Option>
       )}
@@ -187,7 +187,7 @@ export function TargetCard({ g, target, onClose, onInvest }: { g: Game; target: 
           action={{ type: 'upgrade', city: c.id }}
           title="Zur Stadt ausbauen"
           cost={upgradeCost()}
-          gain={<span>+1 Europapunkt, +1 {resName[profileOf(c.id).spec]} je Runde, große Sehenswürdigkeiten möglich</span>}
+          gain={<span>+1 Europapunkt, +1 {resName[profileOf(c.id).spec]} je Zug, große Sehenswürdigkeiten möglich</span>}
         />
       )}
       {mine && landmarksIn(c.id).length > 0 && (
@@ -393,7 +393,7 @@ export function StartCard({ g, city, onClose }: { g: Game; city: string; onClose
       <div className="start-grid">
         <ModelPreview kind="settlement" color={color} level={1} size={130} />
         <dl>
-          <dt>Grundertrag je Runde</dt>
+          <dt>Grundertrag je Zug</dt>
           <dd>
             {(['K', 'I', 'W'] as Res[]).map((r) => (
               <ResAmount key={r} r={r} n={1 + (profileOf(city).spec === r ? profileOf(city).bonus : 0)} size={16} />

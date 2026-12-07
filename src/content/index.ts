@@ -46,7 +46,7 @@ export interface Epoch {
 }
 
 export const epochs: Epoch[] = [e1, e2, e3, e4, e5] as Epoch[]
-export const MIN_QUESTIONS_PER_EPOCH = 6
+export const MIN_QUESTIONS_PER_EPOCH = 12
 
 /** Prüft die Inhalte. Gibt eine Liste verständlicher Fehler zurück (leer = in Ordnung). */
 export function validateContent(list: Epoch[] = epochs): string[] {

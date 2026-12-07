@@ -49,6 +49,7 @@ async function playToEnd(page: Page, limitMs = 480000) {
       continue
     }
     if (await click('Verstanden')) continue
+    if (await click('Verstanden – Zug beenden')) continue
     if (await click('Epoche beginnen')) continue
     if (await click('Weiter')) continue
     if (await click('Kompass drehen')) continue
@@ -95,13 +96,22 @@ test('Hauptmenü zeigt alle Einträge und kein Spielstand', async ({ page }) => 
   await expect(page.locator('.continue-card')).toHaveCount(0)
 })
 
-test('Regelheft: Schnellstart und 20 Kapitel', async ({ page }) => {
+test('Spielregeln: nur das PDF, auf dem Telefon als Seiten', async ({ page }) => {
   await prepare(page)
   await page.goto('/')
   await page.getByRole('button', { name: 'Spielregeln' }).click()
-  await expect(page.locator('.toc button')).toHaveCount(21)
-  await page.locator('.toc button', { hasText: 'Der Europakompass' }).click()
-  await expect(page.locator('.page h2')).toHaveText('Der Europakompass')
+  const frame = page.getByTestId('rules-pdf')
+  await expect(frame).toBeVisible()
+  await expect(frame).toHaveAttribute('src', /eurolity-spielregeln\.pdf/)
+  await expect(page.getByRole('link', { name: 'Herunterladen' })).toHaveAttribute('download', 'EUROLITY-Spielregeln.pdf')
+  const pdf = await page.request.get('/eurolity-spielregeln.pdf')
+  expect(pdf.ok()).toBe(true)
+  expect(pdf.headers()['content-type']).toContain('pdf')
+  // schmaler Bildschirm: dieselben Seiten als Blätter statt eingebettetem PDF
+  await page.setViewportSize({ width: 390, height: 844 })
+  await expect(page.getByTestId('rules-sheets')).toBeVisible()
+  await expect(page.locator('.rules-sheets .print-page')).toHaveCount(7)
+  await expect(page.locator('.rules-sheets')).toContainText('jede Epoche hat 2 Runden')
 })
 
 test('Alte Spielstände (EUROPA, EUROLITY-Regelversion 1) werden erkannt und nur exportiert', async ({ page }) => {
@@ -155,9 +165,10 @@ test('Speichern und Fortsetzen ohne doppelte Effekte', async ({ page }) => {
 })
 
 test('Nichts läuft von selbst weiter: Epoche, Fragezeit ab Aufdecken, Kompass, Zug', async ({ page }) => {
-  test.setTimeout(150000)
+  test.setTimeout(300000)
   await prepare(page, '2d', { 'eurolity-prefs': JSON.stringify({ music: 0, effects: 0, graphics: '2d', botSpeed: 'fast', reduceMotion: false }) })
-  await page.goto('/')
+  // Kompass fest auf einen Bonus (Entwicklungsparameter), damit der Zug sicher in die Aktionsphase kommt
+  await page.goto('/?kompass=kapital')
   await page.locator('.menu-item', { hasText: 'Spielen' }).click()
   await page.getByRole('button', { name: /Gegen Computer/ }).click()
   await page.getByRole('button', { name: 'Partie starten' }).click()
@@ -179,7 +190,8 @@ test('Nichts läuft von selbst weiter: Epoche, Fragezeit ab Aufdecken, Kompass, 
   // Bis zum eigenen Kompass spielen
   const spin = page.getByRole('button', { name: 'Kompass drehen', exact: true })
   let banner = firstBanner
-  for (let i = 0; i < 200 && !(await spin.isVisible()); i++) {
+  const until1 = Date.now() + 150000
+  while (Date.now() < until1 && !(await spin.isVisible())) {
     if (!banner && (await page.locator('.pres-banner.turnMine').isVisible())) banner = true
     if (await page.locator('.question button.answer:not([disabled])').first().isVisible().catch(() => false)) await page.keyboard.press('1')
     else if (await page.getByRole('button', { name: 'Weiter', exact: true }).isVisible()) await page.getByRole('button', { name: 'Weiter', exact: true }).click()
@@ -195,7 +207,8 @@ test('Nichts läuft von selbst weiter: Epoche, Fragezeit ab Aufdecken, Kompass, 
   await expect(spin).toBeVisible()
   await spin.click()
   for (let i = 0; i < 40; i++) {
-    for (const name of ['Effekt ausführen', 'Verzichten', 'Verstanden']) {
+    // Das Ergebnis muss gesehen werden („Weiter“), erst dann ist „Zug beenden“ frei
+    for (const name of ['Effekt ausführen', 'Verzichten', 'Verstanden', 'Weiter']) {
       const b = page.getByRole('button', { name, exact: true })
       if (await b.isVisible().catch(() => false)) await b.click().catch(() => undefined)
     }
@@ -210,7 +223,7 @@ test('Nichts läuft von selbst weiter: Epoche, Fragezeit ab Aufdecken, Kompass, 
 })
 
 test('Zugbeginn: erst das Banner, dann die Frage; Kompassfeld erst nach dem Stillstand', async ({ page }) => {
-  test.setTimeout(150000)
+  test.setTimeout(240000)
   await prepare(page, '2d', { 'eurolity-prefs': JSON.stringify({ music: 0, effects: 0, graphics: '2d', botSpeed: 'fast', reduceMotion: false }) })
   await page.goto('/')
   await page.locator('.menu-item', { hasText: 'Spielen' }).click()
@@ -223,7 +236,9 @@ test('Zugbeginn: erst das Banner, dann die Frage; Kompassfeld erst nach dem Stil
   if (first[0]) expect(first[1]).toBe(false)
   let bannerSeen = first[0]
   let pipChecked = false
-  for (let i = 0; i < 400 && !(await spin.isVisible()); i++) {
+  // Computerzüge laufen bewusst langsam (Banner, Fragenankündigung, Schritt für Schritt): nach Zeit begrenzen
+  const until1 = Date.now() + 150000
+  while (Date.now() < until1 && !(await spin.isVisible())) {
     // Während „Du bist am Zug“ läuft, ist noch keine Frage zu sehen
     // in einem Schritt prüfen, damit kein Wechsel zwischen zwei Abfragen fällt
     const both = await page.evaluate(() => [!!document.querySelector('.pres-banner.turnMine'), !!document.querySelector('.question')])
@@ -246,6 +261,9 @@ test('Zugbeginn: erst das Banner, dann die Frage; Kompassfeld erst nach dem Stil
   expect(bannerSeen).toBe(true)
   // pipChecked: nur wenn vor dem eigenen Zug eine fremde Delegation gedreht hat (hängt von der Zugreihenfolge ab)
   await spin.click()
+  // Während der Drehung: keine Aktion möglich
+  await expect(page.getByRole('button', { name: 'Zug beenden' })).toBeDisabled()
+  await expect(page.getByRole('button', { name: 'Bauen' })).toBeDisabled()
   // Während der Drehung: kein Ergebnis, kein Feldname im Bild
   await page.waitForTimeout(600)
   await expect(page.locator('.sector-result')).toHaveCount(0)
@@ -260,11 +278,49 @@ test('Tutorial startet mit Anleitung', async ({ page }) => {
   await prepare(page, '2d')
   await page.goto('/?schnell')
   await page.getByRole('button', { name: 'Tutorial' }).click()
-  await expect(page.getByTestId('tutorial')).toContainText('Schritt 1 von 10')
-  await page.getByRole('button', { name: 'Weiter' }).click()
-  await expect(page.getByTestId('tutorial')).toContainText('Starthauptstadt')
+  const guide = page.getByTestId('tutorial')
+  await expect(guide).toContainText('Schritt 1 von 10')
+  await guide.getByRole('button', { name: 'Weiter' }).click()
+  await expect(guide).toContainText('Starthauptstadt')
+  // Aufgaben lassen sich nicht überspringen: kein „Weiter“, nur der Hinweis
+  await expect(guide.getByRole('button', { name: 'Weiter' })).toHaveCount(0)
+  await expect(guide).toContainText('Geht weiter, sobald du es erledigt hast.')
   await pickStart(page)
-  await expect(page.getByTestId('tutorial')).toContainText('Geschichtsfrage')
+  await expect(guide).toContainText('Geschichtsfrage')
+  await expect(guide.getByRole('button', { name: 'Weiter' })).toHaveCount(0)
+})
+
+test('Aussetzen: Ergebnis bleibt stehen, erst „Verstanden – Zug beenden“ gibt den Zug weiter', async ({ page }) => {
+  test.setTimeout(240000)
+  await prepare(page, '2d', { 'eurolity-prefs': JSON.stringify({ music: 0, effects: 0, graphics: '2d', botSpeed: 'fast', reduceMotion: false }) })
+  // Entwicklungsparameter: der Kompass des Menschen zeigt immer „Aussetzen“
+  await page.goto('/?kompass=aussetzen')
+  await page.locator('.menu-item', { hasText: 'Spielen' }).click()
+  await page.getByRole('button', { name: /Gegen Computer/ }).click()
+  await page.getByRole('button', { name: 'Partie starten' }).click()
+  await pickStart(page)
+  await page.getByRole('button', { name: 'Epoche beginnen' }).click({ timeout: 15000 })
+  const spin = page.getByRole('button', { name: 'Kompass drehen', exact: true })
+  const until1 = Date.now() + 150000
+  while (Date.now() < until1 && !(await spin.isVisible())) {
+    if (await page.locator('.question button.answer:not([disabled])').first().isVisible().catch(() => false)) await page.keyboard.press('1')
+    else if (await page.getByRole('button', { name: 'Weiter', exact: true }).isVisible()) await page.getByRole('button', { name: 'Weiter', exact: true }).click({ timeout: 3000 }).catch(() => undefined)
+    else if (await page.getByRole('button', { name: 'Verstanden', exact: true }).isVisible()) await page.getByRole('button', { name: 'Verstanden', exact: true }).click({ timeout: 3000 }).catch(() => undefined)
+    else if (await page.getByRole('button', { name: 'Ablehnen', exact: true }).isVisible()) await page.getByRole('button', { name: 'Ablehnen', exact: true }).click({ timeout: 3000 }).catch(() => undefined)
+    else await page.waitForTimeout(100)
+  }
+  await spin.click()
+  // Während der Drehung ist nichts möglich, und am Zug bleibt „Du“
+  await expect(page.getByRole('button', { name: 'Zug beenden' })).toBeDisabled()
+  await expect(page.getByRole('button', { name: 'Bauen' })).toBeDisabled()
+  const done = page.getByRole('button', { name: 'Verstanden – Zug beenden' })
+  await expect(done).toBeVisible({ timeout: 15000 })
+  // Das Ergebnis wartet, auch nach einigen Sekunden
+  await page.waitForTimeout(4000)
+  await expect(done).toBeVisible()
+  await expect(page.getByTestId('active')).toContainText('Du')
+  await done.click()
+  await expect(page.getByTestId('active')).not.toContainText('Du', { timeout: 10000 })
 })
 
 /**

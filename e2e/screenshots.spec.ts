@@ -43,7 +43,7 @@ async function toMyActions(page: Page) {
       !(await page.locator('.dialog-layer').isVisible()) &&
       !(await page.locator('.compass-dock').isVisible()),
     async () => {
-      for (const name of ['Verstanden', 'Epoche beginnen', 'Weiter', 'Kompass drehen', 'Effekt ausführen', 'Verzichten', 'Ablehnen']) {
+      for (const name of ['Verstanden', 'Verstanden – Zug beenden', 'Epoche beginnen', 'Weiter', 'Kompass drehen', 'Effekt ausführen', 'Verzichten', 'Ablehnen']) {
         const b = page.getByRole('button', { name, exact: true })
         if ((await b.count()) && (await b.first().isVisible()) && (await b.first().isEnabled())) await b.first().click().catch(() => undefined)
       }
@@ -89,7 +89,7 @@ for (const size of sizes) {
       page,
       () => page.getByRole('button', { name: 'Kompass drehen' }).isVisible(),
       async () => {
-        for (const name of ['Verstanden', 'Weiter', 'Epoche beginnen']) {
+        for (const name of ['Verstanden', 'Verstanden – Zug beenden', 'Weiter', 'Epoche beginnen']) {
           const b = page.getByRole('button', { name, exact: true })
           if (await b.isVisible().catch(() => false)) await b.click().catch(() => undefined)
         }
@@ -132,11 +132,9 @@ test('Bildschirmfotos Regelheft, Archiv, 2D-Karte und Spielende', async ({ page 
   await prepare(page, '2d')
   await page.goto('/?schnell')
   await page.getByRole('button', { name: 'Spielregeln' }).click()
-  await shot(page, 'regelheft', 'schnellstart')
-  await page.locator('.toc button', { hasText: 'Der Europakompass' }).click()
-  await shot(page, 'regelheft', 'kompass')
-  await page.locator('.toc button', { hasText: 'Sehenswürdigkeiten' }).click()
-  await shot(page, 'regelheft', 'sehenswuerdigkeiten')
+  await expect(page.getByTestId('rules-pdf')).toBeVisible()
+  await page.waitForTimeout(1500) // PDF-Ansicht des Browsers lädt
+  await shot(page, 'regelheft', 'pdf')
   await page.getByRole('button', { name: 'Zurück' }).first().click()
   await page.getByRole('button', { name: 'Geschichte entdecken' }).click()
   await shot(page, 'archiv', 'epochen')
@@ -159,7 +157,7 @@ test('Bildschirmfotos Regelheft, Archiv, 2D-Karte und Spielende', async ({ page 
     page,
     () => page.getByRole('button', { name: 'Neue Partie' }).isVisible(),
     async () => {
-      for (const name of ['Verstanden', 'Epoche beginnen', 'Weiter', 'Kompass drehen', 'Effekt ausführen', 'Verzichten', 'Ablehnen', 'Zug beenden']) {
+      for (const name of ['Verstanden', 'Verstanden – Zug beenden', 'Epoche beginnen', 'Weiter', 'Kompass drehen', 'Effekt ausführen', 'Verzichten', 'Ablehnen', 'Zug beenden']) {
         const b = page.getByRole('button', { name, exact: true })
         // Knöpfe können zwischen den Abfragen verschwinden (die Epochenkarte bestätigt sich in ?schnell selbst)
         const ready = (await b.count()) && (await b.first().isVisible().catch(() => false)) && (await b.first().isEnabled({ timeout: 500 }).catch(() => false))

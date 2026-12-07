@@ -26,7 +26,7 @@ const defaults = (): Prefs => ({
   graphics: typeof innerWidth !== 'undefined' && innerWidth < 760 ? 'low' : 'medium',
   botSpeed: 'normal',
   mood: 'day',
-  grid: 'normal',
+  grid: 'subtle',
   territory: 'normal',
   confirmEnd: false,
   reduceMotion: typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches,

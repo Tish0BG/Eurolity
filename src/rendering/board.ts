@@ -82,7 +82,7 @@ export function buildBoard(radius: number, quality: Quality) {
 }
 
 export function buildLights(scene: T.Scene, renderer: T.WebGLRenderer, quality: Quality) {
-  const hemi = new T.HemisphereLight('#f3f1e8', '#4a5a52', 0.85)
+  const hemi = new T.HemisphereLight('#eef2f6', '#5a5640', 0.8)
   scene.add(hemi)
   const sun = new T.DirectionalLight('#fff2d8', 2.4)
   sun.position.set(-26, 44, 18)
@@ -96,6 +96,7 @@ export function buildLights(scene: T.Scene, renderer: T.WebGLRenderer, quality: 
   sc.far = 140
   sun.shadow.bias = -0.0004
   sun.shadow.normalBias = 0.02
+  sun.shadow.radius = 3
   scene.add(sun, sun.target)
   // Umgebungsreflexe (für Messing, Wasser, Metall)
   const pmrem = new T.PMREMGenerator(renderer)
@@ -127,11 +128,12 @@ export function buildLights(scene: T.Scene, renderer: T.WebGLRenderer, quality: 
   }
   function setMood(m: Mood) {
     if (m === 'day') {
-      sun.color.set('#fff2d8')
-      sun.intensity = 2.2
-      sun.position.set(-26, 44, 18)
-      hemi.color.set('#f3f1e8')
-      hemi.intensity = 0.85
+      // warmes Nachmittagslicht, etwas flacher für plastischere Gebirge
+      sun.color.set('#ffecc8')
+      sun.intensity = 2.45
+      sun.position.set(-30, 40, 20)
+      hemi.color.set('#eef2f6')
+      hemi.intensity = 0.8
       room('day', '#2c4058', '#0e1822')
     } else if (m === 'golden') {
       sun.color.set('#ffc98a')

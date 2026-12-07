@@ -1,6 +1,7 @@
 /** EUROLITY – Bildschirmwechsel zwischen Menü, Vorbereitung und Partie. */
 import { useRef, useState } from 'react'
 import { createGame, LegacySaveError } from './core/rules'
+import { BALANCE, type SectorId } from './core/balance'
 import { GameScreen } from './game/GameScreen'
 import { Tutorial } from './game/tutorial'
 import { Archive } from './ui/Archive'
@@ -31,8 +32,12 @@ export default function App() {
   useMusic(true, prefs.music)
 
   function start(x: Setup, tut = false) {
-    const seed = tut ? 20260101 : (Date.now() ^ (Math.random() * 1e9)) >>> 0
+    // Nur im Entwicklungsserver: ?seed=N macht eine Partie wiederholbar (Tests, z. B. „Aussetzen“)
+    const fixed = import.meta.env.DEV ? Number(new URLSearchParams(location.search).get('seed')) || 0 : 0
+    const seed = tut ? 20260101 : fixed || (Date.now() ^ (Math.random() * 1e9)) >>> 0
     const config = setupToConfig(tut ? { ...x, players: 4, difficulty: 'einfach' } : x, tut)
+    const testSector = import.meta.env.DEV ? (new URLSearchParams(location.search).get('kompass') as SectorId | null) : null
+    if (testSector && BALANCE.compass.sectors.some((x) => x.id === testSector)) config.testSector = testSector
     clearAutosave()
     setSession({ state: createGame(config, seed), actions: [] })
     setTutorial(tut ? new Tutorial() : undefined)

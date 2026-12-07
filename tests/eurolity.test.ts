@@ -54,6 +54,14 @@ function until(s: GameState, done: (s: GameState) => boolean, human?: Parameters
   while (!done(s) && guard++ < 5000) s = step(s, human)
   return s
 }
+/** Epoche, in der der Logeintrag i lag. */
+const turnRound = (s: GameState, i: number) => {
+  for (let k = i; k >= 0; k--) {
+    const e = s.log[k]
+    if (e.kind === 'turn') return e.round
+  }
+  return 0
+}
 const afterSetup = (n = 4, seed = 7, humans = 1) => until(createGame(config(n, humans), seed), (s) => s.phase !== 'setup')
 
 describe('Hexkarte', () => {
@@ -100,7 +108,7 @@ describe('Inhalte und Sehenswürdigkeiten', () => {
     expect(epochs).toHaveLength(5)
   })
   it('endgültige Inhalte: fünf Epochen mit 6, 6, 10, 10 und 8 Fragen, alle mit vier verschiedenen Antworten', () => {
-    expect(epochs.map((e) => e.questions.length)).toEqual([6, 6, 10, 10, 8])
+    expect(epochs.map((e) => e.questions.length)).toEqual([12, 12, 12, 12, 12])
     expect(epochs.map((e) => e.period.label)).toEqual(['1945–1957', '1958–1989', '1989–1993', '1993–2026', '2016–heute'])
     for (const e of epochs) {
       expect(e.status).toBe('final')
@@ -443,16 +451,23 @@ describe('Europakompass', () => {
   function compass(seed = 51) {
     return until(applyAction(afterSetup(5, seed, 0), { type: 'ack' }), (x) => x.phase === 'compass')
   }
-  it('Wahrscheinlichkeiten ergeben 100 % und bestimmen die Ergebnisse', () => {
-    expect(BALANCE.compass.sectors.reduce((a, b) => a + b.weight, 0)).toBe(100)
+  it('alle sieben Felder sind gleich wahrscheinlich', () => {
+    const w = BALANCE.compass.sectors.map((x) => x.weight)
+    expect(w).toHaveLength(7)
+    expect(new Set(w).size).toBe(1)
     const seen: Record<string, number> = {}
-    for (let seed = 1; seed <= 400; seed++) {
+    const N = 1400
+    for (let seed = 1; seed <= N; seed++) {
       const s = applyAction(compass(seed), { type: 'spin' })
       const spin = s.log.filter((e) => e.kind === 'spin').at(-1)!
       if (spin.kind === 'spin') seen[spin.sector] = (seen[spin.sector] ?? 0) + 1
     }
     expect(Object.keys(seen).length).toBe(BALANCE.compass.sectors.length)
-    expect(seen.aussetzen).toBeLessThan(seen.kapital)
+    // je 1/7 ≈ 14,3 %; bei 1400 Drehungen liegt jedes Feld deutlich zwischen 9 % und 20 %
+    for (const k of Object.keys(seen)) {
+      expect(seen[k] / N).toBeGreaterThan(0.09)
+      expect(seen[k] / N).toBeLessThan(0.2)
+    }
   })
   it('Ressourcenraub: höchstens 3, nur vorhandene, nichts entsteht neu', () => {
     const s = { ...compass(), phase: 'effect' as const, sector: 'raub' as const, spun: true }
@@ -501,11 +516,17 @@ describe('Europakompass', () => {
     const victim = Object.keys(s.settlements).find((c) => s.settlements[c].owner !== s.active)!
     expect(validateAction(s, { type: 'sabotage', city: victim })).toMatch(/letzte Siedlung/)
   })
-  it('Aussetzen beendet nur die Aktionsphase, Ressourcen bleiben', () => {
+  it('Aussetzen: Zug endet erst nach der Bestätigung, Ressourcen bleiben', () => {
     for (let seed = 1; seed < 400; seed++) {
       const s0 = compass(seed)
-      const s = applyAction(s0, { type: 'spin' })
-      if (s.sector !== 'aussetzen' && !s.log.some((e) => e.kind === 'skipTurn' && e.p === s0.active)) continue
+      const s1 = applyAction(s0, { type: 'spin' })
+      if (s1.sector !== 'aussetzen') continue
+      // Das Ergebnis steht, aber der Zug läuft noch: nichts außer der Bestätigung ist erlaubt
+      expect(s1.phase).toBe('effect')
+      expect(s1.active).toBe(s0.active)
+      expect(validateAction(s1, { type: 'end' })).not.toBeNull()
+      expect(getLegalActions(s1)).toEqual([{ type: 'skip' }])
+      const s = applyAction(s1, { type: 'skip' })
       expect(s.active).not.toBe(s0.active)
       // Diplomatie kann sich durch die Frage des nächsten Zuges ändern (alle antworten); Vorräte bleiben
       const { D: _d, ...rest } = s.players[s0.active].stock
@@ -518,25 +539,39 @@ describe('Europakompass', () => {
 })
 
 describe('Ablauf, Zeit und Spielende', () => {
-  it('fünf Runden mit gleich vielen Zügen für 4, 5 und 6 Delegationen', () => {
+  it('fünf Epochen mit je zwei Runden: gleich viele Züge für 4, 5 und 6 Delegationen', () => {
     for (const n of [4, 5, 6]) {
       const s = until(createGame(config(n, 0), 90 + n), (x) => x.phase === 'end')
-      expect(s.turn).toBe(5 * n)
+      expect(s.turn).toBe(10 * n)
       const turns = s.log.filter((e) => e.kind === 'turn')
-      for (let p = 0; p < n; p++) expect(turns.filter((e) => e.kind === 'turn' && e.p === p)).toHaveLength(5)
+      for (let p = 0; p < n; p++) expect(turns.filter((e) => e.kind === 'turn' && e.p === p)).toHaveLength(10)
       expect(s.round).toBe(5)
+      expect(s.pass).toBe(2)
+      // je Epoche genau ein Wechsel in die zweite Runde, danach n Züge
+      const passes = s.log.filter((e) => e.kind === 'pass')
+      expect(passes.map((e) => (e.kind === 'pass' ? e.round : 0))).toEqual([1, 2, 3, 4, 5])
+      // Fragen wiederholen sich innerhalb einer Epoche nicht, solange die Epoche genug Fragen hat
+      for (let r = 1; r <= 5; r++) {
+        const ids = s.log.filter((e, i) => e.kind === 'question' && turnRound(s, i) === r).map((e) => (e.kind === 'question' ? e.id : ''))
+        const pool = epochs[r - 1].questions.length
+        expect(new Set(ids).size).toBe(Math.min(ids.length, pool))
+      }
     }
   })
-  it('der Startspieler wechselt jede Runde', () => {
+  it('der Startspieler wechselt jede Runde, auch innerhalb der Epoche', () => {
     const s = until(createGame(config(4, 0), 77), (x) => x.phase === 'end')
-    const starts = s.log.filter((e, i) => e.kind === 'turn' && s.log[i - 1]?.kind === 'epoch').map((e) => (e.kind === 'turn' ? e.p : -1))
+    const starts = s.log
+      .filter((e, i) => e.kind === 'turn' && (s.log[i - 1]?.kind === 'epoch' || s.log[i - 1]?.kind === 'pass'))
+      .map((e) => (e.kind === 'turn' ? e.p : -1))
+    expect(starts).toHaveLength(10)
+    for (let i = 1; i < starts.length; i++) expect(starts[i]).not.toBe(starts[i - 1])
     expect(new Set(starts).size).toBe(4)
   })
   it('Sieg nach Europapunkten, Gleichstand nach Anzahl der Sehenswürdigkeiten, sonst gemeinsam', () => {
     let s = until(createGame(config(4, 0), 3), (x) => x.phase === 'end')
     const best = Math.max(...s.players.map((p) => p.points))
     for (const w of s.winners) expect(s.players[w].points).toBe(best)
-    s = until(createGame(config(4, 0), 4), (x) => x.phase === 'actions' && x.round === 5 && x.slot === 3)
+    s = until(createGame(config(4, 0), 4), (x) => x.phase === 'actions' && x.round === 5 && x.pass === 2 && x.slot === 3)
     s = structuredClone(s)
     s.players.forEach((p) => ((p.points = 4), (p.landmarks = ['a'])))
     s.players[1].landmarks = ['a', 'b']
@@ -658,7 +693,7 @@ describe('Territorien (rein darstellend)', () => {
 
 describe('Präsentationswarteschlange', () => {
   const s0 = () => createGame(config(4), 3)
-  it('Raub, Sabotage, Verlust und Aussetzen gegen mich brauchen eine Bestätigung', async () => {
+  it('Raub, Sabotage und Verlust gegen mich brauchen eine Bestätigung; eigenes Aussetzen bestätigt das Kompassfenster', async () => {
     const { presentationsFor } = await import('../src/game/presentation')
     let n = 0
     const id = () => ++n
@@ -675,7 +710,7 @@ describe('Präsentationswarteschlange', () => {
       0,
       id
     )
-    expect(out.map((x) => x.kind)).toEqual(['rob', 'repair', 'loss', 'skip'])
+    expect(out.map((x) => x.kind)).toEqual(['rob', 'repair', 'loss'])
     expect(out.every((x) => x.needsAck)).toBe(true)
     expect(out[0].text).toContain(s.players[1].name)
     expect(out[0].amount).toEqual(take)
@@ -693,8 +728,11 @@ describe('Präsentationswarteschlange', () => {
       0,
       () => ++n
     )
-    expect(out.map((x) => x.kind)).toEqual(['turnMine', 'turnOther'])
+    expect(out.map((x) => x.kind)).toEqual(['turnMine', 'questionIntro', 'turnOther', 'questionIntro'])
     expect(out.some((x) => x.needsAck)).toBe(false)
+    // fremdes Aussetzen und die zweite Runde sind Banner ohne Bestätigung
+    const more = presentationsFor(s0(), [{ kind: 'skipTurn', p: 2 }, { kind: 'pass', round: 1, pass: 2 }], 0, () => ++n)
+    expect(more.map((x) => [x.kind, x.needsAck])).toEqual([['skipOther', false], ['pass', false]])
   })
   it('kritische Meldungen stehen vorn, ältere fremde Zugbanner verfallen', async () => {
     const { enqueue, presentationsFor } = await import('../src/game/presentation')
@@ -703,7 +741,7 @@ describe('Präsentationswarteschlange', () => {
     const id = () => ++n
     let q = enqueue([], presentationsFor(s, [{ kind: 'turn', p: 1, round: 1 }], 0, id))
     q = enqueue(q, presentationsFor(s, [{ kind: 'turn', p: 2, round: 1 }, { kind: 'rob', p: 2, target: 0, take: stock({ W: 1 }) }], 0, id))
-    expect(q.map((x) => x.kind)).toEqual(['rob', 'turnOther'])
+    expect(q.map((x) => x.kind)).toEqual(['rob', 'turnOther', 'questionIntro'])
     expect(q[1].actor).toBe(2)
   })
 })

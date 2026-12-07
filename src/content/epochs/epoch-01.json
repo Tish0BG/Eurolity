@@ -159,6 +159,102 @@
       "explanation": "Frieden sichern, einen neuen Krieg verhindern und die Wirtschaft wiederaufbauen.",
       "archiveEntryId": "epoch-01-a1",
       "source": "Inhaltsvorgabe EUROLITY (Dezember 2026)"
+    },
+    {
+      "id": "epoch-01-frage-07",
+      "epochId": "epoch-01",
+      "status": "final",
+      "question": "Wer stellte am 9. Mai 1950 die Schuman-Erklärung vor?",
+      "answers": [
+        "Der britische Premierminister Winston Churchill",
+        "Bundeskanzler Konrad Adenauer",
+        "Der US-Außenminister George C. Marshall",
+        "Der französische Außenminister Robert Schuman"
+      ],
+      "correctAnswerIndex": 3,
+      "explanation": "Der französische Außenminister Robert Schuman stellte den Plan am 9. Mai 1950 vor.",
+      "archiveEntryId": "epoch-01-a3",
+      "source": "https://de.wikipedia.org/wiki/Schuman-Plan (ergänzt Dezember 2026, von einem Menschen zu prüfen)"
+    },
+    {
+      "id": "epoch-01-frage-08",
+      "epochId": "epoch-01",
+      "status": "final",
+      "question": "Wer entwickelte 1950 die Idee der Europäischen Gemeinschaft für Kohle und Stahl und leitete ab 1952 ihre Hohe Behörde?",
+      "answers": [
+        "Walter Hallstein",
+        "Alcide De Gasperi",
+        "Jean Monnet",
+        "Paul-Henri Spaak"
+      ],
+      "correctAnswerIndex": 2,
+      "explanation": "Jean Monnet entwickelte die Idee und war von 1952 bis 1955 Präsident der Hohen Behörde.",
+      "archiveEntryId": "epoch-01-a4",
+      "source": "https://de.wikipedia.org/wiki/Jean_Monnet (ergänzt Dezember 2026, von einem Menschen zu prüfen)"
+    },
+    {
+      "id": "epoch-01-frage-09",
+      "epochId": "epoch-01",
+      "status": "final",
+      "question": "Durch welchen Vertrag wurde die Europäische Gemeinschaft für Kohle und Stahl 1951 gegründet?",
+      "answers": [
+        "Durch den Vertrag von Rom",
+        "Durch den Vertrag von Den Haag",
+        "Durch den Vertrag von Brüssel",
+        "Durch den Vertrag von Paris"
+      ],
+      "correctAnswerIndex": 3,
+      "explanation": "Die EGKS wurde am 18. April 1951 durch den Vertrag von Paris gegründet.",
+      "archiveEntryId": "epoch-01-a4",
+      "source": "https://de.wikipedia.org/wiki/Europäische_Gemeinschaft_für_Kohle_und_Stahl (ergänzt Dezember 2026, von einem Menschen zu prüfen)"
+    },
+    {
+      "id": "epoch-01-frage-10",
+      "epochId": "epoch-01",
+      "status": "final",
+      "question": "Für welchen Zeitraum wurde der Vertrag über die Europäische Gemeinschaft für Kohle und Stahl geschlossen?",
+      "answers": [
+        "Für 10 Jahre",
+        "Für 25 Jahre",
+        "Für 50 Jahre",
+        "Unbefristet"
+      ],
+      "correctAnswerIndex": 2,
+      "explanation": "Der EGKS-Vertrag wurde für eine Dauer von 50 Jahren geschlossen.",
+      "archiveEntryId": "epoch-01-a4",
+      "source": "https://de.wikipedia.org/wiki/Europäische_Gemeinschaft_für_Kohle_und_Stahl (ergänzt Dezember 2026, von einem Menschen zu prüfen)"
+    },
+    {
+      "id": "epoch-01-frage-11",
+      "epochId": "epoch-01",
+      "status": "final",
+      "question": "An welchem Tag wird heute der Europatag der Europäischen Union gefeiert?",
+      "answers": [
+        "Am 25. März",
+        "Am 1. Januar",
+        "Am 3. Oktober",
+        "Am 9. Mai"
+      ],
+      "correctAnswerIndex": 3,
+      "explanation": "Der Europatag am 9. Mai erinnert an die Schuman-Erklärung vom 9. Mai 1950.",
+      "archiveEntryId": "epoch-01-a3",
+      "source": "https://de.wikipedia.org/wiki/Europatag (ergänzt Dezember 2026, von einem Menschen zu prüfen)"
+    },
+    {
+      "id": "epoch-01-frage-12",
+      "epochId": "epoch-01",
+      "status": "final",
+      "question": "Wann wurden die Römischen Verträge unterzeichnet?",
+      "answers": [
+        "Am 9. Mai 1950",
+        "Am 1. Januar 1958",
+        "Am 18. April 1951",
+        "Am 25. März 1957"
+      ],
+      "correctAnswerIndex": 3,
+      "explanation": "Die Römischen Verträge wurden am 25. März 1957 in Rom unterzeichnet.",
+      "archiveEntryId": "epoch-01-a5",
+      "source": "https://de.wikipedia.org/wiki/Römische_Verträge (ergänzt Dezember 2026, von einem Menschen zu prüfen)"
     }
   ],
   "mapChanges": []

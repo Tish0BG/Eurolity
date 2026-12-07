@@ -4730,3 +4730,426 @@ a.btn {
 .world-label.covered {
   visibility: hidden;
 }
+
+/* Runden einer Epoche als Punkte unter „Runde“ */
+.topbar .pass-dots {
+  display: flex;
+  gap: 5px;
+  margin-top: 3px;
+}
+.topbar .pass-dots i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(224, 192, 122, 0.7);
+  background: transparent;
+  transition: background 0.4s, box-shadow 0.4s;
+}
+.topbar .pass-dots i.done {
+  background: rgba(224, 192, 122, 0.55);
+}
+.topbar .pass-dots i.now {
+  background: var(--gold-2);
+  border-color: var(--gold-2);
+  box-shadow: 0 0 8px rgba(224, 192, 122, 0.65);
+}
+
+/* Lernpartie: Karte links über den Kamera-Knöpfen, auch über offenen Fenstern lesbar */
+.game .tutorial {
+  left: 12px;
+  right: auto;
+  bottom: 124px;
+  transform: none;
+  width: min(360px, calc(100% - 24px));
+  z-index: 45;
+  padding: 0.95rem 1.05rem 0.9rem;
+  border-radius: 16px;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+  animation: tut-in 0.35s ease;
+}
+.game .tutorial h4 {
+  font-family: var(--font-display, inherit);
+  font-size: 1.25rem;
+  margin: 0.15rem 0 0.4rem;
+}
+.game .tutorial p {
+  margin: 0 0 0.45rem;
+  font-size: 0.92rem;
+  line-height: 1.45;
+}
+.game .tutorial .tut-task {
+  background: rgba(224, 192, 122, 0.14);
+  border: 1px solid rgba(224, 192, 122, 0.45);
+  border-radius: 10px;
+  padding: 0.5rem 0.65rem;
+  color: #f6efdf;
+}
+.game .tutorial .tut-task b {
+  color: var(--gold-2);
+}
+.game .tutorial .row {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  justify-content: space-between;
+  margin-top: 0.35rem;
+}
+.game .tutorial .tut-wait {
+  font-size: 0.8rem;
+  opacity: 0.75;
+}
+.tut-progress {
+  height: 4px;
+  border-radius: 4px;
+  background: rgba(244, 240, 229, 0.12);
+  overflow: hidden;
+  margin-bottom: 0.55rem;
+}
+.tut-progress i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, var(--gold), var(--gold-2));
+  transition: width 0.5s ease;
+}
+@keyframes tut-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+/* Der Knopf, den der aktuelle Schritt verlangt */
+.game .dock .btn.action.tut-target {
+  border-color: var(--gold-2);
+  box-shadow: 0 0 0 2px rgba(224, 192, 122, 0.85), 0 0 22px rgba(224, 192, 122, 0.55);
+  animation: tut-pulse 1.6s ease-in-out infinite;
+}
+@keyframes tut-pulse {
+  50% {
+    box-shadow: 0 0 0 4px rgba(224, 192, 122, 0.35), 0 0 30px rgba(224, 192, 122, 0.75);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .game .dock .btn.action.tut-target,
+  .game .tutorial {
+    animation: none;
+  }
+}
+@media (max-width: 760px) {
+  .game .tutorial {
+    left: 8px;
+    right: 8px;
+    width: auto;
+    top: 2.9rem;
+    bottom: auto;
+    padding: 0.7rem 0.8rem;
+  }
+  .game .tutorial p:not(.tut-task) {
+    display: none;
+  }
+}
+
+/* Kamera abseits der Grundstellung: zurück zum Tisch */
+.game .cam-home {
+  position: absolute;
+  left: 50%;
+  top: 14px;
+  transform: translateX(-50%);
+  z-index: 12;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.5rem 1rem;
+  border-radius: 999px;
+  background: var(--glass-solid);
+  border: 1px solid var(--glass-edge);
+  color: var(--cream);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.4);
+  animation: tut-in 0.25s ease;
+}
+.game .cam-home:hover {
+  border-color: var(--gold-2);
+  color: var(--gold-2);
+}
+
+/* Chronik: nach Zügen gruppiert, Symbol und Farbe je Ereignis */
+.game .panel.chronicle {
+  left: 12px;
+  right: auto;
+  top: 12px;
+  width: min(400px, calc(100% - 24px));
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  overflow: hidden;
+  z-index: 30;
+}
+.game .chronicle > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.85rem 1rem 0.5rem;
+}
+.game .chronicle > header h3 {
+  font-family: var(--font-display, inherit);
+  font-size: 1.35rem;
+  margin: 0;
+}
+.chron-filter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  padding: 0 1rem 0.7rem;
+  border-bottom: 1px solid rgba(244, 240, 229, 0.1);
+}
+.chron-filter button {
+  border: 1px solid rgba(244, 240, 229, 0.18);
+  background: rgba(244, 240, 229, 0.05);
+  color: var(--cream);
+  border-radius: 999px;
+  padding: 0.22rem 0.7rem;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+.chron-filter button.on {
+  background: rgba(224, 192, 122, 0.2);
+  border-color: var(--gold-2);
+  color: var(--gold-2);
+}
+.game .chron-body {
+  overflow-y: auto;
+  padding: 0.2rem 0.8rem 1rem;
+  font-size: 0.92rem;
+}
+.chron-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  margin: 0.5rem -0.8rem 0.2rem;
+  padding: 0.45rem 1rem;
+  font-size: 0.72rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--gold-2);
+  background: rgba(14, 26, 40, 0.96);
+  border-bottom: 1px solid rgba(224, 192, 122, 0.25);
+}
+.chron-turn {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0.55rem 0 0.25rem;
+  padding: 0.3rem 0.55rem;
+  border-radius: 10px;
+  background: rgba(244, 240, 229, 0.06);
+  border-left: 3px solid var(--c);
+}
+.chron-turn b {
+  font-size: 0.9rem;
+}
+.chron-seg ol {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 0 0.35rem;
+}
+.chron-item {
+  display: flex;
+  gap: 0.55rem;
+  align-items: flex-start;
+  padding: 0.32rem 0.2rem;
+  line-height: 1.4;
+  color: rgba(244, 240, 229, 0.88);
+}
+.chron-item + .chron-item {
+  border-top: 1px dashed rgba(244, 240, 229, 0.08);
+}
+.chron-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  margin-top: 1px;
+  background: color-mix(in srgb, var(--c, #8aa0b8) 28%, transparent);
+  color: #f6efdf;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c, #8aa0b8) 70%, transparent);
+}
+.chron-item.good .chron-text {
+  color: #bfe3b4;
+}
+.chron-item.bad .chron-text {
+  color: #f2b3a6;
+}
+.chron-item.trade .chron-text {
+  color: #b9d3f0;
+}
+.chron-item.mine .chron-text {
+  font-weight: 600;
+}
+.chron-empty {
+  padding: 1rem 0.2rem;
+}
+@media (max-width: 760px) {
+  .game .panel.chronicle {
+    left: 8px;
+    right: 8px;
+    width: auto;
+    top: 2.9rem;
+  }
+}
+
+/* Linke Spalte: Lernpartie oben, Meldungen darunter */
+.game .left-stack {
+  position: absolute;
+  left: 12px;
+  top: 12px;
+  z-index: 45;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: min(360px, calc(100% - 24px));
+  pointer-events: none;
+}
+.game .left-stack > * {
+  pointer-events: auto;
+}
+.game .left-stack .toasts {
+  position: static;
+  max-width: 340px;
+}
+.game .left-stack.with-tutorial .toasts .toast:nth-last-child(n + 3) {
+  display: none;
+}
+.game .left-stack .tutorial {
+  position: static;
+  width: auto;
+  transform: none;
+}
+@media (max-width: 760px) {
+  .game .left-stack {
+    left: 8px;
+    right: 8px;
+    width: auto;
+    top: 2.9rem;
+  }
+}
+/* Bei offenem Fenster (Frage, Kompass …) schmal und nur mit der Aufgabe, damit nichts verdeckt wird */
+@media (min-width: 761px) {
+  .game.has-modal .left-stack {
+    width: min(290px, calc((100% - 760px) / 2 - 16px));
+    min-width: 220px;
+  }
+  .game.has-modal .left-stack .tutorial > p:not(.tut-task),
+  .game.has-modal .left-stack .tut-wait {
+    display: none;
+  }
+}
+.epoch-rounds {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-weight: 600;
+}
+.epoch-rounds .pass-dots {
+  display: flex;
+  gap: 5px;
+}
+.epoch-rounds .pass-dots i {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 1.5px solid var(--gold-2, #e0c07a);
+}
+.epoch-rounds .pass-dots i.now {
+  background: var(--gold-2, #e0c07a);
+}
+
+/* ------------------------------------------------------------ Spielregeln: nur das PDF im Bildschirm */
+.rules-pdf {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+.rules-pdf-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+.rules-pdf-bar > span {
+  flex: 1 1 14rem;
+}
+.rules-frame {
+  width: 100%;
+  height: calc(100dvh - 250px);
+  min-height: 460px;
+  border: 1px solid var(--line, rgba(255, 255, 255, 0.12));
+  border-radius: 14px;
+  background: #525659;
+}
+/* Telefon/Tablet: dieselben Seiten als verkleinerte A4-Blätter */
+.rules-sheets {
+  width: 100%;
+}
+.rules-sheets .print-doc {
+  padding: 0;
+  gap: 14px;
+  align-items: flex-start;
+}
+.rules-sheets .print-page {
+  zoom: var(--k, 0.45);
+  border-radius: 6px;
+}
+/* Runden-Punkte im Regelheft */
+.pp-rounds {
+  display: flex;
+  gap: 4mm;
+  align-items: flex-start;
+}
+.pp-rounds p {
+  margin: 0;
+}
+.pp-dots {
+  display: flex;
+  gap: 1.6mm;
+  padding-top: 1.6mm;
+}
+.pp-dots i {
+  width: 3mm;
+  height: 3mm;
+  border-radius: 50%;
+  border: 1.5px solid var(--gold);
+}
+.pp-dots i.now {
+  background: var(--gold);
+}
+.pp-spec {
+  list-style: none;
+  padding: 0 !important;
+  font-size: 9pt;
+}
+.pp-spec li {
+  margin-bottom: 2mm;
+}
+.pp-spec li svg {
+  vertical-align: -3px;
+}
+/* Schatten der Bilder werden in manchen PDF-Betrachtern als graue Flächen gezeichnet */
+@media print {
+  .pp-shot img {
+    box-shadow: none;
+  }
+}
+/* Regelblätter im dunklen Bildschirm: Papierfarben wie im PDF */
+.screen.dark .rules-sheets {
+  --navy: #182c42;
+  --ink: #26333c;
+  --muted: #5f6a70;
+  --line: rgba(24, 44, 66, 0.14);
+  --line-strong: rgba(24, 44, 66, 0.26);
+  --surface: #ffffff;
+  --surface-2: #f7f3ea;
+  --paper: #fbf9f3;
+  --green: #4f7a52;
+  color-scheme: light;
+}

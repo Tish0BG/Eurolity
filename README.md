@@ -5,7 +5,7 @@ EUROLITY ist ein deutschsprachiges digitales Brettspiel für den Browser. Du spi
 - Beantworte in jedem Zug eine Geschichtsfrage. Nur richtige Antworten bringen Diplomatie, die Währung für Handel und Bank.
 - Sammle Europapunkte mit Siedlungen, Städten und Sehenswürdigkeiten.
 
-Eine Partie hat 5 Runden, eine je Epoche. Es gibt kein Zeitlimit; nur jede Geschichtsfrage hat 30 Sekunden. Jede Straße gehört genau einer Delegation.
+Eine Partie hat 5 Epochen mit je 2 Runden; in jeder Runde ist jede Delegation einmal am Zug. Es gibt kein Zeitlimit; nur jede Geschichtsfrage hat 30 Sekunden. Jede Straße gehört genau einer Delegation.
 
 Das Spiel läuft vollständig im Browser. Offline-Partien brauchen keinen Server und kein Konto. Für Online-Partien nutzt es ein eigenes Supabase-Projekt im kostenlosen Tarif (siehe unten); die Spielerinnen und Spieler brauchen auch dort kein Konto.
 
@@ -20,8 +20,8 @@ npm run dev
 
 Die im Terminal angezeigte Adresse im Browser öffnen. Das Hauptmenü hat fünf Einträge:
 - **Spielen**: „Gegen Computer“ (offline, mit Name, Farbe, Porträt, Spielerzahl und Schwierigkeit) oder „Mit Freunden“ (online). Eine laufende Offline-Partie lässt sich hier fortsetzen.
-- **Tutorial**: geführte erste Partie.
-- **Spielregeln**: Regelheft mit Schnellstart und 20 Kapiteln.
+- **Tutorial**: geführte erste Partie in zehn Schritten; Aufgaben gehen erst weiter, wenn sie erledigt sind.
+- **Spielregeln**: das Regelheft als PDF (7 Seiten) direkt im Bildschirm, auf Telefonen als Seiten; Download möglich. Quelle der PDF ist `src/ui/RulesPrint.tsx` (`npm run regeln-pdf`).
 - **Geschichte entdecken**: Archiv der Epochen und Sehenswürdigkeiten.
 - **Einstellungen**: Ton, Grafik, Spiel, Spielstände (Datei laden, alte Stände exportieren) und „Über“ mit Mitwirkenden und Quellen.
 
@@ -98,11 +98,13 @@ Nach dem ersten Besuch funktioniert das Spiel auch offline.
 
 ## Stand
 
-Version 3.1.0 (Regelversion 3): neue Oberfläche, Online-Modus mit Raum-Code und QR-Code, überarbeiteter Spieltisch, Regeln als PDF, Bedienung auf Smartphone und Tablet.
+Version 3.2.0 (Regelversion 3.2): zwei Runden je Epoche (Punkte unter „Runde“), sieben gleich wahrscheinliche Kompassfelder, „Aussetzen“ mit Bestätigung, geordneter Zugablauf (Zugbanner → Fragenankündigung → Frage → Kompass → Aktionen), langsamere Computerzüge, geführtes Tutorial ohne Überspringen, neue Chronik, ruhigere Kamera mit „Zurück zum Tisch“, überarbeitete Kartenfarben, Wasser und Licht, Regeln nur noch als PDF.
+
+Version 3.1.0: neue Oberfläche, Online-Modus mit Raum-Code und QR-Code, überarbeiteter Spieltisch, Bedienung auf Smartphone und Tablet.
 
 **Regeln:** Europapunkte aus Siedlungen (Startsiedlung 0, weitere 1, Stadt 2) und Sehenswürdigkeiten; ein gemeinsamer Ausbau zur Stadt; jede Hauptstadt hat eine Spezialisierung; Diplomatie gibt es nur für richtige Antworten und sie dient als Handelsgebühr und in der Bank (4:1). Einzelheiten in [GAME_DESIGN.md](GAME_DESIGN.md).
 
-**Inhalte:** Fünf endgültige Epochen von 1945 bis heute mit 40 Fragen (6, 6, 10, 10, 8) und Archivtexten aus der gelieferten Inhaltsvorgabe. Je Zug wird eine Frage der laufenden Epoche zufällig gezogen. Jede Epoche hat eine gezeichnete, animierte Illustration (SVG, `src/ui/epochArt.tsx`).
+**Inhalte:** Fünf endgültige Epochen von 1945 bis heute mit 60 Fragen (12 je Epoche) und Archivtexten. 40 Fragen stammen aus der gelieferten Inhaltsvorgabe; 20 wurden im Dezember 2026 mit Quellenangabe ergänzt und müssen noch von einem Menschen geprüft werden (siehe [docs/INHALTE-LIEFERN.md](docs/INHALTE-LIEFERN.md)). Je Zug wird eine Frage der laufenden Epoche zufällig gezogen. Jede Epoche hat eine gezeichnete, animierte Illustration (SVG, `src/ui/epochArt.tsx`).
 
 **Darstellung:** Die 3D-Karte ist eine stilisierte Miniaturlandschaft auf einem Spieltisch aus Sicht der eigenen Delegation: Aufsteller der anderen Delegationen, eigene Ressourcenkarten, Figurenvorrat und der Europakompass am Tischrand. Gelände, Texturen, Modelle, Avatare, Wappen und Klang werden zur Laufzeit erzeugt. Es gibt keine fotorealistischen Modelle und keine Bild- oder Audiodateien für die Welt.
 

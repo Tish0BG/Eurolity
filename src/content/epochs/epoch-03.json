@@ -249,6 +249,38 @@
       "explanation": "Die Europäische Union wurde gegründet und die Grundlage für die Wirtschafts- und Währungsunion geschaffen.",
       "archiveEntryId": "epoch-03-a7",
       "source": "Inhaltsvorgabe EUROLITY (Dezember 2026)"
+    },
+    {
+      "id": "epoch-03-frage-11",
+      "epochId": "epoch-03",
+      "status": "final",
+      "question": "An welchem Tag wurde die deutsche Wiedervereinigung vollzogen?",
+      "answers": [
+        "Am 1. Januar 1991",
+        "Am 9. November 1989",
+        "Am 3. Oktober 1990",
+        "Am 7. Februar 1992"
+      ],
+      "correctAnswerIndex": 2,
+      "explanation": "Am 3. Oktober 1990 trat die DDR der Bundesrepublik Deutschland bei.",
+      "archiveEntryId": "epoch-03-a5",
+      "source": "https://de.wikipedia.org/wiki/Deutsche_Wiedervereinigung (ergänzt Dezember 2026, von einem Menschen zu prüfen)"
+    },
+    {
+      "id": "epoch-03-frage-12",
+      "epochId": "epoch-03",
+      "status": "final",
+      "question": "Wann trat der Vertrag von Maastricht in Kraft?",
+      "answers": [
+        "Am 9. November 1989",
+        "Am 1. Januar 1999",
+        "Am 7. Februar 1992",
+        "Am 1. November 1993"
+      ],
+      "correctAnswerIndex": 3,
+      "explanation": "Der am 7. Februar 1992 unterzeichnete Vertrag trat am 1. November 1993 in Kraft.",
+      "archiveEntryId": "epoch-03-a8",
+      "source": "https://de.wikipedia.org/wiki/Vertrag_von_Maastricht (ergänzt Dezember 2026, von einem Menschen zu prüfen)"
     }
   ],
   "mapChanges": []

@@ -46,6 +46,8 @@ export interface GameConfig {
   difficulty: Difficulty
   /** Lernpartie: fester Ablauf, keine Fragezeit. */
   tutorial?: boolean
+  /** Nur für Tests im Entwicklungsserver: Kompassergebnis des Menschen festlegen (?kompass=aussetzen). */
+  testSector?: SectorId
   /** Fragezeit von 30 Sekunden durchsetzen (Standard: ja). Es gibt kein Gesamtzeitlimit. */
   timed?: boolean
   /** Online-Partie (mehrere Menschen, Gastgeber führt die Regeln aus) */
@@ -137,7 +139,9 @@ export interface IncomeRow {
 export type LogEntry =
   | { kind: 'pick'; p: number; city: string }
   | { kind: 'epoch'; round: number }
-  | { kind: 'turn'; p: number; round: number }
+  | { kind: 'turn'; p: number; round: number; pass?: number }
+  /** Zweite Runde einer Epoche beginnt. */
+  | { kind: 'pass'; round: number; pass: number }
   | { kind: 'income'; p: number; rows: IncomeRow[]; total: Stock }
   | { kind: 'question'; id: string; correct: number[]; answers: number[] }
   | { kind: 'spin'; p: number; sector: SectorId; angle: number }
@@ -172,7 +176,10 @@ export interface GameState {
   seed: number
   rng: number
   phase: Phase
+  /** Epoche (1–5); jede Epoche hat BALANCE.passes Runden. */
   round: number
+  /** Runde innerhalb der Epoche (1 oder 2). */
+  pass: number
   /** Laufende Nummer des Delegationszuges in der Partie (0 vor dem ersten Zug). */
   turn: number
   /** Reihenfolge der laufenden Runde und Position darin. */

@@ -17,7 +17,9 @@ export const stock = (s: Partial<Stock> = {}): Stock => ({ K: 0, I: 0, W: 0, D: 
 export type SectorId = 'kapital' | 'industrie' | 'wissen' | 'wahl' | 'raub' | 'sabotage' | 'aussetzen'
 
 export const BALANCE = {
+  /** Fünf Epochen; jede Epoche hat zwei Runden, in denen jede Delegation einmal am Zug ist. */
   rounds: 5,
+  passes: 2,
   start: stock({ K: 4, I: 3, W: 1, D: 0 }),
   cost: {
     road: stock({ K: 1, I: 2 }),
@@ -43,15 +45,16 @@ export const BALANCE = {
   /** Jede richtige Antwort bringt 1 Diplomatie – die einzige Quelle für Diplomatie. */
   question: { reward: 1, seconds: 30 },
   knowledge: { einfach: 0.45, normal: 0.65, schwer: 0.8 },
+  /** Alle sieben Felder des Europakompasses sind gleich wahrscheinlich (je 1/7). */
   compass: {
     sectors: [
-      { id: 'kapital', weight: 20 },
-      { id: 'industrie', weight: 20 },
-      { id: 'wissen', weight: 20 },
-      { id: 'wahl', weight: 17 },
-      { id: 'raub', weight: 10 },
-      { id: 'sabotage', weight: 8 },
-      { id: 'aussetzen', weight: 5 },
+      { id: 'kapital', weight: 1 },
+      { id: 'industrie', weight: 1 },
+      { id: 'wissen', weight: 1 },
+      { id: 'wahl', weight: 1 },
+      { id: 'raub', weight: 1 },
+      { id: 'sabotage', weight: 1 },
+      { id: 'aussetzen', weight: 1 },
     ] as { id: SectorId; weight: number }[],
     bonus: { kapital: 2, industrie: 2, wissen: 2, wahl: 2 },
     robMax: 3,

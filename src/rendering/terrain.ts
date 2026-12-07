@@ -82,18 +82,32 @@ export function insideBoard(x: number, y: number, r = boardRadius) {
   return ay <= apo && ax * (Math.sqrt(3) / 2) + ay * 0.5 <= apo
 }
 
+/** Weiche, langsam ziehende Wolkenschatten (zwei Lagen Wertrauschen); liefert die Abdunklung 0–0.17. */
+const CLOUD_GLSL = `
+float cloudHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float cloudNoise(vec2 p) {
+  vec2 i = floor(p), f = fract(p);
+  vec2 u = f * f * (3.0 - 2.0 * f);
+  return mix(mix(cloudHash(i), cloudHash(i + vec2(1.0, 0.0)), u.x), mix(cloudHash(i + vec2(0.0, 1.0)), cloudHash(i + vec2(1.0, 1.0)), u.x), u.y);
+}
+float cloudShade(vec2 p, float t) {
+  float c = cloudNoise(p * 0.085 + t * vec2(0.011, 0.005)) * 0.65 + cloudNoise(p * 0.2 - t * vec2(0.006, 0.009)) * 0.35;
+  return smoothstep(0.56, 0.78, c) * 0.17;
+}`
+
 const BIOME: Record<string, T.Color> = {
-  plain: new T.Color('#7f9a4b'),
-  plainSouth: new T.Color('#a39a58'),
-  plainNorth: new T.Color('#748b55'),
-  forest: new T.Color('#3e5b30'),
-  forestNorth: new T.Color('#324d36'),
-  hill: new T.Color('#768c4b'),
-  hillSouth: new T.Color('#958e58'),
-  mountain: new T.Color('#867f70'),
-  beach: new T.Color('#d9cb98'),
-  seabedShallow: new T.Color('#8fae9a'),
-  seabedDeep: new T.Color('#4c6e78'),
+  // Kräftige, warme Grüntöne; im Süden goldene Felder, im Norden kühleres Grün und dunkle Nadelwälder
+  plain: new T.Color('#6e9c43'),
+  plainSouth: new T.Color('#97a057'),
+  plainNorth: new T.Color('#5f8b4e'),
+  forest: new T.Color('#2f5b2b'),
+  forestNorth: new T.Color('#254a35'),
+  hill: new T.Color('#7a924a'),
+  hillSouth: new T.Color('#9a905c'),
+  mountain: new T.Color('#8c8373'),
+  beach: new T.Color('#e8d8a4'),
+  seabedShallow: new T.Color('#a6d3bd'),
+  seabedDeep: new T.Color('#3d6f82'),
 }
 
 export interface Terrain {
@@ -175,7 +189,7 @@ export function buildTerrain(quality: Quality, grid = 0.5): Terrain {
         const rough = ter === 'mountain' ? 1 : ter === 'hill' ? 0.32 : ter === 'forest' ? 0.12 : 0.06
         const hm = Math.min(1, m / 1400)
         let y = elev(m)
-        y += (ridged(x * 1.3 + 17, z * 1.3 - 5) - 0.35) * 0.55 * rough * (0.35 + hm)
+        y += (ridged(x * 1.3 + 17, z * 1.3 - 5) - 0.35) * 0.64 * rough * (0.35 + hm)
         y += (fbm(x * 3.1, z * 3.1, 3) - 0.5) * 0.05 * (0.4 + rough)
         // Küste sanft auslaufen lassen (Strand)
         const shore = Math.min(1, d / 0.55)
@@ -249,10 +263,10 @@ export function buildTerrain(quality: Quality, grid = 0.5): Terrain {
         }
         // Strand nahe der Küste
         const d = dist[k] * step
-        if (d < 0.1) c.lerp(BIOME.beach, (1 - d / 0.1) * 0.75)
-        // leichte großräumige Variation
+        if (d < 0.14) c.lerp(BIOME.beach, (1 - d / 0.14) * 0.8)
+        // leichte großräumige Variation (Farbton, Sättigung, Helligkeit)
         const v = (fbm(x * 0.35, z * 0.35, 3) - 0.5) * 0.18
-        c.offsetHSL(0, v * 0.3, v * 0.25)
+        c.offsetHSL(v * 0.05, v * 0.35, v * 0.2)
         // Felder: nicht im Gebirge, nicht in Städten, nicht überall
         const patch = fbm(x * 0.55 + 40, z * 0.55, 3)
         fieldW[k] = Math.max(0, Math.min(1, fw * (patch > 0.42 ? 1 : patch / 0.42) * (1 - north * 0.6)))
@@ -277,6 +291,21 @@ export function buildTerrain(quality: Quality, grid = 0.5): Terrain {
         const k = at(i, j)
         const dd = Math.hypot(x0 + i * step - zn.x, z0 + j * step - zn.z)
         if (dd < zn.r + 0.4) fieldW[k] *= Math.max(0, (dd - zn.r) / 0.4)
+      }
+  }
+
+  // Weiche Verschattung in Tälern und Senken (Umgebungsverdeckung aus der Höhe der Nachbarn)
+  {
+    const rr = 3
+    for (let j = rr; j < nz - rr; j++)
+      for (let i = rr; i < nx - rr; i++) {
+        const k = at(i, j)
+        if (!land[k]) continue
+        const avg = (H[at(i - rr, j)] + H[at(i + rr, j)] + H[at(i, j - rr)] + H[at(i, j + rr)]) / 4
+        const ao = 1 - Math.min(0.24, Math.max(0, avg - H[k]) * 1.8)
+        col[k * 3] *= ao
+        col[k * 3 + 1] *= ao
+        col[k * 3 + 2] *= ao
       }
   }
 
@@ -308,7 +337,12 @@ export function buildTerrain(quality: Quality, grid = 0.5): Terrain {
   const terrTex = new T.DataTexture(terrData, TN, TN, T.RGBAFormat)
   terrTex.magFilter = terrTex.minFilter = T.NearestFilter
   terrTex.needsUpdate = true
+  // Gemeinsame Zeit für Wellen und ziehende Wolkenschatten
+  const time = { value: 0 }
+  const clouds = { value: quality === 'low' ? 0 : 1 }
   const uniforms = {
+    uTime: time,
+    uClouds: clouds,
     uFields: { value: fieldTexture() },
     uGrid: { value: grid },
     uSnow: { value: 1 },
@@ -354,6 +388,9 @@ uniform sampler2D uTerritory;
 uniform float uTerrN;
 uniform float uTerrFill;
 uniform float uTerrLine;
+uniform float uTime;
+uniform float uClouds;
+${CLOUD_GLSL}
 varying vec3 vW;
 varying vec3 vNW;
 varying float vField;
@@ -390,7 +427,7 @@ vec4 detail = texture2D(map, vMapUv);
 vec3 base = diffuseColor.rgb;
 // Ackerparzellen
 vec3 fields = texture2D(uFields, vW.xz / 2.6).rgb;
-base = mix(base, fields * vec3(0.86, 0.9, 0.78), clamp(vField, 0.0, 1.0) * 0.42);
+base = mix(base, fields * vec3(0.86, 0.9, 0.78), clamp(vField, 0.0, 1.0) * 0.34);
 // Fels an steilen Hängen
 float slope = 1.0 - clamp(vNW.y, 0.0, 1.0);
 float rock = smoothstep(0.28, 0.55, slope + (detail.r - 0.58) * 0.25) * step(0.03, vW.y);
@@ -427,6 +464,8 @@ if (own.a > 0.01 && vW.y > -0.03) {
     base = mix(base, own.rgb * 1.2 + 0.06, clamp((line + glow) * k, 0.0, 1.0));
   }
 }
+// ziehende Wolkenschatten
+base *= 1.0 - cloudShade(vW.xz, uTime) * uClouds;
 diffuseColor.rgb = base;`
       )
   }
@@ -484,12 +523,12 @@ diffuseColor.rgb = base;`
   wgeo.setIndex(widx)
   wgeo.computeVertexNormals()
   const wn = waterNormal()
-  const wUniforms = { uTime: { value: 0 }, uNormal2: { value: wn } }
+  const wUniforms = { uTime: time, uClouds: clouds, uNormal2: { value: wn } }
   const wmat = new T.MeshStandardMaterial({
     color: '#ffffff',
-    roughness: 0.5,
+    roughness: 0.38,
     metalness: 0.0,
-    envMapIntensity: 0.1,
+    envMapIntensity: 0.22,
     transparent: true,
     normalMap: wn,
     normalScale: new T.Vector2(0.14, 0.14),
@@ -501,21 +540,24 @@ diffuseColor.rgb = base;`
       .replace('#include <common>', '#include <common>\nattribute float aDepth;\nvarying float vDepth;\nvarying vec2 vWxz;')
       .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvDepth = aDepth;\nvWxz = (modelMatrix * vec4(transformed, 1.0)).xz;')
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', `#include <common>\nuniform float uTime;\nuniform sampler2D uNormal2;\nvarying float vDepth;\nvarying vec2 vWxz;\n${BOARD_GLSL}`)
+      .replace('#include <common>', `#include <common>\nuniform float uTime;\nuniform float uClouds;\nuniform sampler2D uNormal2;\nvarying float vDepth;\nvarying vec2 vWxz;\n${BOARD_GLSL}\n${CLOUD_GLSL}`)
       .replace(
         '#include <color_fragment>',
         `#include <color_fragment>
 if (!inBoard(vWxz)) discard;
 float dd = clamp(vDepth / 0.3, 0.0, 1.0);
-vec3 shallow = vec3(0.1, 0.42, 0.48);
-vec3 mid = vec3(0.05, 0.25, 0.38);
-vec3 deep = vec3(0.025, 0.11, 0.21);
-vec3 wc = mix(shallow, mid, smoothstep(0.0, 0.35, dd));
-wc = mix(wc, deep, smoothstep(0.35, 1.0, dd));
+// türkis an den Küsten, nach außen tiefes Blau
+vec3 shallow = vec3(0.16, 0.62, 0.62);
+vec3 mid = vec3(0.05, 0.36, 0.5);
+vec3 deep = vec3(0.02, 0.13, 0.3);
+vec3 wc = mix(shallow, mid, smoothstep(0.0, 0.3, dd));
+wc = mix(wc, deep, smoothstep(0.3, 1.0, dd));
 wc *= 0.9 + (texture2D(uNormal2, vWxz / 11.0).g - 0.5) * 0.25;
 float n = texture2D(uNormal2, vWxz / 3.0 + vec2(uTime * 0.004, -uTime * 0.003)).r;
-float foam = (1.0 - smoothstep(0.0, 0.014 + n * 0.012, vDepth)) * 0.7;
-diffuseColor.rgb = mix(wc, vec3(0.96, 0.97, 0.95), foam);
+// weicher Schaumsaum direkt an der Küste
+float foam = (1.0 - smoothstep(0.0, 0.012 + n * 0.014, vDepth)) * 0.55;
+wc *= 1.0 - cloudShade(vWxz, uTime) * uClouds * 0.8;
+diffuseColor.rgb = mix(wc, vec3(0.95, 0.97, 0.96), foam);
 diffuseColor.a = mix(0.72, 0.96, smoothstep(0.0, 0.12, vDepth)) + foam * 0.15;`
       )
       .replace(
@@ -603,6 +645,6 @@ normal = normalize(tbn * mapN);`
       uniforms.uTerrFill.value = fill
       uniforms.uTerrLine.value = line
     },
-    tick: (t) => (wUniforms.uTime.value = t / 1000),
+    tick: (t) => (time.value = t / 1000),
   }
 }

@@ -58,7 +58,7 @@ function hash(...n: number[]) {
 }
 const level = (s: GameState) => s.config.difficulty
 /** Eigene Züge nach diesem Zug. */
-const turnsAfter = (s: GameState) => BALANCE.rounds - s.round
+const turnsAfter = (s: GameState) => (BALANCE.rounds - s.round) * BALANCE.passes + (BALANCE.passes - (s.pass ?? 1))
 
 // ------------------------------------------------------------------ Bewertung
 function landmarkPotential(s: GameState, city: string, p: number) {

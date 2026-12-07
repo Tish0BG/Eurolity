@@ -168,6 +168,102 @@
       "explanation": "Die Schaffung eines gemeinsamen Binnenmarktes zu beschleunigen.",
       "archiveEntryId": "epoch-02-a5",
       "source": "Inhaltsvorgabe EUROLITY (Dezember 2026)"
+    },
+    {
+      "id": "epoch-02-frage-07",
+      "epochId": "epoch-02",
+      "status": "final",
+      "question": "Seit welchem Jahr besteht die Zollunion der Europäischen Gemeinschaft?",
+      "answers": [
+        "Seit 1973",
+        "Seit 1958",
+        "Seit 1968",
+        "Seit 1986"
+      ],
+      "correctAnswerIndex": 2,
+      "explanation": "Die Zollunion besteht seit 1968: Zwischen den Mitgliedstaaten werden keine Zölle mehr erhoben.",
+      "archiveEntryId": "epoch-02-a1",
+      "source": "https://de.wikipedia.org/wiki/Europäische_Zollunion (ergänzt Dezember 2026, von einem Menschen zu prüfen)"
+    },
+    {
+      "id": "epoch-02-frage-08",
+      "epochId": "epoch-02",
+      "status": "final",
+      "question": "Wann wählten die Bürgerinnen und Bürger das Europäische Parlament zum ersten Mal direkt?",
+      "answers": [
+        "Im März 1957",
+        "Im Februar 1992",
+        "Im Juni 1979",
+        "Im Januar 1973"
+      ],
+      "correctAnswerIndex": 2,
+      "explanation": "Die erste direkte Europawahl fand im Juni 1979 statt.",
+      "archiveEntryId": "epoch-02-a6",
+      "source": "https://de.wikipedia.org/wiki/Europawahl_1979 (ergänzt Dezember 2026, von einem Menschen zu prüfen)"
+    },
+    {
+      "id": "epoch-02-frage-09",
+      "epochId": "epoch-02",
+      "status": "final",
+      "question": "Wo und wann wurde das Schengener Abkommen unterzeichnet?",
+      "answers": [
+        "1985 in Schengen (Luxemburg)",
+        "1992 in Maastricht (Niederlande)",
+        "1957 in Rom (Italien)",
+        "1975 in Helsinki (Finnland)"
+      ],
+      "correctAnswerIndex": 0,
+      "explanation": "Das Abkommen wurde am 14. Juni 1985 in der Gemeinde Schengen in Luxemburg unterzeichnet.",
+      "archiveEntryId": null,
+      "source": "https://de.wikipedia.org/wiki/Schengener_Abkommen (ergänzt Dezember 2026, von einem Menschen zu prüfen)"
+    },
+    {
+      "id": "epoch-02-frage-10",
+      "epochId": "epoch-02",
+      "status": "final",
+      "question": "Was ist das Erasmus-Programm, das 1987 beschlossen wurde?",
+      "answers": [
+        "Eine gemeinsame europäische Armee",
+        "Eine Währung für die Gemeinschaft",
+        "Ein Austauschprogramm für Studierende in Europa",
+        "Ein Bauprogramm für Autobahnen"
+      ],
+      "correctAnswerIndex": 2,
+      "explanation": "Das Erasmus-Programm fördert seit 1987 Studienaufenthalte im europäischen Ausland.",
+      "archiveEntryId": null,
+      "source": "https://de.wikipedia.org/wiki/Erasmus-Programm (ergänzt Dezember 2026, von einem Menschen zu prüfen)"
+    },
+    {
+      "id": "epoch-02-frage-11",
+      "epochId": "epoch-02",
+      "status": "final",
+      "question": "Was legte der Fusionsvertrag von 1965 zusammen?",
+      "answers": [
+        "Die Armeen Frankreichs und Deutschlands",
+        "Die Währungen der Mitgliedstaaten",
+        "Die Parlamente aller Mitgliedstaaten",
+        "Die Organe der drei Gemeinschaften EGKS, EWG und Euratom, etwa ihre Kommissionen"
+      ],
+      "correctAnswerIndex": 3,
+      "explanation": "Mit dem Fusionsvertrag (1965) erhielten EGKS, EWG und Euratom gemeinsame Organe, darunter eine gemeinsame Kommission.",
+      "archiveEntryId": "epoch-02-a1",
+      "source": "https://de.wikipedia.org/wiki/Römische_Verträge (ergänzt Dezember 2026, von einem Menschen zu prüfen)"
+    },
+    {
+      "id": "epoch-02-frage-12",
+      "epochId": "epoch-02",
+      "status": "final",
+      "question": "Seit wann verwenden die Europäischen Gemeinschaften die blaue Flagge mit zwölf goldenen Sternen?",
+      "answers": [
+        "Seit 1993",
+        "Seit 1973",
+        "Seit 1957",
+        "Seit 1986"
+      ],
+      "correctAnswerIndex": 3,
+      "explanation": "Der Europarat führte die Flagge 1955 ein; die Europäischen Gemeinschaften übernahmen sie 1986.",
+      "archiveEntryId": null,
+      "source": "https://de.wikipedia.org/wiki/Europaflagge (ergänzt Dezember 2026, von einem Menschen zu prüfen)"
     }
   ],
   "mapChanges": []

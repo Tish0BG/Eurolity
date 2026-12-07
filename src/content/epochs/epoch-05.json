@@ -209,6 +209,70 @@
       "explanation": "Das Handels- und Kooperationsabkommen (Trade and Cooperation Agreement).",
       "archiveEntryId": "epoch-05-a6",
       "source": "Inhaltsvorgabe EUROLITY (Dezember 2026)"
+    },
+    {
+      "id": "epoch-05-frage-09",
+      "epochId": "epoch-05",
+      "status": "final",
+      "question": "Wann fand im Vereinigten Königreich die Volksabstimmung über den Austritt aus der EU statt?",
+      "answers": [
+        "Am 31. Januar 2020",
+        "Am 31. Dezember 2020",
+        "Am 29. März 2019",
+        "Am 23. Juni 2016"
+      ],
+      "correctAnswerIndex": 3,
+      "explanation": "Die Volksabstimmung fand am 23. Juni 2016 statt.",
+      "archiveEntryId": "epoch-05-a1",
+      "source": "https://de.wikipedia.org/wiki/EU-Austritt_des_Vereinigten_Königreichs (ergänzt Dezember 2026, von einem Menschen zu prüfen)"
+    },
+    {
+      "id": "epoch-05-frage-10",
+      "epochId": "epoch-05",
+      "status": "final",
+      "question": "Wie viele Abstimmende stimmten 2016 für den Austritt des Vereinigten Königreichs aus der EU?",
+      "answers": [
+        "Rund 35 Prozent",
+        "Rund 67 Prozent",
+        "Rund 52 Prozent",
+        "Rund 48 Prozent"
+      ],
+      "correctAnswerIndex": 2,
+      "explanation": "51,89 Prozent der Teilnehmenden stimmten für den Austritt.",
+      "archiveEntryId": "epoch-05-a1",
+      "source": "https://de.wikipedia.org/wiki/EU-Austritt_des_Vereinigten_Königreichs (ergänzt Dezember 2026, von einem Menschen zu prüfen)"
+    },
+    {
+      "id": "epoch-05-frage-11",
+      "epochId": "epoch-05",
+      "status": "final",
+      "question": "Was ist NextGenerationEU?",
+      "answers": [
+        "Die neue Flagge der Europäischen Union",
+        "Ein Austauschprogramm für Schulklassen",
+        "Ein neuer Vertrag über den Austritt aus der EU",
+        "Ein Wiederaufbaufonds der EU nach der Corona-Pandemie"
+      ],
+      "correctAnswerIndex": 3,
+      "explanation": "NextGenerationEU ist der Wiederaufbaufonds der EU, mit dem sie die Folgen der Corona-Pandemie abfedert.",
+      "archiveEntryId": "epoch-05-a7",
+      "source": "https://de.wikipedia.org/wiki/Wiederaufbaufonds_(EU) (ergänzt Dezember 2026, von einem Menschen zu prüfen)"
+    },
+    {
+      "id": "epoch-05-frage-12",
+      "epochId": "epoch-05",
+      "status": "final",
+      "question": "In welchem Jahr beschloss der Europäische Rat den Wiederaufbaufonds NextGenerationEU?",
+      "answers": [
+        "2020",
+        "2016",
+        "2012",
+        "2024"
+      ],
+      "correctAnswerIndex": 0,
+      "explanation": "Der Europäische Rat beschloss den Fonds am 21. Juli 2020.",
+      "archiveEntryId": "epoch-05-a7",
+      "source": "https://de.wikipedia.org/wiki/Wiederaufbaufonds_(EU) (ergänzt Dezember 2026, von einem Menschen zu prüfen)"
     }
   ],
   "mapChanges": []

@@ -251,6 +251,38 @@
       "explanation": "Bulgarien wurde Teil der Eurozone und übernahm den Euro als offizielle Währung.",
       "archiveEntryId": "epoch-04-a8",
       "source": "Inhaltsvorgabe EUROLITY (Dezember 2026)"
+    },
+    {
+      "id": "epoch-04-frage-11",
+      "epochId": "epoch-04",
+      "status": "final",
+      "question": "Welche drei Länder traten 1995 der Europäischen Union bei?",
+      "answers": [
+        "Österreich, Finnland und Schweden",
+        "Norwegen, Island und die Schweiz",
+        "Spanien, Portugal und Griechenland",
+        "Polen, Ungarn und Tschechien"
+      ],
+      "correctAnswerIndex": 0,
+      "explanation": "1995 traten Österreich, Finnland und Schweden bei; die EU hatte danach 15 Mitgliedstaaten. Norwegen lehnte den Beitritt in einer Volksabstimmung ab.",
+      "archiveEntryId": "epoch-04-a1",
+      "source": "https://de.wikipedia.org/wiki/Erweiterung_der_Europäischen_Union (ergänzt Dezember 2026, von einem Menschen zu prüfen)"
+    },
+    {
+      "id": "epoch-04-frage-12",
+      "epochId": "epoch-04",
+      "status": "final",
+      "question": "Seit wann gibt es Euro-Banknoten und -Münzen als Bargeld?",
+      "answers": [
+        "Seit dem 1. Januar 2007",
+        "Seit dem 1. Januar 2002",
+        "Seit dem 1. November 1993",
+        "Seit dem 1. Januar 1999"
+      ],
+      "correctAnswerIndex": 1,
+      "explanation": "Am 1. Januar 2002 wurden Euro-Banknoten und -Münzen eingeführt.",
+      "archiveEntryId": null,
+      "source": "https://www.ecb.europa.eu/euro/changeover/2002/html/index.en.html (ergänzt Dezember 2026, von einem Menschen zu prüfen)"
     }
   ],
   "mapChanges": []

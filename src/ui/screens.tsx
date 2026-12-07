@@ -64,12 +64,12 @@ export function MainMenu({ go, error }: { go: (t: MenuTarget) => void; error?: s
           ))}
         </nav>
         {error && <p className="error">{error}</p>}
-        <p className="menu-foot">Version {VERSION} · Regelversion 3</p>
+        <p className="menu-foot">Version {VERSION} · Regelversion 3.2</p>
       </main>
     </div>
   )
 }
-export const VERSION = '3.1.0'
+export const VERSION = '3.2.0'
 
 /** Bild für die Auswahlkarten: Tisch mit Figuren (offline) bzw. verbundene Plätze (online). */
 function ChoiceArt({ kind }: { kind: 'offline' | 'online' }) {
@@ -128,14 +128,14 @@ export type PlayTarget = 'offline' | 'online' | 'continue'
 export function PlayScreen({ go, onBack, onlineReady, error }: { go: (t: PlayTarget) => void; onBack: () => void; onlineReady: boolean; error?: string | null }) {
   const saved = savedInfo()
   return (
-    <Screen title="Spielen" onBack={onBack} wide lead="Wähle, wie du spielen möchtest. Eine Partie dauert mit 4 Delegationen etwa 15 bis 25 Minuten.">
+    <Screen title="Spielen" onBack={onBack} wide lead="Wähle, wie du spielen möchtest. Eine Partie hat 5 Epochen mit je 2 Runden.">
       {saved && !saved.ended && (
         <div className="continue-card">
           <Save size={22} aria-hidden="true" />
           <div>
             <b>Laufende Partie fortsetzen</b>
             <span className="muted small">
-              Runde {saved.round} von {BALANCE.rounds} · {saved.players} Delegationen · gespeichert in diesem Browser
+              Epoche {saved.round} von {BALANCE.rounds}, Runde {saved.pass} von {BALANCE.passes} · {saved.players} Delegationen · gespeichert in diesem Browser
             </span>
           </div>
           <button className="btn gold" onClick={() => go('continue')}>
@@ -337,7 +337,7 @@ export function SetupScreen({ onBack, onStart }: { onBack: () => void; onStart: 
               ))}
             </ul>
           </fieldset>
-          <p className="muted small">{BALANCE.rounds} Runden ohne Zeitlimit, 30 Sekunden je Frage.</p>
+          <p className="muted small">{BALANCE.rounds} Epochen mit je {BALANCE.passes} Runden, ohne Zeitlimit für Züge, 30 Sekunden je Frage.</p>
           <button className="btn gold big" onClick={start}>
             Partie starten
           </button>
@@ -444,7 +444,7 @@ export function SettingsScreen({ prefs, setPrefs, onBack, onImport, error }: { p
           <section className="card">
             <h3>Spielstände</h3>
             <p className="muted">
-              {saved && !saved.ended ? `Automatisch gespeichert: Runde ${saved.round} von ${BALANCE.rounds}, ${saved.players} Delegationen. Fortsetzen unter „Spielen“.` : 'Zurzeit ist keine laufende Offline-Partie gespeichert.'}
+              {saved && !saved.ended ? `Automatisch gespeichert: Epoche ${saved.round} von ${BALANCE.rounds}, Runde ${saved.pass} von ${BALANCE.passes}, ${saved.players} Delegationen. Fortsetzen unter „Spielen“.` : 'Zurzeit ist keine laufende Offline-Partie gespeichert.'}
             </p>
             <p className="muted small">Im Pausenmenü einer Partie kannst du sie als Datei exportieren. Hier lädst du eine solche Datei wieder.</p>
             {onImport && (
@@ -468,7 +468,7 @@ export function SettingsScreen({ prefs, setPrefs, onBack, onImport, error }: { p
         {tab === 'ueber' && (
           <section className="card">
             <Credits />
-            <p className="muted small">Version {VERSION} · Regelversion 3</p>
+            <p className="muted small">Version {VERSION} · Regelversion 3.2</p>
           </section>
         )}
       </div>

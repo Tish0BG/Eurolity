@@ -35,6 +35,8 @@ export function describe(s: GameState, e: LogEntry, me: number): Message | null 
       return { text: `${who(s, e.p, me, 'beginnst', 'beginnt')} in ${cityName(e.city)}.`, tone: 'info', city: e.city, mine: e.p === me }
     case 'epoch':
       return null
+    case 'pass':
+      return { text: `Epoche ${e.round}: Die zweite Runde beginnt.`, tone: 'turn' }
     case 'turn':
       return e.p === me ? { text: 'Du bist am Zug!', tone: 'turn', mine: true } : { text: `${s.players[e.p].name} ist am Zug.`, tone: 'turn' }
     case 'income': {
