@@ -7,7 +7,7 @@ EUROLITY ist ein deutschsprachiges digitales Brettspiel für den Browser. Du spi
 
 Eine Partie hat 5 Runden, eine je Epoche. Es gibt kein Zeitlimit; nur jede Geschichtsfrage hat 30 Sekunden. Jede Straße gehört genau einer Delegation.
 
-Das Spiel läuft vollständig im Browser. Offline-Partien brauchen keinen Server und kein Konto. Für Online-Partien nutzt es ein eigenes Firebase-Projekt im kostenlosen Tarif (siehe unten); die Spielerinnen und Spieler brauchen auch dort kein Konto.
+Das Spiel läuft vollständig im Browser. Offline-Partien brauchen keinen Server und kein Konto. Für Online-Partien nutzt es ein eigenes Supabase-Projekt im kostenlosen Tarif (siehe unten); die Spielerinnen und Spieler brauchen auch dort kein Konto.
 
 ## Lokal starten
 
@@ -37,15 +37,17 @@ Technik:
 - **Kennung je Tab.** Die anonyme Kennung gilt je Browser-Tab und übersteht ein Neuladen, nicht aber das Schließen des Tabs.
 
 Einrichtung (einmalig, durch die Betreiberin oder den Betreiber der Seite):
-1. In der [Firebase-Konsole](https://console.firebase.google.com/) ein Projekt anlegen (Spark-Tarif, kostenlos).
-2. **Authentication → Anmeldemethode → Anonym** aktivieren.
-3. **Realtime Database** anlegen und unter **Regeln** den Inhalt von [`firebase/database.rules.json`](firebase/database.rules.json) einfügen und veröffentlichen.
-4. Eine **Web-App** registrieren und deren Werte in `.env.local` eintragen (Vorlage: [`.env.example`](.env.example)). Beim Hosting (z. B. Vercel) dieselben Variablen als Umgebungsvariablen setzen.
+1. Auf [supabase.com](https://supabase.com/dashboard) ein Projekt anlegen (Free-Tarif). Region möglichst in Europa, zum Beispiel Frankfurt.
+2. **Authentication → Sign In / Providers → „Allow anonymous sign-ins“** einschalten und speichern.
+3. **SQL Editor → New query**: den Inhalt von [`supabase/eurolity.sql`](supabase/eurolity.sql) einfügen und **Run**. Das legt die Tabelle, die Schreib- und Lesefunktionen mit den Berechtigungen und die Echtzeit-Meldungen an. Das Skript darf erneut ausgeführt werden.
+4. **Project URL** und den öffentlichen Schlüssel (**anon** bzw. **publishable**) aus „Connect“ oder Project Settings → API in `.env.local` eintragen (Vorlage: [`.env.example`](.env.example)). Nie den geheimen `service_role`-/`secret`-Schlüssel verwenden. Beim Hosting (z. B. Vercel) dieselben zwei Variablen als Umgebungsvariablen setzen.
 5. Neu bauen (`npm run build`). Ohne diese Werte zeigt „Mit Freunden“ einen Hinweis, alles andere funktioniert.
 
-Zum Ausprobieren ohne Firebase: `?netz=lokal` an die Adresse hängen. Dann teilen sich alle Tabs desselben Browsers die Räume (so laufen auch die automatischen Tests).
+So arbeitet die Datenbank: Jeder Raum ist ein Baum von Werten, ein Blatt je Tabellenzeile. Geschrieben wird nur über `eurolity_write()`, gelesen nur über `eurolity_read()`; beide prüfen, wer was darf (Gäste nur den eigenen Eintrag und die eigenen Aktionen, der Gastgeber den Raum; Aktionen der Gäste und der Spielstand des Gastgebers sind für andere unsichtbar). Änderungen meldet ein Trigger über einen privaten Realtime-Kanal je Raum; geheime Werte gehen dabei nur als Pfad hinaus. Fällt die Echtzeitverbindung aus, lädt das Spiel alle 2 Sekunden nach.
 
-Grenzen: Abgeschlossene Räume werden nicht automatisch gelöscht. Sie sind klein (Zustand als Text), lassen sich aber in der Firebase-Konsole unter `rooms` entfernen. Getestet wurde der Online-Modus mit der lokalen Datenschicht (Unit- und Browser-Tests). Gegen einen echten Firebase-Server wurde er in dieser Entwicklungsumgebung nicht getestet.
+Zum Ausprobieren ohne Server: `?netz=lokal` an die Adresse hängen. Dann teilen sich alle Tabs desselben Browsers die Räume (so laufen auch die automatischen Tests).
+
+Grenzen: Alte Räume werden nicht von selbst gelöscht. `select public.eurolity_cleanup();` im SQL Editor entfernt Räume ohne Änderung seit 2 Tagen; im Skript steht auch, wie man das mit pg_cron täglich laufen lässt. Wer den Raum-Code kennt, kann beitreten (der Gastgeber kann Personen entfernen). Getestet wurden die Datenbankfunktionen und die Logik der Datenschicht mit einer echten Postgres-Datenbank im Testprozess (PGlite), dazu der ganze Ablauf mit der lokalen Datenschicht im Browser. Gegen einen echten Supabase-Server (Anmeldung, Realtime) wurde der Online-Modus in dieser Entwicklungsumgebung nicht getestet.
 
 ## Prüfen und bauen
 
@@ -70,7 +72,7 @@ Die Browser-Tests verwenden standardmäßig das installierte Google Chrome. Mit 
 Auf Vercel:
 1. Projektordner importieren.
 2. Buildbefehl `npm run build` und Ausgabeverzeichnis `dist` eintragen. Die Datei `vercel.json` setzt das bereits.
-3. Für den Online-Modus die fünf Variablen `VITE_FIREBASE_*` unter „Environment Variables“ eintragen.
+3. Für den Online-Modus die zwei Variablen `VITE_SUPABASE_URL` und `VITE_SUPABASE_ANON_KEY` unter „Environment Variables“ eintragen.
 
 Nach dem ersten Besuch funktioniert das Spiel auch offline.
 

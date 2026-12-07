@@ -1,7 +1,7 @@
 /**
  * Lokale Datenschicht: gemeinsamer Baum im localStorage, Benachrichtigung über BroadcastChannel.
  * Alle Tabs desselben Browsers (gleiche Herkunft) sehen dieselben Räume. Gedacht für Tests und
- * zum Ausprobieren ohne Firebase. Die Kennung gilt je Tab (sessionStorage), damit ein Browser
+ * zum Ausprobieren ohne Server. Die Kennung gilt je Tab (sessionStorage), damit ein Browser
  * mehrere Mitspieler darstellen kann.
  */
 import type { Backend } from './backend'

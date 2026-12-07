@@ -1,7 +1,7 @@
 /**
  * Online-Regeln: Raum-Code, Plätze im Warteraum, Berechtigung der Absender, verdeckte Antworten,
  * und ein Durchlauf Gastgeber ↔ Gast über die lokale Datenschicht (localStorage + BroadcastChannel,
- * in Node nachgebildet). Firebase selbst wird hier nicht getestet.
+ * in Node nachgebildet). Die Supabase-Datenschicht prüft tests/supabase.test.ts.
  */
 import { afterAll, describe, expect, it } from 'vitest'
 import { colorIds, type GameAction } from '../src/core/model'

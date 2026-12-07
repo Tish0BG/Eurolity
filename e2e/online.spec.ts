@@ -1,7 +1,7 @@
 /**
  * Online-Modus im Browser über die lokale Datenschicht (?netz=lokal): zwei Seiten im selben Browserkontext
  * teilen localStorage und BroadcastChannel, haben aber je Tab eine eigene Kennung (sessionStorage).
- * Firebase selbst wird hier nicht angesprochen.
+ * Supabase selbst wird hier nicht angesprochen (siehe tests/supabase.test.ts).
  */
 import { expect, test, type Page } from '@playwright/test'
 

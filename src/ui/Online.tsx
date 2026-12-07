@@ -175,7 +175,7 @@ export function OnlineFlow({ prefs, setPrefs, onExit, onRules, initialCode }: Pr
       {!mode ? (
         <div className="card notice">
           <h2>Online-Modus nicht eingerichtet</h2>
-          <p>Für Online-Partien braucht diese Seite eine Verbindung zu einem Firebase-Projekt (kostenloser Tarif). Die Betreiberin oder der Betreiber der Seite trägt dafür die Zugangsdaten beim Bauen ein – Anleitung in der README-Datei des Projekts.</p>
+          <p>Für Online-Partien braucht diese Seite eine Verbindung zu einem Supabase-Projekt (kostenloser Tarif). Die Betreiberin oder der Betreiber der Seite trägt dafür die Zugangsdaten beim Bauen ein – Anleitung in der README-Datei des Projekts.</p>
           <p className="muted small">Offline-Partien gegen Computer funktionieren ohne Einschränkung.</p>
         </div>
       ) : (

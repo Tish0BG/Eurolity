@@ -1,6 +1,6 @@
 # Architektur
 
-EUROLITY ist eine statische Single-Page-App mit React 19, TypeScript und Vite. Die 3D-Karte nutzt Three.js. Offline gibt es keinen Server: Spielstände liegen im Browser oder in exportierten JSON-Dateien. Online-Partien nutzen eine Firebase Realtime Database als gemeinsamen Datenbaum; die Regeln laufen dabei im Browser des Gastgebers.
+EUROLITY ist eine statische Single-Page-App mit React 19, TypeScript und Vite. Die 3D-Karte nutzt Three.js. Offline gibt es keinen Server: Spielstände liegen im Browser oder in exportierten JSON-Dateien. Online-Partien nutzen eine Supabase-Datenbank (Postgres mit Realtime) als gemeinsamen Datenbaum; die Regeln laufen dabei im Browser des Gastgebers.
 
 ## Programmteile
 
@@ -18,9 +18,9 @@ EUROLITY ist eine statische Single-Page-App mit React 19, TypeScript und Vite. D
 | `src/rendering/` | Three.js: Hexwelt (`hexWorld.ts`), prozedurale Modelle (`models.ts`, `miniatures.ts`) |
 | `src/game/` | Spielansicht: Zustand und Automatik (`useGame.ts`), Karte 3D/2D, Dialoge, Panels, Tutorial, Ereignistexte |
 | `src/ui/` | Menü, Spielen (Offline/Online), Spielvorbereitung, Online-Räume (`Online.tsx`), Einstellungen, Regelheft, Druckansicht der Kurzregeln (`RulesPrint.tsx`), Geschichtsarchiv, Marke, Speichern, Klang |
-| `src/net/` | Online-Modus: Datenschicht (`backend.ts`, `firebaseBackend.ts`, `localBackend.ts`), Raumregeln ohne Netzwerk (`room.ts`), Gastgeber und Gast (`online.ts`) |
+| `src/net/` | Online-Modus: Datenschicht (`backend.ts`, `treeBackend.ts`, `supabaseBackend.ts`, `localBackend.ts`), Raumregeln ohne Netzwerk (`room.ts`), Gastgeber und Gast (`online.ts`) |
 | `scripts/` | Kartengenerator (Python), Inhaltswerkzeuge, Simulation, Offline-Cache, Regel-PDF (`regeln-pdf.ts`) |
-| `firebase/` | Sicherheitsregeln der Realtime Database |
+| `supabase/` | Datenbank für Online-Partien (`eurolity.sql`: Tabelle, Berechtigungen, Echtzeit-Meldungen) |
 | `tests/` | Regeltests und Online-Regeln (Vitest) |
 | `e2e/` | Browser-Tests, Bildschirmfotos und Zeitmessung (Playwright) |
 
@@ -164,7 +164,9 @@ Zustand, Protokoll und Aktionen werden in **einer** Schreiboperation veröffentl
 **Bestätigungen:** Epoche und Auswertung gehen weiter, sobald alle anwesenden Menschen „Weiter“ gedrückt haben, spätestens nach 9 s. Offen gebliebene Handelsangebote an Menschen gelten nach 30 s als abgelehnt.
 
 **Datenschichten**
-- `firebase`: Realtime Database mit anonymer Anmeldung. Die Kennung gilt je Tab (`browserSessionPersistence`). Der Code wird erst beim Öffnen des Online-Modus geladen.
+- `supabase`: anonyme Anmeldung (Sitzung im `sessionStorage`, also Kennung je Tab). Der Code wird erst beim Öffnen des Online-Modus geladen.
+  - `treeBackend.ts` bildet den Datenbaum auf Blätter ab (`meta/host`, `members/<id>/ready`, …). Schreibvorgänge eines Geräts laufen streng nacheinander, werden gebündelt und bei Netzfehlern wiederholt. Beobachtet wird ein lokaler Spiegel der beobachteten Teilbäume, der nach jeder (Wieder-)Verbindung neu geladen wird; ohne Echtzeit alle 2 s.
+  - `supabase/eurolity.sql`: Tabelle `eurolity_nodes` ohne direkten Zugriff, `eurolity_write()`/`eurolity_read()` mit den Berechtigungen, Trigger mit `realtime.send()` auf den privaten Kanal `eurolity:CODE`. Geheime Pfade (`priv/…`, `intents/…`) gehen nur als Pfad hinaus und werden von Berechtigten nachgelesen.
 - `lokal` (`?netz=lokal`): gemeinsamer Baum im `localStorage`, Benachrichtigung über `BroadcastChannel`, Kennung je Tab. Für Tests und zum Ausprobieren.
 
-**Grenzen:** Es gibt keinen Gastgeberwechsel; verlässt der Gastgeber die Partie endgültig, endet sie. Die Sicherheitsregeln verhindern Fremdschreiben, prüfen aber keine Spielregeln, denn das tut der Gastgeber. Ein manipulierter Gastgeber-Browser könnte also falsch spielen.
+**Grenzen:** Es gibt keinen Gastgeberwechsel; verlässt der Gastgeber die Partie endgültig, endet sie. Die Datenbankfunktionen verhindern Fremdschreiben und -lesen, prüfen aber keine Spielregeln, denn das tut der Gastgeber. Ein manipulierter Gastgeber-Browser könnte also falsch spielen.

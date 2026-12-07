@@ -9,7 +9,7 @@ Alle Zahlen stammen aus automatischen Tests, Bot-Simulationen und Browser-Läufe
 | Prüfung | Ergebnis |
 |---|---|
 | `npx tsc --noEmit` | ohne Fehler |
-| `npm test` (Vitest, `tests/eurolity.test.ts`, `tests/online.test.ts`) | 61 Tests bestanden (54 Regeltests, 7 Online-Tests) |
+| `npm test` (Vitest, `tests/eurolity.test.ts`, `tests/online.test.ts`, `tests/supabase.test.ts`) | 70 Tests bestanden (54 Regeltests, 7 Online-Tests, 9 Tests der Supabase-Datenschicht) |
 | `npm run build` | erfolgreich; 45 Dateien im Offline-Cache; Hinweis von Vite auf Teile über 500 kB (Anwendung, Three.js) |
 | Playwright `e2e/eurolity.spec.ts` + `e2e/online.spec.ts` | 11 Tests bestanden (3,3 min), 1 übersprungen: die Echtzeitmessung „Gemessene Spieldauer“ läuft nur auf Anforderung |
 | Playwright `e2e/screenshots.spec.ts` (`BILDER=1`) | 10 Tests bestanden (3,6 min); 90 Bilder in [bilder-eurolity](bilder-eurolity/) |
@@ -65,11 +65,18 @@ Die Tests mit vollständigen Partien bedienen die Oberfläche wie ein Mensch: St
   - Berechtigung: Nur der Platz am Zug darf handeln; Systemaktionen (`ack`, `tick`, `showQuestion`) nie von Gästen
   - Verdeckung: richtige Antwort, Seed und fremde Antworten sind im veröffentlichten Zustand nicht enthalten
   - Durchlauf Gastgeber ↔ Gast über die lokale Datenschicht: Beitritt mit Fehlermeldungen, Bereitschaft, Start, Aktion des Gastes, Abweisen einer fremden Aktion, Fortsetzen des Gastgebers aus den gespeicherten Aktionen mit identischem Zustand
+- **Vitest, `tests/supabase.test.ts`** (echte Postgres-Datenbank als WebAssembly im Testprozess, PGlite 0.6; `supabase/eurolity.sql` unverändert eingespielt):
+  - Berechtigungen beim Schreiben: Raum anlegen nur als eigener Gastgeber; Gäste nur eigener Eintrag und eigene Aktionen; kein Schreiben in `meta`, `pub`, `priv`, `lobby`; abgelehnte Schreibvorgänge ändern nichts (auch nicht teilweise); direkter Zugriff auf die Tabelle verweigert; ungültige Codes und Pfade abgewiesen; Aufräumfunktion nicht für Spieler
+  - Berechtigungen beim Lesen: Spielstand des Gastgebers nur für ihn, Aktionen eines Gastes nur für ihn und den Gastgeber
+  - Meldungen des Triggers: geheime Werte nur als Pfad, Löschungen als `null`
+  - Durchlauf Gastgeber ↔ Gast mit `createTreeBackend` und der echten Spiellogik: Beitritt, Fehlermeldung bei falschem Code, Bereitschaft, Start, Wahl der Startstadt durch den Gast (Aktion nur als Pfad gemeldet, vom Gastgeber nachgelesen und gelöscht), Fortsetzen des Gastgebers mit identischem Zustand, Gast kann den Spielstand nicht laden, Entfernen eines Gastes
+  - Nachgebildet, nicht getestet: `auth.uid()` (liest wie bei Supabase `request.jwt.claims`) und `realtime.send()` (der Test verteilt die Meldungen selbst)
+  - Größe des öffentlichen Zustands in einer Bot-Partie mit 6 Delegationen: höchstens etwa 6 KB je Stand; Meldungen bleiben damit weit unter der Grenze von 100 KB, ab der nur der Pfad gemeldet wird
 - **Playwright, `e2e/online.spec.ts`** (zwei Tabs, lokale Datenschicht `?netz=lokal`): Raum erstellen, QR-Code, Beitritt über den Link, vergebene Wunschfarbe, bereit, Start, Startstädte, Warten auf die Bestätigung der anderen, gleiche Frage bei beiden, verdeckte Antwort, Auflösung, Trennung des Gastes mit Wartebanner.
 - **Von Hand im Browser** (lokale Datenschicht, zwei Tabs, auch in Smartphone-Größe): Neuladen des Gastes und Wiedereinstieg; Neuladen des Gastgebers („Gastgeber getrennt“ beim Gast, danach geht es weiter); Gast verlässt die Partie → 60 s Countdown → ein Computer übernimmt den Platz.
 
 **Was nicht geprüft ist**
-- **Kein Test gegen einen echten Firebase-Server oder den Firebase-Emulator.** In der Entwicklungsumgebung fehlte Java für den Emulator, und es gab keine Firebase-Zugangsdaten. Die Firebase-Anbindung (`src/net/firebaseBackend.ts`) und die Sicherheitsregeln (`firebase/database.rules.json`) sind nur geschrieben und typgeprüft. Vor der Veröffentlichung muss eine Partie über zwei Geräte mit echtem Firebase-Projekt gespielt werden.
+- **Kein Test gegen einen echten Supabase-Server.** Es gab keine Zugangsdaten und kein Docker für eine lokale Supabase-Instanz. Ungeprüft sind daher die Anbindung mit supabase-js (`src/net/supabaseBackend.ts`: anonyme Anmeldung, Aufrufe der Funktionen, privater Realtime-Kanal, Schreiben beim Schließen der Seite) und die Realtime-Berechtigung auf `realtime.messages`. Vor der Veröffentlichung muss eine Partie über zwei Geräte mit echtem Supabase-Projekt gespielt werden.
 - Keine Messung über echte Mobilfunknetze (Verzögerung, Verbindungsabbrüche).
 - Kein Gastgeberwechsel: Verlässt der Gastgeber die Partie endgültig, endet sie für alle nach 5 Minuten.
 
@@ -241,6 +248,6 @@ Die 90 Bilder in [bilder-eurolity](bilder-eurolity/) wurden am 6. Dezember 2026 
   - Die Epochenbilder sind gezeichnete, animierte Vektorillustrationen und keine historischen Fotos.
   - Dialoge haben eine Einblendung, aber keine Ausblendanimation.
   - Die 60 Modelle der Sehenswürdigkeiten wurden in 3.1 nicht überarbeitet. Die Stadtstufe nutzt das größere Modell der früheren Stufe 3.
-- **Online:** nur mit der lokalen Datenschicht getestet, nicht mit Firebase (siehe oben).
+- **Online:** Datenbank in PGlite und Ablauf mit der lokalen Datenschicht getestet, nicht gegen einen echten Supabase-Server (siehe oben).
 - **Mobilgeräte:** nur mit der Gerätesimulation von Chrome geprüft, nicht auf echten Telefonen oder Tablets (Safari auf iOS ungeprüft).
 - **Raub und Sabotage im Browser:** Die großen Meldungen sind nur über Regeltests geprüft.

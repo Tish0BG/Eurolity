@@ -1,14 +1,15 @@
 /**
  * Datenschicht für Online-Partien: ein kleiner gemeinsamer Baum von Werten (wie eine Echtzeit-Datenbank).
  *
- * - `firebase`: Firebase Realtime Database mit anonymer Anmeldung (Konfiguration über VITE_FIREBASE_*).
+ * - `supabase`: Supabase (Postgres + Realtime) mit anonymer Anmeldung, Konfiguration über VITE_SUPABASE_*,
+ *   Datenbank aus `supabase/eurolity.sql`.
  * - `lokal`: Baum im localStorage, Änderungen über BroadcastChannel – mehrere Tabs desselben Browsers
- *   spielen miteinander. Für automatische Tests und zum Ausprobieren ohne Firebase (`?netz=lokal`).
+ *   spielen miteinander. Für automatische Tests und zum Ausprobieren ohne Server (`?netz=lokal`).
  *
  * Pfade sind mit „/“ getrennt, z. B. `rooms/ABC123/meta`.
  */
 export interface Backend {
-  kind: 'firebase' | 'lokal'
+  kind: 'supabase' | 'lokal'
   /** Anonyme, im Browser gespeicherte Kennung dieses Geräts */
   uid: string
   get(path: string): Promise<unknown>
@@ -27,30 +28,25 @@ export interface Backend {
   close(): void
 }
 
-export interface FirebaseConfig {
-  apiKey: string
-  authDomain?: string
-  databaseURL: string
-  projectId: string
-  appId?: string
+export interface SupabaseConfig {
+  /** Projekt-URL, z. B. https://abcd1234.supabase.co */
+  url: string
+  /** öffentlicher Schlüssel (publishable / anon), nie der geheime service_role-Schlüssel */
+  key: string
 }
 
-export function firebaseConfig(): FirebaseConfig | null {
+export function supabaseConfig(): SupabaseConfig | null {
   const env = import.meta.env
-  if (!env.VITE_FIREBASE_API_KEY || !env.VITE_FIREBASE_DATABASE_URL || !env.VITE_FIREBASE_PROJECT_ID) return null
-  return {
-    apiKey: env.VITE_FIREBASE_API_KEY,
-    authDomain: env.VITE_FIREBASE_AUTH_DOMAIN,
-    databaseURL: env.VITE_FIREBASE_DATABASE_URL,
-    projectId: env.VITE_FIREBASE_PROJECT_ID,
-    appId: env.VITE_FIREBASE_APP_ID,
-  }
+  const url = (env.VITE_SUPABASE_URL as string | undefined)?.trim().replace(/\/+$/, '')
+  const key = (env.VITE_SUPABASE_ANON_KEY as string | undefined)?.trim()
+  if (!url || !key) return null
+  return { url, key }
 }
 
 /** Welche Datenschicht steht zur Verfügung? */
-export function netMode(): 'firebase' | 'lokal' | null {
+export function netMode(): 'supabase' | 'lokal' | null {
   if (typeof location !== 'undefined' && new URLSearchParams(location.search).get('netz') === 'lokal') return 'lokal'
-  return firebaseConfig() ? 'firebase' : null
+  return supabaseConfig() ? 'supabase' : null
 }
 
 let current: Promise<Backend> | null = null
@@ -58,7 +54,7 @@ export function getBackend(): Promise<Backend> {
   if (current) return current
   const mode = netMode()
   if (!mode) return Promise.reject(new Error('Der Online-Modus ist auf diesem Server nicht eingerichtet.'))
-  current = (mode === 'lokal' ? import('./localBackend').then((m) => m.createLocalBackend()) : import('./firebaseBackend').then((m) => m.createFirebaseBackend(firebaseConfig()!))).catch((e) => {
+  current = (mode === 'lokal' ? import('./localBackend').then((m) => m.createLocalBackend()) : import('./supabaseBackend').then((m) => m.createSupabaseBackend(supabaseConfig()!))).catch((e) => {
     current = null
     throw e
   })

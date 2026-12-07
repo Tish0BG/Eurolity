@@ -58,10 +58,10 @@ Stand: EUROLITY 3.1.0 (Regelversion 3, Spieltisch aus Sicht der eigenen Delegati
 
 ## Technik
 
-- **Online-Mehrspieler:** umgesetzt mit Firebase (Gastgeber-Prinzip, siehe [ARCHITECTURE.md](ARCHITECTURE.md)). Offen:
-  - Test gegen einen echten Firebase-Server bzw. den Firebase-Emulator (in der Entwicklungsumgebung fehlte Java für den Emulator).
+- **Online-Mehrspieler:** umgesetzt mit Supabase (Gastgeber-Prinzip, siehe [ARCHITECTURE.md](ARCHITECTURE.md)). Offen:
+  - Test gegen einen echten Supabase-Server (anonyme Anmeldung, Realtime-Kanal); geprüft ist bisher die Datenbank in PGlite und der Ablauf mit der lokalen Datenschicht.
   - Gastgeberwechsel, wenn der Gastgeber die Partie endgültig verlässt.
-  - Automatisches Löschen alter Räume (heute manuell in der Firebase-Konsole).
+  - Automatisches Löschen alter Räume: `eurolity_cleanup()` gibt es, der tägliche Lauf per pg_cron muss von Hand eingeschaltet werden.
   - Chat oder Schnellnachrichten zwischen den Spielern.
   - Prüfung der Spielregeln auf dem Server (heute vertrauen alle dem Gastgeber-Browser).
 - **Bots im Web Worker:** Die Bots rechnen heute im Hauptthread. Bei schwacher Hardware könnten sie in einen Worker verlegt werden.
