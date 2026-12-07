@@ -47,7 +47,7 @@ So arbeitet die Datenbank: Jeder Raum ist ein Baum von Werten, ein Blatt je Tabe
 
 Zum Ausprobieren ohne Server: `?netz=lokal` an die Adresse hängen. Dann teilen sich alle Tabs desselben Browsers die Räume (so laufen auch die automatischen Tests).
 
-Grenzen: Alte Räume werden nicht von selbst gelöscht. `select public.eurolity_cleanup();` im SQL Editor entfernt Räume ohne Änderung seit 2 Tagen; im Skript steht auch, wie man das mit pg_cron täglich laufen lässt. Wer den Raum-Code kennt, kann beitreten (der Gastgeber kann Personen entfernen). Getestet wurden die Datenbankfunktionen und die Logik der Datenschicht mit einer echten Postgres-Datenbank im Testprozess (PGlite), dazu der ganze Ablauf mit der lokalen Datenschicht im Browser. Gegen einen echten Supabase-Server (Anmeldung, Realtime) wurde der Online-Modus in dieser Entwicklungsumgebung nicht getestet.
+Grenzen: Alte Räume werden nicht von selbst gelöscht. `select public.eurolity_cleanup();` im SQL Editor entfernt Räume ohne Änderung seit 2 Tagen; im Skript steht auch, wie man das mit pg_cron täglich laufen lässt. Wer den Raum-Code kennt, kann beitreten (der Gastgeber kann Personen entfernen). Getestet wurden die Datenbankfunktionen und die Logik der Datenschicht mit einer echten Postgres-Datenbank im Testprozess (PGlite), dazu der ganze Ablauf mit der lokalen Datenschicht im Browser. Gegen das echte Supabase-Projekt lief der Browser-Test mit zwei Tabs auf einem Rechner (`NETZ=echt npx playwright test online`); mit zwei Geräten wurde noch nicht gespielt.
 
 ## Prüfen und bauen
 
@@ -60,6 +60,7 @@ Grenzen: Alte Räume werden nicht von selbst gelöscht. `select public.eurolity_
 | `npm run simulate -- --games 1200` | Bot-Simulation, siehe `scripts/simulate.ts` |
 | `BILDER=1 npx playwright test screenshots` | Bildschirmfotos nach `docs/bilder-eurolity/` |
 | `npx playwright test online` | Online-Modus mit zwei Tabs (lokale Datenschicht) |
+| `NETZ=echt npx playwright test online` | derselbe Test gegen das Supabase-Projekt aus `.env.local` (legt zwei anonyme Nutzer an) |
 | `?debug=routes` an der Adresse (Entwicklungsserver) | Prüfansicht der Straßenverläufe, Brücken, Tunnel und Stadtzonen |
 | `DAUER=6 npx playwright test -g "Gemessene"` | Echtzeitmessung einer Partie mit 6 Delegationen (etwa 15–25 Minuten) |
 

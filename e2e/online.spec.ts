@@ -2,8 +2,13 @@
  * Online-Modus im Browser über die lokale Datenschicht (?netz=lokal): zwei Seiten im selben Browserkontext
  * teilen localStorage und BroadcastChannel, haben aber je Tab eine eigene Kennung (sessionStorage).
  * Supabase selbst wird hier nicht angesprochen (siehe tests/supabase.test.ts).
+ *
+ * Mit `NETZ=echt` läuft derselbe Test gegen das in `.env.local` eingetragene Supabase-Projekt
+ * (jeder Tab meldet sich anonym an; zwei neue anonyme Nutzer je Lauf).
  */
 import { expect, test, type Page } from '@playwright/test'
+
+const ECHT = process.env.NETZ === 'echt'
 
 async function prepare(page: Page, name: string) {
   await page.addInitScript((n) => {
@@ -20,7 +25,7 @@ test('Online: Raum erstellen, beitreten, bereit, starten, Frage für beide, Tren
   const ctx = await browser.newContext()
   const host = await ctx.newPage()
   await prepare(host, 'Hana')
-  await host.goto('/?netz=lokal')
+  await host.goto(ECHT ? '/' : '/?netz=lokal')
   await host.locator('.menu-item', { hasText: 'Spielen' }).click()
   await host.getByRole('button', { name: /Mit Freunden/ }).click()
   await host.getByRole('button', { name: /Spiel erstellen/ }).click()
@@ -34,8 +39,8 @@ test('Online: Raum erstellen, beitreten, bereit, starten, Frage für beide, Tren
   // Gast tritt über den Beitrittslink bei (wie nach dem Scannen des QR-Codes)
   const guest = await ctx.newPage()
   await prepare(guest, 'Ben')
-  await guest.goto(`/?join=${code}&netz=lokal`)
-  await expect(guest.getByText(/Raum von Hana/)).toBeVisible()
+  await guest.goto(`/?join=${code}${ECHT ? '' : '&netz=lokal'}`)
+  await expect(guest.getByText(/Raum von Hana/)).toBeVisible({ timeout: ECHT ? 20000 : 6000 })
   await guest.getByRole('button', { name: 'Beitreten', exact: true }).click()
   await expect(guest.getByRole('button', { name: 'Ich bin bereit' })).toBeVisible()
 

@@ -59,7 +59,7 @@ Stand: EUROLITY 3.1.0 (Regelversion 3, Spieltisch aus Sicht der eigenen Delegati
 ## Technik
 
 - **Online-Mehrspieler:** umgesetzt mit Supabase (Gastgeber-Prinzip, siehe [ARCHITECTURE.md](ARCHITECTURE.md)). Offen:
-  - Test gegen einen echten Supabase-Server (anonyme Anmeldung, Realtime-Kanal); geprüft ist bisher die Datenbank in PGlite und der Ablauf mit der lokalen Datenschicht.
+  - Partie mit zwei echten Geräten über das Supabase-Projekt (bisher: zwei Tabs auf einem Rechner gegen den Server, Datenbank zusätzlich in PGlite geprüft).
   - Gastgeberwechsel, wenn der Gastgeber die Partie endgültig verlässt.
   - Automatisches Löschen alter Räume: `eurolity_cleanup()` gibt es, der tägliche Lauf per pg_cron muss von Hand eingeschaltet werden.
   - Chat oder Schnellnachrichten zwischen den Spielern.

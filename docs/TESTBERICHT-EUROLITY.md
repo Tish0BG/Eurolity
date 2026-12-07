@@ -76,8 +76,16 @@ Die Tests mit vollständigen Partien bedienen die Oberfläche wie ein Mensch: St
 - **Von Hand im Browser** (lokale Datenschicht, zwei Tabs, auch in Smartphone-Größe): Neuladen des Gastes und Wiedereinstieg; Neuladen des Gastgebers („Gastgeber getrennt“ beim Gast, danach geht es weiter); Gast verlässt die Partie → 60 s Countdown → ein Computer übernimmt den Platz.
 
 **Was nicht geprüft ist**
-- **Kein Test gegen einen echten Supabase-Server.** Es gab keine Zugangsdaten und kein Docker für eine lokale Supabase-Instanz. Ungeprüft sind daher die Anbindung mit supabase-js (`src/net/supabaseBackend.ts`: anonyme Anmeldung, Aufrufe der Funktionen, privater Realtime-Kanal, Schreiben beim Schließen der Seite) und die Realtime-Berechtigung auf `realtime.messages`. Vor der Veröffentlichung muss eine Partie über zwei Geräte mit echtem Supabase-Projekt gespielt werden.
+- **Gegen das echte Supabase-Projekt (Free-Tarif) nur mit zwei Tabs auf einem Rechner getestet,** nicht mit zwei Geräten oder über Mobilfunk.
+- Kein Test der 60-Sekunden-Vertretung durch den Computer gegen den echten Server (nur lokal, von Hand).
+- Die Antwortzeiten des Servers schwankten beim Test stark (meist 0,1–0,3 s, einzelne Anfragen bis 8 s), solange gleichzeitig ein großer Upload lief; ohne Upload lief der Browser-Test zweimal ohne Fehler durch.
 - Keine Messung über echte Mobilfunknetze (Verzögerung, Verbindungsabbrüche).
+
+**Gegen das echte Supabase-Projekt geprüft** (`NETZ=echt npx playwright test online`, Zugangsdaten aus `.env.local`):
+- Datenbank eingerichtet mit `supabase/eurolity.sql`; ohne Anmeldung lehnt der Server `eurolity_read` ab (`permission denied`).
+- Bei ausgeschalteter anonymer Anmeldung zeigt das Spiel „Anonyme Anmeldung ist im Supabase-Projekt nicht aktiviert“, die Karten bleiben gesperrt.
+- Privater Realtime-Kanal: abonniert in etwa 0,4 s; Änderungen kommen als Meldungen an, die Aktion eines Gastes nur als Pfad ohne Inhalt.
+- Der Browser-Test `e2e/online.spec.ts` mit zwei Tabs gegen den Server: 2 von 2 Läufen bestanden (je etwa 12 s): Raum erstellen, Beitritt über den Link, bereit, Start, Startstädte, Epoche, gleiche Frage bei beiden, verdeckte Antwort, Auflösung, Trennung des Gastes mit Wartebanner.
 - Kein Gastgeberwechsel: Verlässt der Gastgeber die Partie endgültig, endet sie für alle nach 5 Minuten.
 
 ## Smartphone und Tablet (3.1)
@@ -248,6 +256,6 @@ Die 90 Bilder in [bilder-eurolity](bilder-eurolity/) wurden am 6. Dezember 2026 
   - Die Epochenbilder sind gezeichnete, animierte Vektorillustrationen und keine historischen Fotos.
   - Dialoge haben eine Einblendung, aber keine Ausblendanimation.
   - Die 60 Modelle der Sehenswürdigkeiten wurden in 3.1 nicht überarbeitet. Die Stadtstufe nutzt das größere Modell der früheren Stufe 3.
-- **Online:** Datenbank in PGlite und Ablauf mit der lokalen Datenschicht getestet, nicht gegen einen echten Supabase-Server (siehe oben).
+- **Online:** Datenbank in PGlite, Ablauf mit der lokalen Datenschicht und ein Browser-Durchlauf mit zwei Tabs gegen das echte Supabase-Projekt; nicht mit zwei Geräten (siehe oben).
 - **Mobilgeräte:** nur mit der Gerätesimulation von Chrome geprüft, nicht auf echten Telefonen oder Tablets (Safari auf iOS ungeprüft).
 - **Raub und Sabotage im Browser:** Die großen Meldungen sind nur über Regeltests geprüft.
