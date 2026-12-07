@@ -57,6 +57,17 @@ export function GameScreen({ session, prefs, setPrefs, onExit, onNewGame, onRule
   const [chronicle, setChronicle] = useState<Toast[]>([])
   const [showLog, setShowLog] = useState(false)
   const [panel, setPanel] = useState<'build' | 'invest' | 'trade' | null>(null)
+  // Bedien-Dock unten: seine Höhe hält die 3D-Kamera frei; Ressourcenfelder nur ohne sichtbare Tischkarten
+  const [tableView, setTableView] = useState(prefs.graphics !== '2d')
+  const [dockH, setDockH] = useState(0)
+  const dockRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const el = dockRef.current
+    if (!el) return
+    const ro = new ResizeObserver(() => setDockH(Math.round(el.getBoundingClientRect().height)))
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [])
   /** Baumodus nur für eine Figurenart (Klick auf den Vorrat am Tisch) */
   const [buildKind, setBuildKind] = useState<'settle' | 'upgrade' | 'road' | null>(null)
   const [target, setTarget] = useState<{ kind: 'city' | 'link'; id: string } | null>(null)
@@ -122,7 +133,7 @@ export function GameScreen({ session, prefs, setPrefs, onExit, onNewGame, onRule
         // kurz warten, bis Karte und Leiste stehen
         setTimeout(() => {
           for (const row of e.rows)
-            flyRef.current(`[data-city="${row.city}"]`, (r) => `[data-testid="res-${r}"]`, (['K', 'I', 'W'] as const).map((r) => ({ r, n: row[r] })).filter((x) => x.n > 0))
+            flyRef.current(`[data-city="${row.city}"]`, (r) => `[data-testid="res-${r}"]`, (['K', 'I', 'W'] as const).map((r) => ({ r, n: row[r] })).filter((x) => x.n > 0), '.pl.me')
         }, 250)
       }
       if (e.kind === 'rob') flyRef.current(`.pl[data-player="${e.target}"]`, () => `.pl[data-player="${e.p}"]`, RES.map((r) => ({ r, n: e.take[r] })).filter((x) => x.n > 0))
@@ -273,31 +284,47 @@ export function GameScreen({ session, prefs, setPrefs, onExit, onNewGame, onRule
             ? { kind: 'area', id: buildArea }
             : null
 
+  // Ein Hinweis über dem Dock (statt mehrerer Banner über der Karte)
+  const hint: ReactNode =
+    s.phase === 'setup' && !(target && target.kind === 'city') ? (
+      s.setupOrder[s.slot] === me ? (
+        <span role="status">
+          <b>Wähle deine Starthauptstadt.</b> Frei sind die hervorgehobenen Städte.
+        </span>
+      ) : (
+        <span role="status">{s.players[s.setupOrder[s.slot]].name} wählt eine Starthauptstadt …</span>
+      )
+    ) : modal || ended ? null : myTurn && !panel && !target ? (
+      <span>
+        <b>Dein Zug:</b> bauen, handeln, investieren – dann „Zug beenden“.
+      </span>
+    ) : s.phase !== 'setup' && s.active !== me ? (
+      <span role="status">
+        <Avatar i={s.players[s.active].avatar} color={colorHex[s.players[s.active].color]} size={22} /> {s.players[s.active].name} ist am Zug …
+      </span>
+    ) : null
+  const resSlots = (
+    <div className="my-res">
+      {RES.map((r) => (
+        <span key={r} className="res-slot" title={`${my.stock[r]} ${{ K: 'Kapital', I: 'Industrie', W: 'Wissen', D: 'Diplomatie' }[r]}${r !== 'D' && income[r] ? ` · nächste Einnahme +${income[r]}` : ''}`}>
+          <ResIcon r={r} size={24} />
+          <b data-testid={'res-' + r}>{shown(r)}</b>
+          {r !== 'D' && income[r] > 0 && <small>+{income[r]}</small>}
+        </span>
+      ))}
+      <span className="res-slot ep" title="Europapunkte">
+        <ResIcon r="EP" size={24} />
+        <b data-testid="res-EP">{my.points}</b>
+      </span>
+    </div>
+  )
+
   return (
-    <div className={'game' + (modal ? ' has-modal' : '')}>
+    <div className={'game' + (modal ? ' has-modal' : '') + (tableView && prefs.graphics !== '2d' ? ' table-view' : '')} style={{ ['--dock-h' as string]: dockH + 'px' }}>
       <TopBar g={g} onMenu={() => setMenu(true)} online={!!online} />
       <main className="stage">
-        <GameMap s={s} view={view} onPick={onPick} compass={tableSpin} onCompassStop={(k) => setTableStopped((x) => Math.max(x, k))} graphics={prefs.graphics} reduceMotion={prefs.reduceMotion} mood={prefs.mood} grid={prefs.grid} cinematic={cinematic} onTerritory={(t) => setPrefs({ ...prefs, territory: t })} focus={camFocus} effects={effects} onFallback={() => setPrefs({ ...prefs, graphics: '2d' })} />
+        <GameMap s={s} view={view} onPick={onPick} compass={tableSpin} onCompassStop={(k) => setTableStopped((x) => Math.max(x, k))} graphics={prefs.graphics} reduceMotion={prefs.reduceMotion} mood={prefs.mood} grid={prefs.grid} cinematic={cinematic} onTerritory={(t) => setPrefs({ ...prefs, territory: t })} focus={camFocus} effects={effects} onFallback={() => setPrefs({ ...prefs, graphics: '2d' })} inset={dockH ? dockH + 10 : 0} onTableView={setTableView} />
         <PlayerList g={g} />
-        {s.phase === 'setup' && !(target && target.kind === 'city') && (
-          <div className="hint-banner" role="status">
-            {s.setupOrder[s.slot] === me ? (
-              <>
-                <span>
-                  <b>Wähle deine Starthauptstadt.</b> Hervorgehobene Städte sind frei. Startstädte dürfen nicht direkt verbunden sein.
-                </span>
-              </>
-            ) : (
-              <>{s.players[s.setupOrder[s.slot]].name} wählt eine Starthauptstadt …</>
-            )}
-          </div>
-        )}
-        {myTurn && !panel && !target && !modal && <div className="hint-banner subtle">Deine Aktionsphase: Baue, handle oder investiere – so oft deine Ressourcen und die Zeit reichen.</div>}
-        {s.phase !== 'setup' && !ended && s.active !== me && !modal && (
-          <div className="hint-banner subtle" role="status">
-            <Avatar i={s.players[s.active].avatar} color={colorHex[s.players[s.active].color]} size={22} /> {s.players[s.active].name} ist am Zug …
-          </div>
-        )}
         {botSpin && anySpin && anySpin.e.kind === 'spin' && (
           <BotCompass name={s.players[anySpin.e.p].name} sector={anySpin.e.sector} angle={anySpin.e.angle} spinKey={anySpin.i} reduce={prefs.reduceMotion} table={onTable} tableStopped={tableStopped} onStopped={(k) => setTableStopped((x) => Math.max(x, k))} />
         )}
@@ -362,67 +389,46 @@ export function GameScreen({ session, prefs, setPrefs, onExit, onNewGame, onRule
         )}
         {tutorial && !ended && <TutorialGuide t={tutorial} s={s} onExit={onExit} />}
         {online?.banner}
-      </main>
-      <footer className="bottombar">
-        <div className="my">
-          <span className="face">
-            <Avatar i={my.avatar} color={colorHex[my.color]} size={42} />
-            <Emblem id={my.emblem ?? my.id} color={colorHex[my.color]} size={19} />
-          </span>
-          <div className="my-res">
-            {RES.map((r) => (
-              <span key={r} className="res-slot" title={`${my.stock[r]} ${{ K: 'Kapital', I: 'Industrie', W: 'Wissen', D: 'Diplomatie' }[r]}${r !== 'D' && income[r] ? ` · nächste Einnahme +${income[r]}` : ''}`}>
-                <ResIcon r={r} size={26} />
-                <span className="res-text">
-                  <span className="res-line">
-                    <b data-testid={'res-' + r}>{shown(r)}</b>
-                    {r !== 'D' && income[r] > 0 && <small>+{income[r]}</small>}
-                  </span>
-                  <em>{{ K: 'Kapital', I: 'Industrie', W: 'Wissen', D: 'Diplomatie' }[r]}</em>
-                </span>
-              </span>
-            ))}
-            <span className="res-slot ep" title="Europapunkte">
-              <ResIcon r="EP" size={26} />
-              <span className="res-text">
-                <b data-testid="res-EP">{my.points}</b>
-                <em>Europapunkte</em>
-              </span>
-            </span>
+        <div className="dock" ref={dockRef}>
+          <div className="dock-hint" aria-live="polite">
+            {hint}
+          </div>
+          <div className="dock-bar">
+            {resSlots}
+            <div className="actions-bar">
+              <button className={'btn action' + (panel === 'build' ? ' on' : '')} disabled={!myTurn} onClick={() => (setPanel(panel === 'build' ? null : 'build'), setBuildKind(null), setTarget(null))} title="Gültige Bauplätze auf der Karte anzeigen">
+                <Hammer size={20} /> Bauen
+              </button>
+              <button className={'btn action' + (panel === 'trade' ? ' on' : '')} disabled={ended} onClick={() => (setPanel(panel === 'trade' ? null : 'trade'), setTarget(null))}>
+                <Handshake size={20} /> Handeln
+              </button>
+              <button className={'btn action' + (panel === 'invest' ? ' on' : '')} disabled={ended} onClick={() => (setPanel(panel === 'invest' ? null : 'invest'), setTarget(null))}>
+                <LandmarkIcon size={20} /> Investieren
+              </button>
+              <button
+                className="btn action end-turn"
+                disabled={!myTurn}
+                onClick={() => {
+                  setPanel(null)
+                  setTarget(null)
+                  if (prefs.confirmEnd && possibleActions(s) > 0) setConfirmEnd(true)
+                  else g.act({ type: 'end' })
+                }}
+              >
+                <SkipForward size={20} /> Zug beenden
+              </button>
+            </div>
+            <div className="tools">
+              <button className="icon" title="Chronik" aria-label="Chronik" onClick={() => setShowLog(!showLog)}>
+                <ScrollText size={20} />
+              </button>
+              <button className="icon" title="Spielregeln" aria-label="Spielregeln" onClick={() => setMenu(true)}>
+                <BookOpen size={20} />
+              </button>
+            </div>
           </div>
         </div>
-        <div className="actions-bar">
-          <button className={'btn action' + (panel === 'build' ? ' on' : '')} disabled={!myTurn} onClick={() => (setPanel(panel === 'build' ? null : 'build'), setBuildKind(null), setTarget(null))} title="Gültige Bauplätze auf der Karte anzeigen">
-            <Hammer size={20} /> Bauen
-          </button>
-          <button className={'btn action' + (panel === 'trade' ? ' on' : '')} disabled={ended} onClick={() => (setPanel(panel === 'trade' ? null : 'trade'), setTarget(null))}>
-            <Handshake size={20} /> Handeln
-          </button>
-          <button className={'btn action' + (panel === 'invest' ? ' on' : '')} disabled={ended} onClick={() => (setPanel(panel === 'invest' ? null : 'invest'), setTarget(null))}>
-            <LandmarkIcon size={20} /> Investieren
-          </button>
-          <button
-            className="btn action end-turn"
-            disabled={!myTurn}
-            onClick={() => {
-              setPanel(null)
-              setTarget(null)
-              if (prefs.confirmEnd && possibleActions(s) > 0) setConfirmEnd(true)
-              else g.act({ type: 'end' })
-            }}
-          >
-            <SkipForward size={20} /> Zug beenden
-          </button>
-        </div>
-        <div className="tools">
-          <button className="icon" title="Chronik" aria-label="Chronik" onClick={() => setShowLog(!showLog)}>
-            <ScrollText size={20} />
-          </button>
-          <button className="icon" title="Spielregeln" aria-label="Spielregeln" onClick={() => setMenu(true)}>
-            <BookOpen size={20} />
-          </button>
-        </div>
-      </footer>
+      </main>
       {modal}
       {menu && (
         <Dialog title={online ? 'Menü' : 'Pause'} label="Spielmenü" onClose={() => setMenu(false)}>
@@ -527,23 +533,25 @@ function PlayerList({ g }: { g: Game }) {
         return (
           <div key={id} data-player={id} className={'pl' + (active ? ' active' : '') + (id === me ? ' me' : '')} style={{ ['--c' as string]: colorHex[p.color] }} title={cities.map(cityName).join(', ') || 'noch keine Stadt'}>
             <span className="face">
-              <Avatar i={p.avatar} color={colorHex[p.color]} size={34} />
+              <Avatar i={p.avatar} color={colorHex[p.color]} size={38} />
               <Emblem id={p.emblem ?? p.id} color={colorHex[p.color]} size={16} />
             </span>
-            <span className="pl-name">
-              <ColorMark c={p.color} size={14} /> {id === me ? 'Du' : p.name}
-              <small>
+            <span className="pl-main">
+              <span className="pl-top">
+                <b className="pl-name">{id === me ? 'Du' : p.name}</b>
+                <span className="pl-ep" title="Europapunkte">
+                  <ResIcon r="EP" size={16} />
+                  <b>{p.points}</b>
+                </span>
+              </span>
+              <span className="pl-sub">
                 {cities.length} {cities.length === 1 ? 'Stadt' : 'Städte'} · {p.landmarks.length} Sehensw.
-              </small>
-            </span>
-            <span className="pl-ep">
-              <ResIcon r="EP" size={16} />
-              <b>{p.points}</b>
-            </span>
-            <span className="pl-res">
-              {RES.map((r) => (
-                <ResAmount key={r} r={r} n={p.stock[r]} size={12} />
-              ))}
+              </span>
+              <span className="pl-res">
+                {RES.map((r) => (
+                  <ResAmount key={r} r={r} n={p.stock[r]} size={14} />
+                ))}
+              </span>
             </span>
           </div>
         )
@@ -590,7 +598,7 @@ function EndScreen({ g, onExit, onNewGame, onStage, quick }: { g: Game; onExit: 
     <Dialog wide label="Spielende" tone="ceremony">
       <div className="ceremony">
         <p className="kicker">Fünf Epochen sind geschrieben</p>
-        <h2>{iWon ? (s.winners.length > 1 ? 'Gemeinsamer Sieg!' : 'Du hast gewonnen!') : `Sieg: ${winnerText(s)}`}</h2>
+        <h2>{iWon ? (s.winners.length > 1 ? 'Gemeinsamer Sieg!' : 'Du hast gewonnen!') : s.winners.length > 1 ? winnerText(s) : `Sieg: ${winnerText(s)}`}</h2>
         <ol className="podium">
           {ranking.map((p, i) => (
             <li key={p.id} className={s.winners.includes(p.id) ? 'winner' : ''} style={{ ['--c' as string]: colorHex[p.color] }}>

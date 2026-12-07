@@ -11,8 +11,8 @@ Alle Zahlen stammen aus automatischen Tests, Bot-Simulationen und Browser-Läufe
 | `npx tsc --noEmit` | ohne Fehler |
 | `npm test` (Vitest, `tests/eurolity.test.ts`, `tests/online.test.ts`, `tests/supabase.test.ts`) | 70 Tests bestanden (54 Regeltests, 7 Online-Tests, 9 Tests der Supabase-Datenschicht) |
 | `npm run build` | erfolgreich; 45 Dateien im Offline-Cache; Hinweis von Vite auf Teile über 500 kB (Anwendung, Three.js) |
-| Playwright `e2e/eurolity.spec.ts` + `e2e/online.spec.ts` | 11 Tests bestanden (3,4 min, Lauf vom 7. Dezember nach allen Änderungen), 1 übersprungen: die Echtzeitmessung „Gemessene Spieldauer“ läuft nur auf Anforderung |
-| Playwright `e2e/screenshots.spec.ts` (`BILDER=1`) | 10 Tests bestanden (3,1 min); 85 Bilder in [bilder-eurolity](bilder-eurolity/) |
+| Playwright `e2e/eurolity.spec.ts` + `e2e/online.spec.ts` | 11 Tests bestanden (3,4 min, Lauf vom 7. Dezember nach allen Änderungen, auch nach der Überarbeitung der Spielansicht), 1 übersprungen: die Echtzeitmessung „Gemessene Spieldauer“ läuft nur auf Anforderung |
+| Playwright `e2e/screenshots.spec.ts` (`BILDER=1`) | Gesamtlauf vom 7. Dezember: 9 von 10 Tests bestanden (7,3 min); der zehnte („Regelheft, Archiv, 2D-Karte und Spielende“) nach einer Korrektur am Test einzeln bestanden (46 s). 84 Bilder in [bilder-eurolity](bilder-eurolity/) |
 | `npm run regeln-pdf` | `public/eurolity-spielregeln.pdf`, 5 Seiten A4, 2,0 MB; Seiten in der Druckansicht `?druck=regeln` ohne Überlauf geprüft |
 
 **Regeltests (Vitest)**
@@ -129,6 +129,30 @@ Geprüft in Chrome mit Gerätesimulation (375 × 812, 390 × 844, 768 × 1024, 8
 **Lücken**
 - Die Bilder `04-epoche` und `09-baukarte` entstehen nur, wenn Epochenkarte bzw. eine Stadt als Bauziel beim Aufnehmen sichtbar sind. Sechs solche Bilder zeigten noch die alte Oberfläche und wurden entfernt.
 
+## Durchsicht vom 7. Dezember 2026 (2): Spielansicht ohne Fußleiste, neuer Tisch
+
+**Spielansicht**
+- Die Fußleiste mit Porträt, Ressourcen und kleinen Beschriftungen („KAPITAL“, „INDUSTRIE“ …) ist entfallen. Unten schwebt ein Dock mit einer Zeile Hinweis und den vier Aktionen.
+- Ressourcen zeigt das Dock nur, wenn die Handkarten nicht auf dem 3D-Tisch liegen: 2D-Karte, Draufsicht, Smartphone. In der Tischansicht stehen sie groß auf den Karten vor der eigenen Delegation.
+- Die drei Hinweisbanner („Wähle deine Starthauptstadt …“, „Dein Zug …“, „X ist am Zug“) sind ein einziger, kurzer Hinweis über dem Dock.
+- Spielerkarten rechts: Porträt mit Wappen, Name, Europapunkte, Städte und Sehenswürdigkeiten, Ressourcen in einer Zeile; größere Schrift.
+- Meldungen oben links (höchstens drei), Kameraknöpfe unten links.
+- Bei „Bauen“ zeigt die Kamera alle gültigen Bauplätze. Ortsnamen, die sich überdecken, werden ausgeblendet; Bauziele, eigene und gewählte Orte bleiben sichtbar.
+
+**Tisch**
+- Dunkler Raum mit Lichtkegel statt einfarbigem Hintergrund; marineblaue Lederauflage mit Messinglinien statt heller Leinenauflage.
+- Statuskarte, Ressourcenkarten, Aufsteller der anderen Delegationen und Vorrat zeigen große Zahlen und gezeichnete Symbole statt kleiner Beschriftungen. Das Vorratsschild steht hinter den Figuren.
+- Die vordere Reihe (Statuskarte, Handkarten, Vorrat, Kompass) liegt so, dass Hinweis und Dock sie nicht verdecken. Ein Kamera-Versatz (`setInset`) hält den Bereich über dem Dock so im Bild wie vorher.
+- Es sind weiterhin einfache geometrische Figuren und gezeichnete Texturen, keine neuen Modelle.
+
+**Geprüft**
+- Im Browser und mit Playwright angesehen: 1920 × 1080, 1366 × 768, 1280 × 800, Tablet, Smartphone (Startstadt, Frage, Kompass, Bauen, Investieren, Handeln, Spieltisch, Draufsicht, 2D-Karte).
+- Bildschirmfotos: Der erste Lauf hatte 9 von 10 Tests bestanden. „Regelheft, Archiv, 2D-Karte und Spielende“ scheiterte zweimal: einmal stand die Seite am Ende im Hauptmenü (Ursache nicht sicher geklärt; vermutlich ein Neuladen des Entwicklungsservers), einmal verschwand der Knopf „Epoche beginnen“ zwischen zwei Abfragen des Tests. Der Test fängt das jetzt ab; einzeln wiederholt bestanden (46 s).
+- Auf dem Bild der Siegerehrung entdeckt und behoben: Name und Angaben liefen ohne Abstand ineinander („Emil3 Städte … AntwortenSehenswürdigkeiten“), weil eine neue Regel für die Spielerkarten auch die Rangliste traf. Bei Gleichstand stand „Sieg: Gemeinsamer Sieg: …“; jetzt nur „Gemeinsamer Sieg: …“ (dieser Fall ist nicht im Bild geprüft).
+- `NETZ=echt npx playwright test e2e/online.spec.ts` gegen das Supabase-Projekt: bestanden (16,4 s).
+- Entfernt wurden drei Bilder aus früheren Läufen mit der alten Fußleiste (`1920x1080-04-epoche`, `1366x768-09-baukarte`, `smartphone-09-baukarte`).
+- Nicht geprüft: echte Geräte (nur Browser-Fenstergrößen), Leistung auf schwachen Geräten.
+
 ## Simulation
 
 Befehle und Rohdaten liegen in [simulation/](simulation/). Alle Läufe sind über den Seed wiederholbar.
@@ -240,7 +264,7 @@ Die letzte Echtzeitmessung (13,4 min bei 6 Delegationen) stammt aus Version 1.0 
 
 ## Bildschirmfotos und Sichtprüfung
 
-Die 90 Bilder in [bilder-eurolity](bilder-eurolity/) wurden am 6. Dezember 2026 mit Version 3.1.0 aufgenommen (`BILDER=1 npx playwright test e2e/screenshots.spec.ts`). Neu sind die Online-Bilder (`online-01` bis `online-04` bei 1366 × 768 und Smartphone), `01b-spielen` und der Tisch mit 4 bzw. 6 Delegationen (`spieltisch-4-delegationen`, `spieltisch-6-delegationen`). Angesehen wurden zuletzt der Spieltisch bei 1920 × 1080 und Tablet, der Tisch mit 6 Delegationen (keine Aufsteller im Brett), die Warteräume und die Smartphone-Partie.
+Die 84 Bilder in [bilder-eurolity](bilder-eurolity/) wurden zuletzt am 7. Dezember 2026 mit Version 3.1.0 aufgenommen (`BILDER=1 npx playwright test e2e/screenshots.spec.ts`). Neu sind die Online-Bilder (`online-01` bis `online-04` bei 1366 × 768 und Smartphone), `01b-spielen` und der Tisch mit 4 bzw. 6 Delegationen (`spieltisch-4-delegationen`, `spieltisch-6-delegationen`). Angesehen wurden zuletzt der Spieltisch bei 1920 × 1080 und Tablet, der Tisch mit 6 Delegationen (keine Aufsteller im Brett), die Warteräume und die Smartphone-Partie.
 
 **Bei dieser Durchsicht behoben**
 - In der Tischansicht wurden die hinteren Gegnerstandbilder vom oberen Rand abgeschnitten. Die Kamera der „Übersicht“ steht jetzt etwas höher und weiter hinten.

@@ -1,6 +1,6 @@
 /**
  * Ressourcenflug: kleine Ressourcensymbole fliegen von einer Stelle der Oberfläche zur anderen
- * (Einnahmen: Stadt → eigene Ressourcenleiste; Raub: Profil der beraubten → Profil der raubenden Delegation).
+ * (Einnahmen: Stadt → eigene Ressourcen im Dock, sonst die eigene Spielerkarte; Raub: Profil der beraubten → Profil der raubenden Delegation).
  * Reine Darstellung; bei reduzierter Bewegung entfällt der Flug.
  */
 import { useCallback, useState } from 'react'
@@ -30,14 +30,14 @@ function center(sel: string): [number, number] | null {
 export function useFlights(enabled: boolean) {
   const [flights, setFlights] = useState<Flight[]>([])
   const fly = useCallback(
-    (from: string, to: (r: Res) => string, items: { r: Res; n: number }[]) => {
+    (from: string, to: (r: Res) => string, items: { r: Res; n: number }[], fallback?: string) => {
       if (!enabled) return
       const a = center(from)
       if (!a) return
       const add: Flight[] = []
       let k = 0
       for (const { r, n } of items) {
-        const b = center(to(r))
+        const b = center(to(r)) ?? (fallback ? center(fallback) : null)
         if (!b) continue
         for (let i = 0; i < Math.min(n, 4); i++) add.push({ id: ++next, r, x0: a[0], y0: a[1], x1: b[0], y1: b[1], delay: k++ * 90 })
       }

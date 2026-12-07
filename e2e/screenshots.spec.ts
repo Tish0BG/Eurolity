@@ -161,7 +161,9 @@ test('Bildschirmfotos Regelheft, Archiv, 2D-Karte und Spielende', async ({ page 
     async () => {
       for (const name of ['Verstanden', 'Epoche beginnen', 'Weiter', 'Kompass drehen', 'Effekt ausführen', 'Verzichten', 'Ablehnen', 'Zug beenden']) {
         const b = page.getByRole('button', { name, exact: true })
-        if ((await b.count()) && (await b.first().isVisible()) && (await b.first().isEnabled()) && !(name === 'Zug beenden' && (await page.locator('.dialog-layer').isVisible()))) await b.first().click().catch(() => undefined)
+        // Knöpfe können zwischen den Abfragen verschwinden (die Epochenkarte bestätigt sich in ?schnell selbst)
+        const ready = (await b.count()) && (await b.first().isVisible().catch(() => false)) && (await b.first().isEnabled({ timeout: 500 }).catch(() => false))
+        if (ready && !(name === 'Zug beenden' && (await page.locator('.dialog-layer').isVisible()))) await b.first().click({ timeout: 2000 }).catch(() => undefined)
       }
       if (await page.getByRole('dialog', { name: 'Freie Wahl' }).isVisible().catch(() => false)) await page.getByRole('dialog').getByRole('button').first().click()
       if (await page.locator('.question button.answer:not([disabled])').first().isVisible().catch(() => false)) await page.keyboard.press('3')

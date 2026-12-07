@@ -45,6 +45,8 @@ export interface World {
   focus(target: { kind: 'city' | 'link' | 'area'; id: string }): void
   /** Zurück in die Grundstellung */
   release(): void
+  /** Freier Streifen unten (Pixel) für das Bedien-Dock */
+  setInset(px: number): void
   setMode(mode: CameraMode): void
   setMood(mood: Mood): void
   setGrid(strength: number): void
@@ -94,7 +96,11 @@ export function createWorld(
   if (opts.mood) lights.setMood(opts.mood)
 
   // ---------------------------------------------------------------- Kameras
-  const aspect = () => Math.max(0.3, host.clientWidth / Math.max(1, host.clientHeight))
+  // Unten bleibt ein Streifen für das Bedien-Dock frei: Die Kamera rahmt nur die Fläche darüber,
+  // darunter ist einfach mehr vom Tisch zu sehen (setViewOffset).
+  let inset = 0
+  const usedH = () => Math.max(1, host.clientHeight - inset)
+  const aspect = () => Math.max(0.3, host.clientWidth / usedH())
   const persp = new T.PerspectiveCamera(34, aspect(), 0.2, 500)
   const ortho = new T.OrthographicCamera(-30, 30, 20, -20, 0.5, 400)
   let camera: T.Camera = persp
@@ -717,6 +723,8 @@ export function createWorld(
     // Schmale Bildschirme (Tablet hochkant, Telefon): waagerechten Bildwinkel halten, damit der ganze Tisch sichtbar bleibt
     persp.fov = persp.aspect >= 1.6 ? 34 : (2 * Math.atan(Math.tan((17 * Math.PI) / 180) * (1.6 / persp.aspect)) * 180) / Math.PI
     persp.fov = Math.min(persp.fov, 78)
+    if (inset > 0 && h > inset) persp.setViewOffset(w, h - inset, 0, 0, w, h)
+    else persp.clearViewOffset()
     persp.updateProjectionMatrix()
     // Ruht die Kamera, folgt sie dem neuen Seitenverhältnis
     homeFor(persp.aspect)
@@ -739,6 +747,8 @@ export function createWorld(
       ortho.top = half / a
       ortho.bottom = -half / a
     }
+    // Dock-Streifen: Bild nach unten verlängern
+    if (inset > 0 && h > inset) ortho.bottom -= ((ortho.top - ortho.bottom) * inset) / (h - inset)
     ortho.updateProjectionMatrix()
   }
   const ro = new ResizeObserver(resize)
@@ -778,15 +788,43 @@ export function createWorld(
     const w = host.clientWidth,
       h = host.clientHeight
     const dist = mode === 'top' ? 60 : persp.position.distanceTo(controls.target)
+    const shown: { lab: HTMLElement; x: number; y: number; key: boolean }[] = []
     for (const c of capitals) {
       const n = cityNodes.get(c.id)!
       proj.set(n.root.position.x, n.y + 0.55, n.root.position.z).project(camera)
       const lab = labels.get(c.id)!
       const off = proj.z > 1 || proj.x < -1.1 || proj.x > 1.1 || proj.y < -1.1 || proj.y > 1.1
       lab.style.display = off ? 'none' : ''
-      if (!off) lab.style.transform = `translate(-50%, -100%) translate(${((proj.x + 1) / 2) * w}px, ${((1 - proj.y) / 2) * h}px)`
       lab.classList.toggle('small', dist > 70 && !lab.classList.contains('target') && !lab.classList.contains('mine'))
+      if (off) continue
+      const x = ((proj.x + 1) / 2) * w,
+        y = ((1 - proj.y) / 2) * h
+      lab.style.transform = `translate(-50%, -100%) translate(${x}px, ${y}px)`
+      const cl = lab.classList
+      shown.push({ lab, x, y, key: cl.contains('target') || cl.contains('mine') || cl.contains('owned') || cl.contains('selected') })
     }
+    // Überdeckungen: wichtige Namen (eigene, besetzte, Ziele) bleiben immer sichtbar; einfache Namen,
+    // die einen bereits gezeigten Namen überdecken würden, werden ausgeblendet (beim Hineinzoomen erscheinen sie)
+    const kept: number[][] = []
+    shown.sort((a, b) => Number(b.key) - Number(a.key))
+    for (const it of shown) {
+      const sz = labelSize(it.lab)
+      const r = [it.x - sz.w / 2 - 2, it.y - sz.h - 1, it.x + sz.w / 2 + 2, it.y + 1]
+      const hit = !it.key && kept.some((k) => r[0] < k[2] && r[2] > k[0] && r[1] < k[3] && r[3] > k[1])
+      it.lab.classList.toggle('covered', hit)
+      if (!hit) kept.push(r)
+    }
+  }
+  /** Größe einer Beschriftung; neu gemessen nur, wenn sich Text oder Klassen ändern */
+  const labelSizes = new WeakMap<HTMLElement, { k: string; w: number; h: number }>()
+  function labelSize(lab: HTMLElement) {
+    const k = lab.className.replace(' covered', '') + '|' + lab.textContent
+    let v = labelSizes.get(lab)
+    if (!v || v.k !== k) {
+      v = { k, w: lab.offsetWidth, h: lab.offsetHeight }
+      labelSizes.set(lab, v)
+    }
+    return v
   }
   frame()
 
@@ -888,6 +926,12 @@ export function createWorld(
       if (!anchor) return
       anchor = null
       if (mode === 'perspective' && !locked) goRest(900)
+    },
+    setInset(px: number) {
+      const v = Math.max(0, Math.round(px))
+      if (v === inset) return
+      inset = v
+      resize()
     },
     setMode,
     setMood: lights.setMood,

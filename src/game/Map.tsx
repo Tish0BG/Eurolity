@@ -30,6 +30,10 @@ export interface MapProps {
   cinematic?: boolean
   /** Schnellumschalter „Besitz anzeigen“ */
   onTerritory?: (mode: TerritoryMode) => void
+  /** Freier Streifen unten (Pixel) für das Bedien-Dock */
+  inset?: number
+  /** Meldet, ob die Tischansicht (mit Karten vor dir) zu sehen ist */
+  onTableView?: (visible: boolean) => void
 }
 
 const TERRITORY_NEXT: Record<TerritoryMode, TerritoryMode> = { normal: 'eigene', eigene: 'grenzen', grenzen: 'normal' }
@@ -57,7 +61,7 @@ async function portraitSrc(avatar: number) {
   return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg)
 }
 
-function World3D({ s, view, onPick, graphics, reduceMotion, focus, effects, onFallback, onTerritory, cinematic = false, mood = 'day', grid = 'normal', compass, onCompassStop }: MapProps) {
+function World3D({ s, view, onPick, graphics, reduceMotion, focus, effects, onFallback, onTerritory, cinematic = false, mood = 'day', grid = 'normal', compass, onCompassStop, inset = 0, onTableView }: MapProps) {
   const host = useRef<HTMLDivElement>(null)
   const world = useRef<World | null>(null)
   const pickRef = useRef(onPick)
@@ -75,6 +79,8 @@ function World3D({ s, view, onPick, graphics, reduceMotion, focus, effects, onFa
   const [mode, setMode] = useState<CameraMode>('perspective')
   const focusRef = useRef(focus)
   focusRef.current = focus
+  const insetRef = useRef(inset)
+  insetRef.current = inset
   const [failed, setFailed] = useState(false)
   useEffect(() => {
     let w: World | null = null
@@ -94,6 +100,7 @@ function World3D({ s, view, onPick, graphics, reduceMotion, focus, effects, onFa
             grid: GRID[grid],
           })
           world.current = w
+          w.setInset(insetRef.current)
           w.update(s, view)
           if (focusRef.current) w.focus(focusRef.current)
           if (pendingSpin.current) runSpin(w, pendingSpin.current)
@@ -123,6 +130,13 @@ function World3D({ s, view, onPick, graphics, reduceMotion, focus, effects, onFa
     world.current?.setMood(mood)
     world.current?.setGrid(GRID[grid])
   }, [mood, grid])
+  useEffect(() => {
+    world.current?.setInset(inset)
+  }, [inset])
+  useEffect(() => {
+    onTableView?.(mode === 'perspective' && !failed)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mode, failed])
   const focusKey = focus ? focus.kind + ':' + focus.id : ''
   useEffect(() => {
     if (focus) world.current?.focus(focus)

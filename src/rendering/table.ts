@@ -1,10 +1,11 @@
 /**
  * Spieltisch um das Brett aus Sicht der eigenen Delegation (Süden), im Stil eines Kartenzimmers:
- * Eichentisch aus Dielen, darauf eine Leinenunterlage mit Messingkante um das Brett.
+ * Eichentisch aus Dielen, darauf eine dunkelblaue Lederunterlage mit goldgeprägter Linie und Messingkante.
  * - Aufsteller der anderen Delegationen an den drei oberen Brettkanten (seats.ts): Porträt, Name, Farbe,
  *   Europapunkte, Anzahl Handkarten; dahinter ein Stapel verdeckter Karten. Wer am Zug ist, leuchtet.
- * - Vor dir, von links nach rechts: Statuskarte (Punkte, Bauten, Platz, Spezialisierung), deine Ressourcen
- *   als Karten, dein Vorrat an Figuren (Klick öffnet den Baumodus) und der Europakompass mit Schild darüber.
+ * - Vor dir, von links nach rechts: Statuskarte (Punkte, Bauten als Symbol mit Zahl, Spezialisierung), deine
+ *   Ressourcen als Karten, dein Vorrat an Figuren mit Schild (Klick öffnet den Baumodus) und der Europakompass.
+ *   Die Karten tragen nur große Zahlen und Symbole, kein Kleingedrucktes.
  * Die Figuren sind stilisierte Spielsteine aus einfachen Formen, keine detaillierten Modelle.
  */
 import * as T from 'three'
@@ -15,7 +16,7 @@ import { profileOf } from '../data/cityProfiles'
 import { COMPASS_FILL, COMPASS_SYMBOL } from '../game/Compass'
 import { buildCompassModel, type CompassModel } from './compassModel'
 import { seatLayout } from './seats'
-import { blobShadow, brassTexture, linenTexture, plankTexture, woodTexture } from './textures'
+import { blobShadow, brassTexture, leatherTexture, plankTexture, woodTexture } from './textures'
 import type { Quality } from './terrain'
 
 export type SupplyKind = 'settle' | 'upgrade' | 'road'
@@ -72,6 +73,78 @@ function roundRect(c: CanvasRenderingContext2D, x: number, y: number, w: number,
   c.closePath()
 }
 const FONT = 'Inter, system-ui, sans-serif'
+const NAVY = '#182c42'
+const GOLD = '#c9a24a'
+/** Kleine Symbole für die Karten am Tisch (statt winziger Beschriftungen) */
+function iconStar(c: CanvasRenderingContext2D, x: number, y: number, r: number, fill: string) {
+  c.beginPath()
+  for (let i = 0; i < 10; i++) {
+    const a = -Math.PI / 2 + (i * Math.PI) / 5
+    const rr = i % 2 ? r * 0.45 : r
+    if (i) c.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr)
+    else c.moveTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr)
+  }
+  c.closePath()
+  c.fillStyle = fill
+  c.fill()
+}
+function iconHouse(c: CanvasRenderingContext2D, x: number, y: number, s: number, fill: string) {
+  c.fillStyle = fill
+  c.beginPath()
+  c.moveTo(x - s * 0.5, y + s * 0.5)
+  c.lineTo(x - s * 0.5, y - s * 0.05)
+  c.lineTo(x, y - s * 0.5)
+  c.lineTo(x + s * 0.5, y - s * 0.05)
+  c.lineTo(x + s * 0.5, y + s * 0.5)
+  c.closePath()
+  c.fill()
+}
+function iconCity(c: CanvasRenderingContext2D, x: number, y: number, s: number, fill: string) {
+  iconHouse(c, x - s * 0.18, y + s * 0.1, s * 0.8, fill)
+  c.fillStyle = fill
+  c.fillRect(x + s * 0.2, y - s * 0.5, s * 0.3, s * 1.0)
+  c.beginPath()
+  c.moveTo(x + s * 0.14, y - s * 0.48)
+  c.lineTo(x + s * 0.35, y - s * 0.78)
+  c.lineTo(x + s * 0.56, y - s * 0.48)
+  c.closePath()
+  c.fill()
+}
+function iconRoad(c: CanvasRenderingContext2D, x: number, y: number, s: number, fill: string) {
+  c.fillStyle = fill
+  c.beginPath()
+  c.moveTo(x - s * 0.18, y - s * 0.5)
+  c.lineTo(x + s * 0.18, y - s * 0.5)
+  c.lineTo(x + s * 0.5, y + s * 0.5)
+  c.lineTo(x - s * 0.5, y + s * 0.5)
+  c.closePath()
+  c.fill()
+  c.fillStyle = '#f6efdf'
+  for (let i = 0; i < 3; i++) c.fillRect(x - s * 0.04, y - s * 0.38 + i * s * 0.32, s * 0.08, s * 0.18)
+}
+function iconTemple(c: CanvasRenderingContext2D, x: number, y: number, s: number, fill: string) {
+  c.fillStyle = fill
+  c.beginPath()
+  c.moveTo(x - s * 0.56, y - s * 0.22)
+  c.lineTo(x, y - s * 0.55)
+  c.lineTo(x + s * 0.56, y - s * 0.22)
+  c.closePath()
+  c.fill()
+  for (let i = 0; i < 4; i++) c.fillRect(x - s * 0.44 + i * s * 0.27, y - s * 0.16, s * 0.12, s * 0.52)
+  c.fillRect(x - s * 0.56, y + s * 0.38, s * 1.12, s * 0.12)
+}
+function iconCards(c: CanvasRenderingContext2D, x: number, y: number, s: number, fill: string) {
+  c.fillStyle = fill
+  c.save()
+  c.translate(x, y)
+  c.rotate(-0.25)
+  roundRect(c, -s * 0.45, -s * 0.55, s * 0.6, s * 0.85, s * 0.08)
+  c.fill()
+  c.rotate(0.45)
+  roundRect(c, -s * 0.1, -s * 0.5, s * 0.6, s * 0.85, s * 0.08)
+  c.fill()
+  c.restore()
+}
 
 export function buildTable(
   R: number,
@@ -109,17 +182,18 @@ export function buildTable(
     sh.closePath()
     return sh
   }
-  const linen = linenTexture('#d3c39f')
-  linen.repeat.set(0.09, 0.09)
+  // Schreibtischunterlage aus dunkelblauem Leder mit goldgeprägten Linien (wie die Oberfläche: Marine und Messing)
+  const leather = leatherTexture('#22395a')
+  leather.repeat.set(0.05, 0.05)
   const matGeo = new T.ShapeGeometry(hexS(matR))
   matGeo.rotateX(-Math.PI / 2)
-  const mat = new T.Mesh(matGeo, new T.MeshStandardMaterial({ map: linen, color: '#c9b791', roughness: 0.95 }))
+  const mat = new T.Mesh(matGeo, new T.MeshStandardMaterial({ map: leather, roughness: 0.72, metalness: 0.02 }))
   mat.position.y = tableY + 0.02
   mat.receiveShadow = quality !== 'low'
   group.add(mat)
-  // dünne Linien wie auf einer alten Seekarte: Breitengrade als Ringe um das Brett
-  const lineMat = new T.MeshBasicMaterial({ color: '#b59a6a', transparent: true, opacity: 0.45, depthWrite: false })
-  for (const f of [1.17, 1.38]) {
+  // goldgeprägte Doppellinie um das Brett
+  const lineMat = new T.MeshBasicMaterial({ color: '#c9a24a', transparent: true, opacity: 0.55, depthWrite: false })
+  for (const f of [1.5, 1.545]) {
     const rg = new T.ShapeGeometry((() => {
       const o = hexS(matR * (f / 1.62) + 0.12)
       o.holes.push(hexS(matR * (f / 1.62)) as unknown as T.Path)
@@ -214,23 +288,22 @@ export function buildTable(
     c.fillStyle = '#182c42'
     c.textAlign = 'center'
     c.textBaseline = 'middle'
-    c.font = `800 54px ${FONT}`
-    c.fillText(pl.name, 256, 418, 460)
-    // Werte: Europapunkte und Handkarten
+    c.font = `800 68px ${FONT}`
+    c.fillText(pl.name, 256, 418, 470)
+    // Werte: Europapunkte (Stern) und Handkarten (Kartensymbol), groß und ohne Kleingedrucktes
     const total = pl.stock.K + pl.stock.I + pl.stock.W + pl.stock.D
-    c.font = `700 44px ${FONT}`
-    c.fillStyle = '#182c42'
-    roundRect(c, 40, 470, 200, 86, 18)
+    c.fillStyle = NAVY
+    roundRect(c, 40, 472, 204, 128, 22)
     c.fill()
-    roundRect(c, 272, 470, 200, 86, 18)
+    roundRect(c, 268, 472, 204, 128, 22)
     c.fill()
-    c.fillStyle = '#f1e2b8'
-    c.fillText(`★ ${pl.points}`, 140, 514)
-    c.fillText(`▮ ${total}`, 372, 514)
-    c.font = `600 22px ${FONT}`
-    c.fillStyle = '#5f6a70'
-    c.fillText('Europapunkte', 140, 580)
-    c.fillText('Handkarten', 372, 580)
+    iconStar(c, 96, 536, 30, '#e9c46a')
+    iconCards(c, 326, 540, 62, '#e9dcb8')
+    c.fillStyle = '#fbf2d4'
+    c.textAlign = 'center'
+    c.font = `800 76px ${FONT}`
+    c.fillText(String(pl.points), 182, 538)
+    c.fillText(String(total), 412, 538)
     if (active) {
       c.fillStyle = col
       roundRect(c, 136, 16, 240, 52, 16)
@@ -294,13 +367,14 @@ export function buildTable(
   // ------------------------------------------------------------ Vor dir: Statuskarte, Ressourcen, Vorrat, Kompass
   // Südkante des Rahmens liegt bei z = (R+2.1)·√3/2; alles steht knapp davor auf der Leinenunterlage.
   const frontZ = ((R + 2.1) * Math.sqrt(3)) / 2 + 5.2
-  const handZ = frontZ
+  // Die eigene Reihe liegt näher bei dir und etwas größer, damit Zahlen und Symbole gut lesbar sind
+  const handZ = frontZ + 2
   const tilt = -0.95
 
   // Statuskarte links
   const statusTex = canvasTex(640, 480, () => {})
-  const status = new T.Mesh(new T.PlaneGeometry(10.4, 7.8), new T.MeshStandardMaterial({ map: statusTex, roughness: 0.6, transparent: true }))
-  status.position.set(-R * 0.62, tableY + 3.6, frontZ - 0.4)
+  const status = new T.Mesh(new T.PlaneGeometry(12.6, 9.45), new T.MeshStandardMaterial({ map: statusTex, roughness: 0.6, transparent: true }))
+  status.position.set(-27, tableY + 4.3, handZ - 0.6)
   status.rotation.set(tilt, 0.12, 0.05)
   status.castShadow = quality !== 'low'
   group.add(status)
@@ -311,99 +385,93 @@ export function buildTable(
   function drawStatus(c: CanvasRenderingContext2D, s: GameState, me: number) {
     const pl = s.players[me]
     const col = colorHex[pl.color]
+    // Pergamentkarte mit Rahmen in der eigenen Farbe und feiner Goldlinie
     const g = c.createLinearGradient(0, 0, 0, 480)
-    g.addColorStop(0, '#fbf8f0')
-    g.addColorStop(1, '#ece3cf')
+    g.addColorStop(0, '#fbf7ec')
+    g.addColorStop(1, '#ebe0c8')
     c.fillStyle = g
     roundRect(c, 4, 4, 632, 472, 30)
     c.fill()
-    c.lineWidth = 10
+    c.lineWidth = 12
     c.strokeStyle = col
     roundRect(c, 10, 10, 620, 460, 26)
     c.stroke()
-    // Kopf: Porträt, Name, Platz
+    c.lineWidth = 2
+    c.strokeStyle = GOLD
+    roundRect(c, 24, 24, 592, 432, 18)
+    c.stroke()
+    // Kopf: Porträt und Name
     c.save()
     c.beginPath()
-    c.arc(92, 92, 58, 0, Math.PI * 2)
+    c.arc(104, 104, 62, 0, Math.PI * 2)
     c.fillStyle = col
     c.fill()
     c.clip()
-    if (myImg) c.drawImage(myImg, 34, 34, 116, 116)
+    if (myImg) c.drawImage(myImg, 42, 42, 124, 124)
     c.restore()
-    c.lineWidth = 6
-    c.strokeStyle = '#c9a24a'
+    c.lineWidth = 7
+    c.strokeStyle = GOLD
     c.beginPath()
-    c.arc(92, 92, 58, 0, Math.PI * 2)
+    c.arc(104, 104, 62, 0, Math.PI * 2)
     c.stroke()
-    const rank = 1 + s.players.filter((o, i) => i !== me && o.points > pl.points).length
     c.textAlign = 'left'
     c.textBaseline = 'middle'
-    c.fillStyle = '#182c42'
-    c.font = `800 46px ${FONT}`
-    c.fillText(pl.name, 172, 72, 300)
-    c.font = `600 28px ${FONT}`
-    c.fillStyle = '#5f6a70'
-    c.fillText(`Platz ${rank} von ${s.players.length}`, 172, 118)
-    // Europapunkte groß rechts oben
-    c.fillStyle = '#182c42'
-    roundRect(c, 478, 34, 128, 116, 22)
+    c.fillStyle = NAVY
+    c.font = `800 62px ${FONT}`
+    c.fillText(pl.name, 186, 106, 270)
+    // Europapunkte: Stern und große Zahl
+    c.fillStyle = NAVY
+    roundRect(c, 468, 40, 134, 128, 24)
     c.fill()
-    c.fillStyle = '#f1d98f'
+    iconStar(c, 535, 76, 24, '#e9c46a')
+    c.fillStyle = '#fbf2d4'
     c.textAlign = 'center'
-    c.font = `800 64px ${FONT}`
-    c.fillText(String(pl.points), 542, 84)
-    c.font = `700 19px ${FONT}`
-    c.fillStyle = '#e8dcbc'
-    c.fillText('Europapunkte', 542, 130, 112)
-    // Bauten als drei Kacheln mit großen Zahlen
+    c.font = `800 62px ${FONT}`
+    c.fillText(String(pl.points), 535, 132)
+    // Bauten: Symbol und Zahl, ohne Kleingedrucktes
     const mine = Object.values(s.settlements).filter((x) => x.owner === me)
     const cities = mine.filter((x) => x.level === 2).length
     const roads = Object.values(s.roads).filter((o) => o === me).length
-    const tiles: [string, string, string][] = [
-      [String(mine.length), 'Siedlungen', cities ? `davon ${cities} Stadt${cities > 1 ? 'e' : ''}` : ''],
-      [String(roads), 'Straßen', ''],
-      [String(pl.landmarks.length), 'Sehensw.', ''],
+    const tiles: [(c: CanvasRenderingContext2D, x: number, y: number, s: number, f: string) => void, number][] = [
+      [iconHouse, mine.length - cities],
+      [iconCity, cities],
+      [iconRoad, roads],
+      [iconTemple, pl.landmarks.length],
     ]
-    tiles.forEach(([n, k, sub], i) => {
-      const x = 34 + i * 194
+    tiles.forEach(([icon, n], i) => {
+      const x = 44 + i * 140
       c.fillStyle = 'rgba(24,44,66,0.07)'
-      roundRect(c, x, 178, 180, 186, 20)
+      roundRect(c, x, 196, 128, 156, 20)
       c.fill()
+      icon(c, x + 64, 240, 54, col)
       c.textAlign = 'center'
-      c.fillStyle = '#182c42'
-      c.font = `800 84px ${FONT}`
-      c.fillText(n, x + 90, 248)
-      c.fillStyle = '#4b565c'
-      c.font = `700 28px ${FONT}`
-      c.fillText(k, x + 90, 318, 168)
-      if (sub) {
-        c.font = `600 21px ${FONT}`
-        c.fillStyle = '#7a8388'
-        c.fillText(sub, x + 90, 348, 168)
-      }
+      c.fillStyle = NAVY
+      c.font = `800 72px ${FONT}`
+      c.fillText(String(n), x + 64, 312)
     })
     if (pl.start) {
       const pr = profileOf(pl.start)
       c.fillStyle = col
-      roundRect(c, 34, 384, 572, 66, 18)
+      roundRect(c, 44, 372, 552, 72, 18)
       c.fill()
       c.fillStyle = '#ffffff'
       c.textAlign = 'center'
-      c.font = `700 28px ${FONT}`
-      c.fillText(`${capitalById.get(pl.start)?.name ?? pl.start} · Spezialisierung ${resName[pr.spec]} +${pr.bonus}`, 320, 418, 548)
+      c.font = `700 36px ${FONT}`
+      c.fillText(`${capitalById.get(pl.start)?.name ?? pl.start} · ${resName[pr.spec]} +${pr.bonus}`, 320, 409, 524)
     }
   }
 
   // Ressourcenkarten
   const hand = new T.Group()
-  hand.position.set(-R * 0.25, tableY, handZ)
+  hand.position.set(-10, tableY, handZ)
+  hand.scale.setScalar(1.18)
   group.add(hand)
   const cardMeshes = new Map<Res, { mesh: T.Mesh; tex: T.CanvasTexture; n: number; pop: number }>()
   ;(['K', 'I', 'W', 'D'] as Res[]).forEach((r, i) => {
     const tex = canvasTex(256, 360, () => {})
     const mesh = new T.Mesh(new T.PlaneGeometry(4.2, 5.9), new T.MeshStandardMaterial({ map: tex, roughness: 0.55, transparent: true }))
     const a = (i - 1.5) * 0.12
-    mesh.position.set((i - 1.5) * 3.9, 3.2 + Math.cos(a) * 0.2, -Math.abs(i - 1.5) * 0.3)
+    mesh.position.set((i - 1.5) * 3.7, 3.2 + Math.cos(a) * 0.2, -Math.abs(i - 1.5) * 0.3)
     mesh.rotation.set(tilt, -a * 0.6, -a)
     mesh.castShadow = quality !== 'low'
     hand.add(mesh)
@@ -428,18 +496,22 @@ export function buildTable(
     c.textAlign = 'center'
     c.textBaseline = 'middle'
     c.font = "104px 'Apple Symbols','Segoe UI Symbol',sans-serif"
-    c.fillText(RES_SYMBOL[r], 128, 126)
-    c.font = `800 96px ${FONT}`
+    c.fillText(RES_SYMBOL[r], 128, 110)
+    c.font = `800 104px ${FONT}`
     c.fillStyle = '#ffffff'
-    c.fillText(String(n), 128, 250)
-    c.font = `700 24px ${FONT}`
-    c.fillStyle = 'rgba(255,255,255,0.92)'
-    c.fillText(resName[r].toUpperCase(), 128, 318)
+    c.fillText(String(n), 128, 236)
+    c.fillStyle = 'rgba(0,0,0,0.18)'
+    roundRect(c, 26, 284, 204, 50, 12)
+    c.fill()
+    c.font = `800 32px ${FONT}`
+    c.fillStyle = '#ffffff'
+    c.fillText(resName[r], 128, 310, 190)
   }
 
   // Vorrat an Figuren in der eigenen Farbe
   const supply = new T.Group()
-  supply.position.set(R * 0.21, tableY, handZ + 0.4)
+  supply.position.set(8.5, tableY, handZ + 0.4)
+  supply.scale.setScalar(1.1)
   group.add(supply)
   const pieceMat = new T.MeshStandardMaterial({ color: '#888', roughness: 0.42 })
   const roofMat = new T.MeshStandardMaterial({ color: '#7a2f24', roughness: 0.6 })
@@ -521,22 +593,32 @@ export function buildTable(
     roundRect(c, 0, 0, 1024, 96, 22)
     c.fill()
     c.fillStyle = '#f1e2b8'
-    c.font = `700 42px ${FONT}`
+    c.font = `800 52px ${FONT}`
     c.textAlign = 'center'
     c.textBaseline = 'middle'
     c.fillText('Siedlung', 175, 50)
     c.fillText('Stadt', 510, 50)
     c.fillText('Straße', 840, 50)
   })
+  // als Schild hinter den Figuren, damit es das Bedien-Dock nicht verdeckt
   const label = new T.Mesh(new T.PlaneGeometry(14.5, 1.36), new T.MeshBasicMaterial({ map: labelTex, transparent: true }))
-  label.rotation.x = -Math.PI / 2 + 0.5
-  label.position.set(-0.2, 0.45, 3.4)
+  label.rotation.x = -0.42
+  label.position.set(-0.2, 5.4, -3.1)
   supply.add(label)
+  const signBoard = new T.Mesh(new T.BoxGeometry(15.2, 1.8, 0.22), standMat)
+  signBoard.position.set(-0.2, 5.4, -3.32)
+  signBoard.rotation.x = -0.42
+  supply.add(signBoard)
+  for (const x of [-7, 6.6]) {
+    const post = new T.Mesh(new T.BoxGeometry(0.3, 5.2, 0.3), standMat)
+    post.position.set(x, 2.6, -3.0)
+    supply.add(post)
+  }
 
   // ------------------------------------------------------------ Kompass rechts vor dir, mit Schild
   const compass = buildCompassModel()
   compass.onTick = opts.onTick
-  const compassAt = new T.Vector3(R * 0.66, tableY + 1.5, frontZ - 0.6)
+  const compassAt = new T.Vector3(26.5, tableY + 1.5, frontZ + 1.2)
   compass.group.position.copy(compassAt)
   compass.group.scale.setScalar(6.4)
   compass.group.rotation.y = -0.3
@@ -583,8 +665,8 @@ export function buildTable(
         c.font = "64px 'Apple Symbols','Segoe UI Symbol',sans-serif"
         c.fillText(COMPASS_SYMBOL[info.sector], 100, 100)
         c.fillStyle = '#5f6a70'
-        c.font = `700 30px ${FONT}`
-        c.fillText(`Ergebnis für ${who}`, 440, 58, 560)
+        c.font = `700 38px ${FONT}`
+        c.fillText(info.player === lastMe ? 'Dein Ergebnis' : `Ergebnis für ${who}`, 440, 56, 560)
         c.fillStyle = '#182c42'
         c.font = `800 62px ${FONT}`
         c.fillText(sectorName[info.sector], 440, 124, 560)

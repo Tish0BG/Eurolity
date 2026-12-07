@@ -338,3 +338,44 @@ export const linenTexture = (base = '#e7dcc3') =>
     }
     return finish(c)
   })
+
+/** Feines Leder (Schreibtischunterlage): Grundfarbe mit Poren, leichten Falten und Fleckigkeit, kachelbar */
+export const leatherTexture = (base = '#1f3550') =>
+  once('leather-' + base, () => {
+    const S = 512
+    const { c, g } = canvas(S)
+    const r = rng(17)
+    g.fillStyle = base
+    g.fillRect(0, 0, S, S)
+    // großflächige Fleckigkeit aus kachelbarem Rauschen
+    const n = tileableNoise(S, 4, 4, 23)
+    const img = g.getImageData(0, 0, S, S)
+    for (let i = 0; i < S * S; i++) {
+      const k = (n[i] - 0.5) * 26
+      img.data[i * 4] = Math.max(0, Math.min(255, img.data[i * 4] + k))
+      img.data[i * 4 + 1] = Math.max(0, Math.min(255, img.data[i * 4 + 1] + k))
+      img.data[i * 4 + 2] = Math.max(0, Math.min(255, img.data[i * 4 + 2] + k * 1.1))
+    }
+    g.putImageData(img, 0, 0)
+    // Poren
+    for (let i = 0; i < 9000; i++) {
+      const x = r() * S,
+        y = r() * S
+      g.fillStyle = r() < 0.6 ? `rgba(0,0,0,${0.08 + r() * 0.12})` : `rgba(255,255,255,${0.03 + r() * 0.04})`
+      g.fillRect(x, y, 1 + r(), 1 + r())
+    }
+    // feine Falten
+    g.lineWidth = 1
+    for (let i = 0; i < 70; i++) {
+      const x = r() * S,
+        y = r() * S,
+        a = r() * Math.PI,
+        l = 8 + r() * 30
+      g.strokeStyle = `rgba(0,0,0,${0.05 + r() * 0.06})`
+      g.beginPath()
+      g.moveTo(x, y)
+      g.quadraticCurveTo(x + Math.cos(a) * l * 0.5 + (r() - 0.5) * 6, y + Math.sin(a) * l * 0.5 + (r() - 0.5) * 6, x + Math.cos(a) * l, y + Math.sin(a) * l)
+      g.stroke()
+    }
+    return finish(c)
+  })

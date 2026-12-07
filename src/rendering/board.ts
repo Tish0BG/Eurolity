@@ -104,6 +104,27 @@ export function buildLights(scene: T.Scene, renderer: T.WebGLRenderer, quality: 
   scene.environmentIntensity = 0.35
   pmrem.dispose()
 
+  // Dunkler Raum hinter dem Tisch (Kartenzimmer am Abend), passend zur Oberfläche: Verlauf von der Mitte nach außen
+  const rooms = new Map<Mood, T.Texture>()
+  function room(m: Mood, inner: string, outer: string) {
+    let t = rooms.get(m)
+    if (!t) {
+      const cv = document.createElement('canvas')
+      cv.width = 512
+      cv.height = 512
+      const c = cv.getContext('2d')!
+      const g = c.createRadialGradient(256, 300, 30, 256, 300, 420)
+      g.addColorStop(0, inner)
+      g.addColorStop(1, outer)
+      c.fillStyle = g
+      c.fillRect(0, 0, 512, 512)
+      t = new T.CanvasTexture(cv)
+      t.colorSpace = T.SRGBColorSpace
+      rooms.set(m, t)
+    }
+    scene.background = t
+    if (scene.fog) (scene.fog as T.Fog).color.set(outer)
+  }
   function setMood(m: Mood) {
     if (m === 'day') {
       sun.color.set('#fff2d8')
@@ -111,23 +132,22 @@ export function buildLights(scene: T.Scene, renderer: T.WebGLRenderer, quality: 
       sun.position.set(-26, 44, 18)
       hemi.color.set('#f3f1e8')
       hemi.intensity = 0.85
-      scene.background = new T.Color('#d9dfdc')
+      room('day', '#2c4058', '#0e1822')
     } else if (m === 'golden') {
       sun.color.set('#ffc98a')
       sun.intensity = 2.6
       sun.position.set(-40, 22, 10)
       hemi.color.set('#f6dcc0')
       hemi.intensity = 0.85
-      scene.background = new T.Color('#e5d2bb')
+      room('golden', '#4a3524', '#16100b')
     } else {
       sun.color.set('#b9c7ff')
       sun.intensity = 1.0
       sun.position.set(-20, 36, -20)
       hemi.color.set('#8a96b8')
       hemi.intensity = 0.65
-      scene.background = new T.Color('#1d2430')
+      room('evening', '#1c2535', '#080b11')
     }
-    if (scene.fog) (scene.fog as T.Fog).color.copy(scene.background as T.Color)
   }
   setMood('day')
   return { sun, hemi, setMood }
