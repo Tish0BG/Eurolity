@@ -40,7 +40,7 @@ Einrichtung (einmalig, durch die Betreiberin oder den Betreiber der Seite):
 1. Auf [supabase.com](https://supabase.com/dashboard) ein Projekt anlegen (Free-Tarif). Region möglichst in Europa, zum Beispiel Frankfurt.
 2. **Authentication → Sign In / Providers → „Allow anonymous sign-ins“** einschalten und speichern.
 3. **SQL Editor → New query**: den Inhalt von [`supabase/eurolity.sql`](supabase/eurolity.sql) einfügen und **Run**. Das legt die Tabelle, die Schreib- und Lesefunktionen mit den Berechtigungen und die Echtzeit-Meldungen an. Das Skript darf erneut ausgeführt werden.
-4. **Project URL** und den öffentlichen Schlüssel (**anon** bzw. **publishable**) aus „Connect“ oder Project Settings → API in `.env.local` eintragen (Vorlage: [`.env.example`](.env.example)). Nie den geheimen `service_role`-/`secret`-Schlüssel verwenden. Beim Hosting (z. B. Vercel) dieselben zwei Variablen als Umgebungsvariablen setzen.
+4. **Project URL** und den öffentlichen Schlüssel (**anon** bzw. **publishable**) aus „Connect“ oder Project Settings → API in `.env.local` eintragen (Vorlage: [`.env.example`](.env.example)). Nie den geheimen `service_role`-/`secret`-Schlüssel verwenden. Ohne diese Variablen nutzt der Build die öffentlichen Werte des EUROLITY-Projekts aus [`src/net/onlineConfig.ts`](src/net/onlineConfig.ts); für ein eigenes Supabase-Projekt dort oder per Umgebungsvariablen ändern.
 5. Neu bauen (`npm run build`). Ohne diese Werte zeigt „Mit Freunden“ einen Hinweis, alles andere funktioniert.
 
 So arbeitet die Datenbank: Jeder Raum ist ein Baum von Werten, ein Blatt je Tabellenzeile. Geschrieben wird nur über `eurolity_write()`, gelesen nur über `eurolity_read()`; beide prüfen, wer was darf (Gäste nur den eigenen Eintrag und die eigenen Aktionen, der Gastgeber den Raum; Aktionen der Gäste und der Spielstand des Gastgebers sind für andere unsichtbar). Änderungen meldet ein Trigger über einen privaten Realtime-Kanal je Raum; geheime Werte gehen dabei nur als Pfad hinaus. Fällt die Echtzeitverbindung aus, lädt das Spiel alle 2 Sekunden nach.
@@ -73,7 +73,7 @@ Die Browser-Tests verwenden standardmäßig das installierte Google Chrome. Mit 
 Auf Vercel:
 1. Projektordner importieren.
 2. Buildbefehl `npm run build` und Ausgabeverzeichnis `dist` eintragen. Die Datei `vercel.json` setzt das bereits.
-3. Für den Online-Modus die zwei Variablen `VITE_SUPABASE_URL` und `VITE_SUPABASE_ANON_KEY` unter „Environment Variables“ eintragen.
+3. Der Online-Modus funktioniert ohne weitere Einstellungen mit den Werten aus `src/net/onlineConfig.ts`. Für ein anderes Supabase-Projekt die zwei Variablen `VITE_SUPABASE_URL` und `VITE_SUPABASE_ANON_KEY` unter „Environment Variables“ eintragen; sie haben Vorrang.
 
 Nach dem ersten Besuch funktioniert das Spiel auch offline.
 

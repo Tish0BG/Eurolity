@@ -1,6 +1,6 @@
 # Testbericht EUROLITY 3.1.0
 
-Stand: 6. Dezember 2026, Version 3.1.0 (neue Oberfläche, Online-Modus, überarbeiteter Spieltisch, Regeln als PDF, Smartphone und Tablet). Regelversion 3 unverändert: Europapunkte aus Siedlungen, Spezialisierungen der Städte, Diplomatie nur aus richtigen Antworten und als Handelsgebühr. Dazu kommen die endgültigen Inhalte für fünf Epochen und der Spieltisch aus Sicht der eigenen Delegation.
+Stand: 7. Dezember 2026, Version 3.1.0 (neue Oberfläche, Online-Modus, überarbeiteter Spieltisch, Regeln als PDF, Smartphone und Tablet). Regelversion 3 unverändert: Europapunkte aus Siedlungen, Spezialisierungen der Städte, Diplomatie nur aus richtigen Antworten und als Handelsgebühr. Dazu kommen die endgültigen Inhalte für fünf Epochen und der Spieltisch aus Sicht der eigenen Delegation.
 
 Alle Zahlen stammen aus automatischen Tests, Bot-Simulationen und Browser-Läufen dieses Standes. **Mit Menschen wurde nicht getestet.** Eine Vorlage für solche Tests liegt in [SPIELTEST-PROTOKOLL.md](SPIELTEST-PROTOKOLL.md).
 
@@ -11,8 +11,8 @@ Alle Zahlen stammen aus automatischen Tests, Bot-Simulationen und Browser-Läufe
 | `npx tsc --noEmit` | ohne Fehler |
 | `npm test` (Vitest, `tests/eurolity.test.ts`, `tests/online.test.ts`, `tests/supabase.test.ts`) | 70 Tests bestanden (54 Regeltests, 7 Online-Tests, 9 Tests der Supabase-Datenschicht) |
 | `npm run build` | erfolgreich; 45 Dateien im Offline-Cache; Hinweis von Vite auf Teile über 500 kB (Anwendung, Three.js) |
-| Playwright `e2e/eurolity.spec.ts` + `e2e/online.spec.ts` | 11 Tests bestanden (3,3 min), 1 übersprungen: die Echtzeitmessung „Gemessene Spieldauer“ läuft nur auf Anforderung |
-| Playwright `e2e/screenshots.spec.ts` (`BILDER=1`) | 10 Tests bestanden (3,6 min); 90 Bilder in [bilder-eurolity](bilder-eurolity/) |
+| Playwright `e2e/eurolity.spec.ts` + `e2e/online.spec.ts` | 11 Tests bestanden (3,4 min, Lauf vom 7. Dezember nach allen Änderungen), 1 übersprungen: die Echtzeitmessung „Gemessene Spieldauer“ läuft nur auf Anforderung |
+| Playwright `e2e/screenshots.spec.ts` (`BILDER=1`) | 10 Tests bestanden (3,1 min); 85 Bilder in [bilder-eurolity](bilder-eurolity/) |
 | `npm run regeln-pdf` | `public/eurolity-spielregeln.pdf`, 5 Seiten A4, 2,0 MB; Seiten in der Druckansicht `?druck=regeln` ohne Überlauf geprüft |
 
 **Regeltests (Vitest)**
@@ -99,6 +99,35 @@ Geprüft in Chrome mit Gerätesimulation (375 × 812, 390 × 844, 768 × 1024, 8
   - Kleinere Stadtnamen auf dem Telefon, kompakteres Hauptmenü, gestapelte Karte „Laufende Partie fortsetzen“.
   - Statuskarte am Tisch: Die Beschriftung „Europapunkte“ war abgeschnitten.
 - **Bleibt:** Auf dem Telefon überdecken sich die Stadtnamen in Mitteleuropa, bis man hineinzoomt. Der Kompass dreht dort im Fenster statt am Tisch.
+
+## Durchsicht vom 7. Dezember 2026: Online auf Vercel, einheitliches Design, Kamera, Leistung
+
+**Online auf der veröffentlichten Seite**
+- Ursache: Der Vercel-Build lief ohne die Variablen `VITE_SUPABASE_*`; das Spiel hielt den Online-Modus deshalb für nicht eingerichtet und sperrte „Mit Freunden“.
+- Lösung: Die öffentlichen Werte (Projekt-URL und anon-Schlüssel, keine geheimen Schlüssel) stehen jetzt in `src/net/onlineConfig.ts`; Umgebungsvariablen haben weiter Vorrang.
+- Geprüft: Ein Build ohne die Variablen enthält die Projekt-URL; `NETZ=echt npx playwright test online` gegen das Supabase-Projekt bestanden (11,7 s). Die veröffentlichte Seite selbst wurde nach dem Push nicht von mir geprüft.
+
+**Einheitliches Design**
+- Unterseiten (Spielen, Offline-Partie, Online, Code-Eingabe, Warteraum, Einstellungen, Regeln, Archiv) und die Spielansicht haben jetzt das Bild des Hauptmenüs: dunkles Marineblau, Glaskarten, Messingkanten. Vorher waren sie hell, die Spielansicht mischte dunkle Kopfleiste, helle Spielerkarten und helle Fenster.
+- Die Lese-Seiten von Regeln und Archiv bleiben helles Papier.
+- Im Browser angesehen: Spielen, Online, Beitreten mit Code, Warteraum, Offline-Partie, Regeln, Frage, Auflösung, Kompass, Bauziel, Handeln; dazu die neuen Bildschirmfotos (Investieren, Smartphone-Frage, Siegerehrung, Bauen auf dem Tablet).
+- Bei der Durchsicht behoben: Seiten endeten vor dem unteren Rand; der aktive Knopf „Bauen“ verlor beim Überfahren seine Farbe; gesperrte Messingknöpfe wirkten verwaschen; der Link „Quelle“ war dunkelblau auf dunklem Grund.
+
+**Kamera**
+- Sie ruht in der Grundstellung. Näher heran geht sie nur bei „Bauen“ (alle gültigen Bauplätze im Bild, dann das gewählte Ziel), bei der Startstadt, beim Investieren und beim Kompass.
+- Mit der Maus kann man sich in engen Grenzen umsehen; kurz nach dem Loslassen kehrt sie zurück. Die Knöpfe zum Zoomen, Drehen und „Übersicht“ sind entfallen.
+- Geprüft im Browser: Ziehen und Rückkehr, Kompass (hin und zurück), Bauziel, Schließen der Karte. Ohne Bildschirm mit Playwright gemessen: Vor „Bauen“ steht die Kamera in der Grundstellung, mit „Bauen“ über den Bauplätzen, nach erneutem Klick wieder in der Grundstellung.
+
+**Leistung**
+- Lange Aufgaben von etwa 50 ms kamen von erneut gezeichneten SVG-Porträts; `Portrait`, `Avatar` und `Emblem` sind jetzt gemerkt (`memo`). Danach in 25 s Spielzeit nur noch eine lange Aufgabe gemessen.
+- Bäume mit weniger Dreiecken außerhalb der Grafikstufe „hoch“; die Szene hatte im Ruhezustand danach etwa 547 000 statt 866 000 Dreiecke (Mac, Chrome). Auf schwachen Geräten nicht gemessen.
+
+**Browser-Tests dieser Durchsicht**
+- Erster Lauf: 10 bestanden, 1 fehlgeschlagen („Vollständige Partie mit 6 Delegationen“): Die Seite stand am Ende im Hauptmenü. Während des Laufs hatte ich eine Quelldatei geändert; der Entwicklungsserver lud die Seite neu. Einzeln wiederholt: bestanden (23,5 s).
+- Endergebnis nach allen Änderungen: siehe Tabelle „Automatische Prüfungen“.
+
+**Lücken**
+- Die Bilder `04-epoche` und `09-baukarte` entstehen nur, wenn Epochenkarte bzw. eine Stadt als Bauziel beim Aufnehmen sichtbar sind. Sechs solche Bilder zeigten noch die alte Oberfläche und wurden entfernt.
 
 ## Simulation
 

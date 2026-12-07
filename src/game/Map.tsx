@@ -2,7 +2,7 @@
 import { createElement, useEffect, useMemo, useRef, useState } from 'react'
 import type { SectorId } from '../core/balance'
 import { play } from '../ui/settings'
-import { Compass as CompassIcon, Eye, Flag, Map as MapIcon, Minus, Plus, RotateCcw, RotateCw } from 'lucide-react'
+import { Compass as CompassIcon, Flag, Map as MapIcon, Minus, Plus } from 'lucide-react'
 import { capitals, capitalById, HEX_DIRS, hexCenter, links, rivers, tiles, type Terrain } from '../core/map'
 import { colorHex, colorSymbol, type GameState } from '../core/model'
 import { landmarksIn } from '../data/landmarks'
@@ -22,8 +22,8 @@ export interface MapProps {
   reduceMotion: boolean
   mood?: 'day' | 'golden' | 'evening'
   grid?: 'subtle' | 'normal' | 'strong'
-  /** Stadt, auf die die Kamera fahren soll (mit Zähler, damit Wiederholungen wirken) */
-  focus: { city: string; n: number } | null
+  /** Bauziel, über dem die Kamera ruht (sonst Grundstellung) */
+  focus: { kind: 'city' | 'link' | 'area'; id: string } | null
   effects: { city: string; kind: 'build' | 'shake' | 'glow'; n: number }[]
   onFallback: () => void
   /** Langsame Kamerafahrt (Siegerehrung) */
@@ -73,6 +73,8 @@ function World3D({ s, view, onPick, graphics, reduceMotion, focus, effects, onFa
     w.spinCompass({ sector: c.sector, angle: c.angle, player: c.player }, () => stopRef.current?.(c.key))
   }
   const [mode, setMode] = useState<CameraMode>('perspective')
+  const focusRef = useRef(focus)
+  focusRef.current = focus
   const [failed, setFailed] = useState(false)
   useEffect(() => {
     let w: World | null = null
@@ -93,6 +95,7 @@ function World3D({ s, view, onPick, graphics, reduceMotion, focus, effects, onFa
           })
           world.current = w
           w.update(s, view)
+          if (focusRef.current) w.focus(focusRef.current)
           if (pendingSpin.current) runSpin(w, pendingSpin.current)
         } catch {
           setFailed(true)
@@ -120,12 +123,14 @@ function World3D({ s, view, onPick, graphics, reduceMotion, focus, effects, onFa
     world.current?.setMood(mood)
     world.current?.setGrid(GRID[grid])
   }, [mood, grid])
+  const focusKey = focus ? focus.kind + ':' + focus.id : ''
   useEffect(() => {
-    if (focus) world.current?.focus(focus.city)
-  }, [focus])
+    if (focus) world.current?.focus(focus)
+    else world.current?.release()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focusKey])
   useEffect(() => {
     world.current?.cinematic(cinematic)
-    if (!cinematic) world.current?.overview()
   }, [cinematic])
   const seen = useRef(0)
   useEffect(() => {
@@ -144,28 +149,6 @@ function World3D({ s, view, onPick, graphics, reduceMotion, focus, effects, onFa
   return (
     <div className="world" ref={host} data-testid="world">
       <div className="camera-bar" role="toolbar" aria-label="Kamera">
-        <button title="Hineinzoomen" aria-label="Hineinzoomen" onClick={() => world.current?.zoom(0.7)}>
-          <Plus size={18} />
-        </button>
-        <button title="Herauszoomen" aria-label="Herauszoomen" onClick={() => world.current?.zoom(1.4)}>
-          <Minus size={18} />
-        </button>
-        <button title="Nach links drehen" aria-label="Nach links drehen" disabled={mode === 'top'} onClick={() => world.current?.rotate(-Math.PI / 6)}>
-          <RotateCcw size={18} />
-        </button>
-        <button title="Nach rechts drehen" aria-label="Nach rechts drehen" disabled={mode === 'top'} onClick={() => world.current?.rotate(Math.PI / 6)}>
-          <RotateCw size={18} />
-        </button>
-        <button
-          title="Übersicht"
-          aria-label="Übersicht"
-          onClick={() => {
-            setMode('perspective')
-            world.current?.overview()
-          }}
-        >
-          <Eye size={18} />
-        </button>
         <button
           title={mode === 'top' ? '3D-Ansicht' : 'Draufsicht (Karte)'}
           aria-label={mode === 'top' ? '3D-Ansicht' : 'Draufsicht'}

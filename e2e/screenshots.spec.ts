@@ -114,7 +114,7 @@ for (const size of sizes) {
     await page.getByRole('button', { name: 'Schließen' }).first().click()
     if (size.width >= 800) {
       // Spieltisch aus Sicht der eigenen Delegation: Gegner, Handkarten, Vorrat, Kompass
-      await page.getByRole('button', { name: 'Übersicht' }).click()
+      // die Kamera kehrt nach dem Schließen von selbst in die Grundstellung zurück
       await page.waitForTimeout(2600)
       await shot(page, size.name, '13-spieltisch')
     }
@@ -284,7 +284,6 @@ test('Bildschirmfotos Spieltisch 4–6 Delegationen', async ({ page }) => {
     await page.getByRole('button', { name: /Gegen Computer/ }).click()
     await page.getByRole('button', { name: 'Partie starten' }).click()
     await expect(page.locator('.world-label.target').first()).toBeVisible({ timeout: 20000 })
-    await page.getByRole('button', { name: 'Übersicht' }).click()
     await page.waitForTimeout(2600)
     await shot(page, 'spieltisch', `${n}-delegationen`)
   }

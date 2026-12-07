@@ -60,7 +60,8 @@ export function GameScreen({ session, prefs, setPrefs, onExit, onNewGame, onRule
   /** Baumodus nur für eine Figurenart (Klick auf den Vorrat am Tisch) */
   const [buildKind, setBuildKind] = useState<'settle' | 'upgrade' | 'road' | null>(null)
   const [target, setTarget] = useState<{ kind: 'city' | 'link'; id: string } | null>(null)
-  const [focus, setFocus] = useState<{ city: string; n: number } | null>(null)
+  /** Stadt der gewählten Sehenswürdigkeit im Investieren-Fenster (Kamera fährt hin) */
+  const [investCity, setInvestCity] = useState<string | null>(null)
   const [effects, setEffects] = useState<{ city: string; kind: 'build' | 'shake' | 'glow'; n: number }[]>([])
   const [shownSpin, setShownSpin] = useState(() => lastSpin(session.state)?.i ?? -1)
   /** Index der zuletzt wirklich beendeten Kompassdrehung (Tisch, Fenster oder kleines Bild) */
@@ -194,7 +195,6 @@ export function GameScreen({ session, prefs, setPrefs, onExit, onNewGame, onRule
         // Erst die Infokarte zeigen; gewählt wird mit „Hier starten“
         play('click')
         setTarget({ kind: 'city', id })
-        setFocus({ city: id, n: ++counter.current })
         return
       }
       if (cur.phase === 'effect' && cur.active === g.me && cur.sector === 'sabotage' && kind === 'city') return setSabCity(id)
@@ -214,11 +214,6 @@ export function GameScreen({ session, prefs, setPrefs, onExit, onNewGame, onRule
       setPanel((p) => (p === 'build' ? null : p))
     }
   }, [myTurn])
-  useEffect(() => {
-    // Eigene Startstadt zu Beginn zeigen
-    if (s.phase === 'epoch' && s.round === 1 && my.start) setFocus({ city: my.start, n: ++counter.current })
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [s.phase === 'epoch'])
 
   // ---------------------------------------------------------------- Zentrales Fenster (höchstens eines)
   const spin = lastSpin(s)
@@ -264,13 +259,26 @@ export function GameScreen({ session, prefs, setPrefs, onExit, onNewGame, onRule
   const pendingBonus = unseenSpin && s.active === me ? s.log.slice(spin!.i).find((e) => e.kind === 'bonus' && e.p === me) : undefined
   const shown = (r: (typeof RES)[number]) => my.stock[r] - (pendingBonus && pendingBonus.kind === 'bonus' ? pendingBonus.gain[r] : 0)
   const ended = s.phase === 'end'
+  // Kamera: nur beim Bauen (Bauplätze, gewähltes Ziel), bei der Startstadt und beim Investieren näher heran, sonst Grundstellung
+  // Beim Bauen ohne gewähltes Ziel: alle gültigen Bauplätze ins Bild
+  const buildArea = myTurn && panel === 'build' && !target ? [...[...view.cities].map((c) => 'c:' + c), ...[...view.links].map((l) => 'l:' + l)].sort().join(' ') : ''
+  const camFocus: { kind: 'city' | 'link' | 'area'; id: string } | null =
+    modal || ended
+      ? null
+      : target && (s.phase === 'setup' ? target.kind === 'city' : myTurn)
+        ? target
+        : panel === 'invest' && investCity
+          ? { kind: 'city', id: investCity }
+          : buildArea
+            ? { kind: 'area', id: buildArea }
+            : null
 
   return (
     <div className={'game' + (modal ? ' has-modal' : '')}>
       <TopBar g={g} onMenu={() => setMenu(true)} online={!!online} />
       <main className="stage">
-        <GameMap s={s} view={view} onPick={onPick} compass={tableSpin} onCompassStop={(k) => setTableStopped((x) => Math.max(x, k))} graphics={prefs.graphics} reduceMotion={prefs.reduceMotion} mood={prefs.mood} grid={prefs.grid} cinematic={cinematic} onTerritory={(t) => setPrefs({ ...prefs, territory: t })} focus={focus} effects={effects} onFallback={() => setPrefs({ ...prefs, graphics: '2d' })} />
-        <PlayerList g={g} onFocus={(c) => setFocus({ city: c, n: ++counter.current })} />
+        <GameMap s={s} view={view} onPick={onPick} compass={tableSpin} onCompassStop={(k) => setTableStopped((x) => Math.max(x, k))} graphics={prefs.graphics} reduceMotion={prefs.reduceMotion} mood={prefs.mood} grid={prefs.grid} cinematic={cinematic} onTerritory={(t) => setPrefs({ ...prefs, territory: t })} focus={camFocus} effects={effects} onFallback={() => setPrefs({ ...prefs, graphics: '2d' })} />
+        <PlayerList g={g} />
         {s.phase === 'setup' && !(target && target.kind === 'city') && (
           <div className="hint-banner" role="status">
             {s.setupOrder[s.slot] === me ? (
@@ -305,7 +313,7 @@ export function GameScreen({ session, prefs, setPrefs, onExit, onNewGame, onRule
             }}
           />
         )}
-        {panel === 'invest' && !modal && <InvestPanel g={g} onClose={() => setPanel(null)} onFocus={(c) => setFocus({ city: c, n: ++counter.current })} />}
+        {panel === 'invest' && !modal && <InvestPanel g={g} onClose={() => (setPanel(null), setInvestCity(null))} onFocus={setInvestCity} />}
         {panel === 'trade' && !modal && <TradePanel g={g} onClose={() => setPanel(null)} />}
         <div className="toasts" aria-live="polite">
           {toasts.map((t) => (
@@ -508,7 +516,7 @@ function TopBar({ g, onMenu, online }: { g: Game; onMenu: () => void; online?: b
 }
 
 // ------------------------------------------------------------------ Delegationen
-function PlayerList({ g, onFocus }: { g: Game; onFocus: (c: string) => void }) {
+function PlayerList({ g }: { g: Game }) {
   const { s, me } = g
   return (
     <aside className="players" aria-label="Delegationen">
@@ -517,7 +525,7 @@ function PlayerList({ g, onFocus }: { g: Game; onFocus: (c: string) => void }) {
         const cities = settlementsOf(s, id)
         const active = (s.phase === 'setup' ? s.setupOrder[s.slot] : s.active) === id
         return (
-          <button key={id} data-player={id} className={'pl' + (active ? ' active' : '') + (id === me ? ' me' : '')} style={{ ['--c' as string]: colorHex[p.color] }} onClick={() => cities[0] && onFocus(cities[0])} title={cities.map(cityName).join(', ') || 'noch keine Stadt'}>
+          <div key={id} data-player={id} className={'pl' + (active ? ' active' : '') + (id === me ? ' me' : '')} style={{ ['--c' as string]: colorHex[p.color] }} title={cities.map(cityName).join(', ') || 'noch keine Stadt'}>
             <span className="face">
               <Avatar i={p.avatar} color={colorHex[p.color]} size={34} />
               <Emblem id={p.emblem ?? p.id} color={colorHex[p.color]} size={16} />
@@ -537,7 +545,7 @@ function PlayerList({ g, onFocus }: { g: Game; onFocus: (c: string) => void }) {
                 <ResAmount key={r} r={r} n={p.stock[r]} size={12} />
               ))}
             </span>
-          </button>
+          </div>
         )
       })}
     </aside>

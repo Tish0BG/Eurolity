@@ -8,6 +8,8 @@
  *
  * Pfade sind mit „/“ getrennt, z. B. `rooms/ABC123/meta`.
  */
+import { PUBLIC_SUPABASE } from './onlineConfig'
+
 export interface Backend {
   kind: 'supabase' | 'lokal'
   /** Anonyme, im Browser gespeicherte Kennung dieses Geräts */
@@ -37,8 +39,8 @@ export interface SupabaseConfig {
 
 export function supabaseConfig(): SupabaseConfig | null {
   const env = import.meta.env
-  const url = (env.VITE_SUPABASE_URL as string | undefined)?.trim().replace(/\/+$/, '')
-  const key = (env.VITE_SUPABASE_ANON_KEY as string | undefined)?.trim()
+  const url = ((env.VITE_SUPABASE_URL as string | undefined)?.trim() || PUBLIC_SUPABASE.url).replace(/\/+$/, '')
+  const key = (env.VITE_SUPABASE_ANON_KEY as string | undefined)?.trim() || PUBLIC_SUPABASE.key
   if (!url || !key) return null
   return { url, key }
 }

@@ -18,6 +18,7 @@ EUROLITY ist eine statische Single-Page-App mit React 19, TypeScript und Vite. D
 | `src/rendering/` | Three.js: Hexwelt (`hexWorld.ts`), prozedurale Modelle (`models.ts`, `miniatures.ts`) |
 | `src/game/` | Spielansicht: Zustand und Automatik (`useGame.ts`), Karte 3D/2D, Dialoge, Panels, Tutorial, Ereignistexte |
 | `src/ui/` | Menü, Spielen (Offline/Online), Spielvorbereitung, Online-Räume (`Online.tsx`), Einstellungen, Regelheft, Druckansicht der Kurzregeln (`RulesPrint.tsx`), Geschichtsarchiv, Marke, Speichern, Klang |
+| `src/style.css` | Gestaltung mit Tokens. Hauptmenü, alle Unterseiten (`.screen.dark`) und die Spielansicht (`.game`) teilen ein Bild: dunkles Marineblau, Glaskarten, Messingkanten. Lese-Seiten der Regeln und des Archivs bleiben helles Papier. |
 | `src/net/` | Online-Modus: Datenschicht (`backend.ts`, `treeBackend.ts`, `supabaseBackend.ts`, `localBackend.ts`), Raumregeln ohne Netzwerk (`room.ts`), Gastgeber und Gast (`online.ts`) |
 | `scripts/` | Kartengenerator (Python), Inhaltswerkzeuge, Simulation, Offline-Cache, Regel-PDF (`regeln-pdf.ts`) |
 | `supabase/` | Datenbank für Online-Partien (`eurolity.sql`: Tabelle, Berechtigungen, Echtzeit-Meldungen) |
@@ -86,6 +87,7 @@ Es ist immer höchstens ein Dialog offen. Die Reihenfolge ist:
 
 **3D-Karte (`src/rendering/`)**
 - `hexWorld.ts` setzt die Szene zusammen und hält die Schnittstelle `createWorld`/`World`.
+- **Kamera** (`hexWorld.ts`): Sie ruht in der Grundstellung (Blick der eigenen Delegation auf den Tisch). Nur zwei Anlässe holen sie näher heran: ein gewähltes Bauziel bzw. die Stadt im Fenster „Investieren“ (`World.focus` / `release`) und der Kompass (`spinCompass`). Mit Maus oder Fingern kann man sich in engen Grenzen umsehen (±0,6 rad drehen, etwas kippen, 0,4- bis 1,12-fach zoomen, wenig verschieben); 1,1 s nach dem Loslassen fährt sie in die Ruheansicht zurück. Während gesteuerter Fahrten ist die Bedienung gesperrt.
 - `terrain.ts`: ein zusammenhängendes Geländenetz (Raster 0,16–0,34 je nach Grafikstufe) mit Höhen aus `geo.metersAt` (Annäherung aus Natural-Earth-Rastern) und Kamm-Rauschen. Der Shader mischt Biomfarben, Ackerparzellen, Fels an steilen Hängen, Schnee nach Höhe und Breite, gravierte Hexfugen und die Territorien. Dazu eine eigene Wasserfläche mit Tiefenfarbe, Schaum und Wellen-Normal-Map.
 - `vegetation.ts`: je 3 Nadel- und Laubbaumformen als Instanzen; Straßenkorridore, Flüsse und Stadtzonen bleiben frei.
 - `roads.ts`: geplante Routen aus den Kartendaten als Feldweg, Fährlinie, Brücke oder Tunnelportal; gebaute Straßen mit Asphalt, Randstreifen in Spielerfarbe, Leitplanken, Meilensteinen und Fahne.
@@ -108,7 +110,7 @@ Es ist immer höchstens ein Dialog offen. Die Reihenfolge ist:
 
 **Europakompass (`src/rendering/compassModel.ts`, `src/game/Compass3D.tsx`, `src/game/Compass.tsx`)**
 - Drehende Scheibe mit Feldern in der Größe ihrer Gewichte und Feldnamen, fester roter Zeiger oben, Messingstege mit Ratschenklick, Auslaufen über 3,2 s.
-- In 3D dreht der Kompass am Tisch (`World.spinCompass`): Die Kamera fährt hin, `onStop` meldet den Stillstand, danach fährt sie zurück. Das Kompassfenster liegt dann unten und zeigt nur Knopf und Ergebnis.
+- In 3D dreht der Kompass am Tisch (`World.spinCompass`): Die Kamera fährt hin, `onStop` meldet den Stillstand, nach 1,7 s fährt sie in die Ruheansicht zurück. Das Kompassfenster liegt dann unten und zeigt nur Knopf und Ergebnis.
 - In 2D oder ohne WebGL zeigt das Fenster den Kompass selbst (3D-Objekt oder gezeichnete Scheibe); fremde Drehungen erscheinen als kleines Bild.
 - `GameScreen` merkt sich die zuletzt beendete Drehung. Solange eine Drehung läuft, halten Bots an (`useGame`-Option `holdIf`, ausgewertet am aktuellen Zustand), Meldungen ab dem Kompasseintrag warten, und die nächste Frage erscheint nicht. Eine Sicherung gibt nach 7,2 s frei, falls kein Stillstand gemeldet wird.
 
@@ -127,7 +129,7 @@ Es ist immer höchstens ein Dialog offen. Die Reihenfolge ist:
 ## Prüfansichten (nur Entwicklung)
 
 - `?debug=routes` blendet über der 3D-Karte die geplanten Straßenverläufe als Bänder ein: Straße weiß, Brücke gelb, Tunnel rot, Fähre türkis, Korridorkanten grau, Stadtzonen magenta. Die Bänder ignorieren die Tiefe und sind daher auch hinter Bergen sichtbar.
-- `window.__eurolityWorld` gibt es nur im Entwicklungsserver. Die Bildschirmfoto-Tests nutzen es für feste Kameraperspektiven (`look`) und für einen vorgegebenen Spielstand (`show`).
+- `window.__eurolityWorld` gibt es nur im Entwicklungsserver. Die Bildschirmfoto-Tests nutzen es für feste Kameraperspektiven (`look`, schaltet Grenzen und Rückkehr ab) und für einen vorgegebenen Spielstand (`show`).
 - `?schnell` ist ein Testmodus: Computerzüge ohne Pause, Epochenkarte und Auswertung bestätigen sich nach 100 ms selbst, Banner entfallen. Kritische Meldungen warten auch dort auf „Verstanden“. Im normalen Spiel bestätigt sich nichts von selbst.
 
 ## Offline

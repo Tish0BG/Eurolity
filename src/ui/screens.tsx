@@ -11,7 +11,7 @@ import { loadPrefs, type Prefs } from './settings'
 
 export function Screen({ title, onBack, children, wide, lead, backLabel = 'Zurück' }: { title: string; onBack: () => void; children: ReactNode; wide?: boolean; lead?: ReactNode; backLabel?: string }) {
   return (
-    <div className="screen">
+    <div className="screen dark">
       <header className="screen-head">
         <button className="btn ghost" onClick={onBack}>
           <ArrowLeft size={18} /> {backLabel}

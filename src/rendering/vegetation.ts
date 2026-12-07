@@ -42,13 +42,13 @@ function lumpy(g: T.BufferGeometry, amount: number, seed: number) {
 const trunk = (h: number, r = 0.035) => paint(new T.CylinderGeometry(r * 0.7, r, h, 5).translate(0, h / 2, 0), '#5d4631', 0.05)
 
 /** Baumformen, Höhe etwa 1 (wird beim Platzieren skaliert). */
-function treeShapes() {
+function treeShapes(fine: boolean) {
   const conifer = (tiers: number, width: number, height: number, color: string, seed: number) => {
     const parts = [trunk(0.22)]
     for (let i = 0; i < tiers; i++) {
       const k = 1 - i / tiers
       const h = (height / tiers) * 1.5
-      const cone = new T.ConeGeometry(width * (0.45 + k * 0.55), h, 7, 1)
+      const cone = new T.ConeGeometry(width * (0.45 + k * 0.55), h, fine ? 7 : 6, 1)
       cone.translate(0, 0.18 + (i * height) / tiers + h / 2, 0)
       parts.push(paint(lumpy(cone, 0.18, seed + i), color, 0.1, seed + i))
     }
@@ -57,7 +57,8 @@ function treeShapes() {
   const broad = (blobs: [number, number, number, number][], color: string, seed: number, trunkH = 0.3) => {
     const parts = [trunk(trunkH, 0.045)]
     blobs.forEach(([x, y, z, r], i) => {
-      const s = new T.IcosahedronGeometry(r, 1)
+      // Kronen aus wenigen Flächen (im Stil der Miniaturen); feiner nur in der höchsten Grafikstufe
+      const s = new T.IcosahedronGeometry(r, fine ? 1 : 0)
       s.translate(x, y, z)
       parts.push(paint(lumpy(s, 0.35, seed + i * 3), color, 0.12, seed + i))
     })
@@ -75,7 +76,7 @@ function treeShapes() {
           [0.09, 0.7, 0.04, 0.12],
           [-0.08, 0.69, -0.05, 0.12],
         ].forEach(([x, y, z, r], i) => {
-          const s = new T.SphereGeometry(r, 7, 4)
+          const s = new T.SphereGeometry(r, fine ? 7 : 6, fine ? 4 : 3)
           s.scale(1, 0.55, 1)
           s.translate(x, y, z)
           parts.push(paint(lumpy(s, 0.3, 11 + i), '#3c5a34', 0.12, 11 + i))
@@ -127,7 +128,7 @@ export function buildVegetation(opts: {
 }) {
   const group = new T.Group()
   group.name = 'vegetation'
-  const shapes = treeShapes()
+  const shapes = treeShapes(opts.quality === 'high')
   const kinds = [...shapes.conifer, ...shapes.broad]
   const per = opts.quality === 'high' ? 30 : opts.quality === 'medium' ? 16 : 7
   const roadGrid = new LineGrid(routes.map((r) => r.points.map((p) => [p[0], p[1]] as [number, number])), 1)

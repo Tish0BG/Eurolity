@@ -3,7 +3,7 @@
  * Rein kosmetisch. emblemPath() liefert das nackte Zeichen (Feld 0–100, fillRule „evenodd“)
  * zur Wiederverwendung auf Flaggen oder Texturen.
  */
-import { useId } from 'react'
+import { memo, useId } from 'react'
 
 export type EmblemId =
   | 'kompassrose' | 'adler' | 'turm' | 'bruecke' | 'stern' | 'krone'
@@ -185,7 +185,7 @@ function mix(a: string, b: string, t: number): string {
 }
 
 /** Wappenschild in Spielerfarbe mit Messingrand. size = Breite in Pixeln (Höhe 1,2-fach). */
-export function Emblem({ id, color = '#2349b5', size = 48, title }: { id: EmblemId | number; color?: string; size?: number; title?: string }) {
+export const Emblem = memo(function Emblem({ id, color = '#2349b5', size = 48, title }: { id: EmblemId | number; color?: string; size?: number; title?: string }) {
   const raw = useId()
   const p = 'em' + raw.replace(/[^a-zA-Z0-9_-]/g, '')
   const g = (k: string) => `${p}-${k}`
@@ -237,4 +237,4 @@ export function Emblem({ id, color = '#2349b5', size = 48, title }: { id: Emblem
       <path d={SHIELD_PATH} fill="none" stroke="#182C42" strokeOpacity={0.55} strokeWidth={0.7} strokeLinejoin="round" transform="translate(50 59) scale(1.052) translate(-50 -59)" />
     </svg>
   )
-}
+})

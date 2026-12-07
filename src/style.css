@@ -3830,3 +3830,583 @@ html.druck #root {
 a.btn {
   text-decoration: none;
 }
+
+/* ------------------------------------------------------------ Unterseiten im Stil des Hauptmenüs
+ * Spielen, Offline-Partie, Online, Code-Eingabe, Warteraum, Einstellungen, Regeln, Archiv:
+ * dunkles Marineblau, gläserne Karten, Messing-Akzente. Die Tokens werden im Bereich umgestellt,
+ * damit alle Bausteine (Felder, Segmente, Sitzlisten …) mitziehen; Lese-Seiten (.page) bleiben Papier. */
+.screen.dark,
+.game {
+  --navy: #f3ecdc; /* Überschriften und Beschriftungen */
+  --ink: #e4ddce;
+  --muted: rgba(236, 230, 214, 0.64);
+  --line: rgba(244, 240, 229, 0.12);
+  --line-strong: rgba(244, 240, 229, 0.24);
+  --surface: rgba(244, 240, 229, 0.07);
+  --surface-2: rgba(244, 240, 229, 0.12);
+  --paper: rgba(244, 240, 229, 0.05);
+  --green: var(--gold-2);
+  --danger: #ff9e8e;
+  --success: #6fbf7f;
+  --shadow-sm: none;
+  --shadow: 0 14px 34px rgba(0, 0, 0, 0.32);
+  --shadow-lg: 0 24px 60px rgba(0, 0, 0, 0.45);
+  color: var(--ink);
+  color-scheme: dark;
+  position: relative;
+  isolation: isolate;
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: radial-gradient(1100px 700px at 15% -5%, #2a4b6d, transparent 60%), radial-gradient(900px 600px at 100% 110%, rgba(198, 161, 91, 0.12), transparent 60%),
+    linear-gradient(180deg, #182c42, #0f1d2c);
+  background-attachment: fixed;
+}
+.screen.dark::before {
+  /* zartes Wabenmuster wie im Hauptmenü */
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0.07;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='97' viewBox='0 0 56 97'%3E%3Cpath d='M28 0l28 16v32L28 64 0 48V16zM28 64v33M0 16L-28 0M56 16l28-16' fill='none' stroke='%23e0c07a' stroke-width='1'/%3E%3C/svg%3E");
+  background-size: 56px 97px;
+  mask-image: linear-gradient(180deg, #000, transparent 85%);
+}
+.screen.dark .screen-head {
+  background: rgba(12, 24, 37, 0.72);
+  border-bottom-color: rgba(224, 192, 122, 0.18);
+}
+.screen.dark .screen-head .screen-title {
+  color: var(--gold-2);
+}
+.screen.dark .screen-body > h1 {
+  color: #f6efdf;
+  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.35);
+}
+.screen.dark a {
+  color: var(--gold-2);
+}
+:is(.screen.dark, .game) .icon:hover {
+  background: rgba(244, 240, 229, 0.1);
+}
+/* Knöpfe */
+:is(.screen.dark, .game) .btn {
+  background: rgba(244, 240, 229, 0.07);
+  border-color: rgba(244, 240, 229, 0.18);
+  color: var(--cream);
+  backdrop-filter: blur(6px);
+}
+@media (hover: hover) {
+  :is(.screen.dark, .game) .btn:hover:not(:disabled) {
+    background: rgba(244, 240, 229, 0.14);
+    border-color: rgba(224, 192, 122, 0.55);
+  }
+}
+:is(.screen.dark, .game) .btn.ghost {
+  background: transparent;
+  border-color: transparent;
+  backdrop-filter: none;
+}
+:is(.screen.dark, .game) .btn.ghost:hover:not(:disabled) {
+  background: rgba(244, 240, 229, 0.08);
+  border-color: transparent;
+}
+:is(.screen.dark, .game) .btn.primary,
+:is(.screen.dark, .game) .btn.gold {
+  background: var(--brass);
+  border-color: #a87f3d;
+  color: #0f1d2c;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.3);
+  box-shadow: 0 10px 30px rgba(198, 161, 91, 0.22);
+}
+:is(.screen.dark, .game) .btn.primary:hover:not(:disabled),
+:is(.screen.dark, .game) .btn.gold:hover:not(:disabled) {
+  background: linear-gradient(180deg, #f0d79f, #c99d55);
+}
+:is(.screen.dark, .game) .btn.success,
+:is(.screen.dark, .game) .btn.success:hover:not(:disabled) {
+  background: linear-gradient(180deg, #4d8f5a, #3f7a4a);
+  border-color: #2f5e38;
+  color: #fff;
+}
+:is(.screen.dark, .game) .btn.danger,
+:is(.screen.dark, .game) .btn.danger:hover:not(:disabled) {
+  background: #9c3a31;
+  border-color: #b0453b;
+  color: #fff;
+}
+/* Karten */
+:is(.screen.dark, .game) .card,
+.screen.dark .choice-card {
+  background: rgba(244, 240, 229, 0.06);
+  border: 1px solid rgba(244, 240, 229, 0.14);
+  backdrop-filter: blur(8px);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.22);
+}
+:is(.screen.dark, .game) .card.notice {
+  border-left: 5px solid var(--gold);
+}
+.screen.dark .choice-card:hover:not(:disabled) {
+  background: rgba(244, 240, 229, 0.1);
+  border-color: rgba(224, 192, 122, 0.6);
+}
+.screen.dark .choice-art {
+  background: radial-gradient(circle at 50% 120%, rgba(224, 192, 122, 0.22), rgba(10, 20, 32, 0.35) 70%);
+  border-bottom: 1px solid rgba(224, 192, 122, 0.18);
+}
+.screen.dark .choice-body h2 {
+  color: #f6efdf;
+}
+.screen.dark .continue-card {
+  background: linear-gradient(90deg, rgba(224, 192, 122, 0.2), rgba(224, 192, 122, 0.06));
+  border-color: rgba(224, 192, 122, 0.5);
+}
+/* Formulare */
+:is(.screen.dark, .game) .field input[type='text'],
+:is(.screen.dark, .game) .field input:not([type]),
+:is(.screen.dark, .game) .field select {
+  background: rgba(8, 16, 26, 0.5);
+  border-color: rgba(244, 240, 229, 0.2);
+  color: var(--cream);
+}
+:is(.screen.dark, .game) .field select option {
+  background: #182c42;
+  color: var(--cream);
+}
+:is(.screen.dark, .game) input[type='range'],
+:is(.screen.dark, .game) .check input {
+  accent-color: var(--gold);
+}
+:is(.screen.dark, .game) .seg {
+  background: rgba(8, 16, 26, 0.45);
+  border: 1px solid rgba(244, 240, 229, 0.1);
+}
+:is(.screen.dark, .game) .seg button {
+  color: var(--ink);
+}
+:is(.screen.dark, .game) .seg button:hover:not(.on) {
+  background: rgba(244, 240, 229, 0.08);
+}
+:is(.screen.dark, .game) .seg button.on {
+  background: rgba(224, 192, 122, 0.18);
+  color: var(--gold-2);
+  box-shadow: inset 0 0 0 1px rgba(224, 192, 122, 0.45);
+}
+:is(.screen.dark, .game) .swatch-btn {
+  background: rgba(244, 240, 229, 0.07);
+}
+:is(.screen.dark, .game) .swatch-btn.on {
+  background: rgba(224, 192, 122, 0.14);
+}
+.screen.dark .setup-hero {
+  background: linear-gradient(135deg, color-mix(in srgb, var(--c) 22%, rgba(15, 29, 44, 0.6)), rgba(244, 240, 229, 0.05));
+}
+.screen.dark .identity-mini {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--c) 22%, transparent), rgba(244, 240, 229, 0.04));
+}
+:is(.screen.dark, .game) .badge.gold {
+  color: #0f1d2c;
+}
+:is(.screen.dark, .game) .tabs button.on {
+  color: var(--gold-2);
+}
+/* Code und Warteraum */
+.screen.dark .code-input .cell {
+  background: rgba(8, 16, 26, 0.55);
+  border-color: rgba(244, 240, 229, 0.2);
+  color: var(--gold-2);
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.3);
+}
+.screen.dark .code-input .cell.filled {
+  background: rgba(224, 192, 122, 0.1);
+  border-color: rgba(224, 192, 122, 0.6);
+}
+.screen.dark .code-input .cell.cur {
+  border-color: var(--gold-2);
+  box-shadow: 0 0 0 4px rgba(224, 192, 122, 0.22);
+}
+.screen.dark .lobby-code {
+  background: linear-gradient(180deg, rgba(42, 75, 109, 0.75), rgba(12, 24, 37, 0.85));
+  border-color: rgba(224, 192, 122, 0.35);
+}
+.screen.dark .qr {
+  background: #fff;
+  padding: 8px;
+}
+.screen.dark .seat-list li.bot {
+  background: rgba(244, 240, 229, 0.04);
+}
+.screen.dark .legacy-box {
+  background: rgba(244, 240, 229, 0.05);
+}
+:is(.screen.dark, .game) .dialog {
+  background: linear-gradient(180deg, #1f3a57, #132638);
+  border: 1px solid rgba(224, 192, 122, 0.3);
+}
+:is(.screen.dark, .game) .dialog-layer {
+  background: rgba(6, 12, 20, 0.6);
+}
+/* Regeln und Archiv: Inhaltsverzeichnis dunkel, die Seiten selbst bleiben helles Papier */
+.screen.dark .toc button {
+  color: var(--ink);
+}
+.screen.dark .toc button:hover:not(.on) {
+  background: rgba(244, 240, 229, 0.07);
+}
+.screen.dark .toc button.on {
+  background: rgba(224, 192, 122, 0.18);
+  color: var(--gold-2);
+}
+.screen.dark .page {
+  --navy: #182c42;
+  --ink: #26333c;
+  --muted: #5f6a70;
+  --line: rgba(24, 44, 66, 0.14);
+  --line-strong: rgba(24, 44, 66, 0.26);
+  --surface: #ffffff;
+  --surface-2: #f7f3ea;
+  --paper: #fbf9f3;
+  --green: #4f7a52;
+  --danger: #9c3a31;
+  --success: #3f7a4a;
+  --shadow-sm: 0 1px 2px rgba(15, 29, 44, 0.08), 0 2px 6px rgba(15, 29, 44, 0.06);
+  color: var(--ink);
+  color-scheme: light;
+  background: var(--paper);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.4);
+}
+.screen.dark .page a {
+  color: #2f6688;
+}
+.screen.dark .page .btn {
+  background: #fff;
+  border-color: var(--line-strong);
+  color: var(--navy);
+  backdrop-filter: none;
+}
+.screen.dark .page .btn.gold,
+.screen.dark .page .btn.primary {
+  background: var(--brass);
+  color: #0f1d2c;
+}
+.screen.dark .pdf-card {
+  background: linear-gradient(90deg, rgba(224, 192, 122, 0.16), rgba(244, 240, 229, 0.05));
+  border: 1px solid rgba(224, 192, 122, 0.45);
+  color: var(--cream);
+}
+@media (max-width: 900px) {
+  .screen.dark .lobby-action {
+    background: rgba(12, 24, 37, 0.94);
+    border-top-color: rgba(224, 192, 122, 0.2);
+  }
+}
+@media (max-width: 760px) {
+  .screen.dark .toc {
+    background: rgba(12, 24, 37, 0.94);
+  }
+  .screen.dark .toc button {
+    background: rgba(244, 240, 229, 0.06);
+  }
+}
+
+/* ------------------------------------------------------------ Spielansicht im Stil des Hauptmenüs
+ * Leisten, Spielerkarten, Fenster und Meldungen als dunkles Glas mit Messingkante. Die Beschriftungen
+ * auf der Karte bleiben hell, damit sie sich vom Gelände abheben. */
+.game {
+  --glass: rgba(13, 26, 40, 0.84);
+  --glass-solid: linear-gradient(180deg, #1d3651, #122436);
+  --glass-edge: rgba(224, 192, 122, 0.26);
+  background: #0f1d2c;
+}
+.game .topbar {
+  background: linear-gradient(180deg, rgba(12, 24, 37, 0.97), rgba(18, 34, 52, 0.95));
+  border-bottom: 1px solid var(--glass-edge);
+  color: var(--cream);
+}
+.game .topbar b {
+  color: #f6efdf;
+}
+.game .topbar small {
+  color: var(--gold-2);
+  opacity: 0.85;
+}
+/* Kartenbeschriftungen: hell auf dem Gelände */
+.game .world-label {
+  color: #182c42;
+}
+.game .world-label.owned,
+.game .world-label.mine {
+  color: #fff;
+}
+.game .world-label.target {
+  color: #182c42;
+}
+.game .world-label.selected {
+  outline-color: #182c42;
+}
+.game .b2-label {
+  fill: #182c42;
+}
+/* Spielerkarten */
+.game .pl {
+  background: var(--glass);
+  color: var(--ink);
+  border: 1px solid rgba(244, 240, 229, 0.1);
+  border-left: 5px solid var(--c);
+  backdrop-filter: blur(8px);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
+}
+.game .pl.active {
+  background: rgba(30, 54, 80, 0.94);
+  outline: 2px solid var(--gold-2);
+  box-shadow: 0 0 22px rgba(224, 192, 122, 0.25);
+}
+.game .pl-name small,
+.game .pl-res,
+.game .lm small,
+.game .lm .state,
+.game .build-preview h5,
+.game .who small,
+.game .series figcaption,
+.game .pres-banner-card small,
+.game .res-text em,
+.game .start-grid dt,
+.game .before-after caption,
+.game .compass-pip i {
+  color: var(--muted);
+}
+.game .build-preview .short,
+.game .verdict.bad,
+.game .trade-col.give h4,
+.game .build-preview .after .short b {
+  color: var(--danger);
+}
+/* schwebende Bedienelemente über der Karte */
+.game .camera-bar button {
+  background: var(--glass);
+  border: 1px solid rgba(244, 240, 229, 0.16);
+  color: var(--cream);
+  backdrop-filter: blur(8px);
+}
+.game .camera-bar button:hover {
+  border-color: rgba(224, 192, 122, 0.6);
+}
+.game .camera-bar button.on {
+  background: var(--brass);
+  border-color: #a87f3d;
+  color: #0f1d2c;
+}
+.game .hint-banner {
+  background: var(--glass);
+  border: 1px solid var(--glass-edge);
+  color: #f6efdf;
+  backdrop-filter: blur(8px);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+}
+.game .hint-banner.subtle {
+  background: rgba(13, 26, 40, 0.72);
+  border-color: rgba(244, 240, 229, 0.14);
+  color: var(--ink);
+}
+.game .toast {
+  background: var(--glass);
+  color: var(--ink);
+  backdrop-filter: blur(8px);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.3);
+}
+.game .toast.turn {
+  border-color: var(--gold-2);
+}
+.game .toast.bad {
+  border-color: #d9796b;
+}
+.game .compass-pip,
+.game .compass-dock {
+  background: var(--glass);
+  color: var(--ink);
+  border: 1px solid var(--glass-edge);
+  backdrop-filter: blur(8px);
+}
+.game .tutorial {
+  background: var(--glass-solid);
+  border: 1px solid var(--glass-edge);
+}
+/* eigene Leiste */
+.game .bottombar {
+  background: linear-gradient(180deg, rgba(20, 37, 56, 0.98), rgba(11, 22, 34, 0.99));
+  border-top: 1px solid var(--glass-edge);
+  color: var(--ink);
+}
+.game .res-slot {
+  background: rgba(244, 240, 229, 0.06);
+  border-color: rgba(244, 240, 229, 0.12);
+  color: #f6efdf;
+}
+.game .res-slot small {
+  color: #8fcf9a;
+}
+.game .res-slot.ep {
+  background: linear-gradient(180deg, rgba(224, 192, 122, 0.24), rgba(224, 192, 122, 0.1));
+  border-color: rgba(224, 192, 122, 0.55);
+  color: var(--gold-2);
+}
+.game .res-slot.ep em {
+  color: rgba(224, 192, 122, 0.85);
+}
+.game .bottombar .icon {
+  color: var(--cream);
+}
+.game .btn.action.on,
+.game .btn.action.on:hover:not(:disabled) {
+  background: var(--brass);
+  border-color: #a87f3d;
+  color: #0f1d2c;
+}
+.game .btn.end-turn:not(:disabled),
+.game .btn.end-turn:hover:not(:disabled) {
+  background: linear-gradient(180deg, #4d8f5a, #3f7a4a);
+  border-color: #2f5e38;
+  color: #fff;
+}
+/* Fenster */
+.game .panel,
+.game .dialog {
+  background: var(--glass-solid);
+  border: 1px solid var(--glass-edge);
+  color: var(--ink);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+}
+.game .dialog-layer {
+  background: rgba(6, 12, 20, 0.5);
+}
+.game .option,
+.game .lm,
+.game .preview,
+.game .who,
+.game .target-card,
+.game .res-pick,
+.game .podium li {
+  background: rgba(244, 240, 229, 0.05);
+  border-color: rgba(244, 240, 229, 0.14);
+  color: var(--ink);
+}
+.game .option.blocked {
+  background: rgba(0, 0, 0, 0.18);
+}
+.game .lm.on,
+.game .target-card.on,
+.game .res-pick.on {
+  border-color: var(--gold-2);
+  background: rgba(224, 192, 122, 0.12);
+  box-shadow: 0 0 0 1px var(--gold-2);
+}
+.game .model-preview {
+  background: radial-gradient(circle, #2c4a69, #14263a);
+}
+.game .stepper button {
+  background: rgba(244, 240, 229, 0.08);
+  border-color: rgba(244, 240, 229, 0.18);
+  color: var(--cream);
+}
+.game .podium li.winner {
+  background: linear-gradient(90deg, rgba(224, 192, 122, 0.26), rgba(244, 240, 229, 0.05));
+  box-shadow: 0 0 0 2px var(--gold);
+}
+/* Geschichtsfrage */
+.game .countdown {
+  background: conic-gradient(var(--gold-2) calc(var(--p) * 360deg), rgba(244, 240, 229, 0.14) 0);
+}
+.game .countdown.low {
+  background: conic-gradient(#e07a6a calc(var(--p) * 360deg), rgba(244, 240, 229, 0.14) 0);
+}
+.game .countdown::before {
+  background: #1a3149;
+}
+.game .answer {
+  background: rgba(244, 240, 229, 0.05);
+  border-color: rgba(244, 240, 229, 0.16);
+  color: #f6efdf;
+}
+.game button.answer:hover:not(:disabled) {
+  border-color: rgba(224, 192, 122, 0.7);
+  background: rgba(244, 240, 229, 0.09);
+}
+.game .answer .key {
+  background: var(--brass);
+  color: #0f1d2c;
+}
+.game .answer.chosen {
+  border-color: var(--gold-2);
+  background: rgba(224, 192, 122, 0.14);
+}
+.game .answer.right {
+  border-color: #6fbf7f;
+  background: rgba(111, 191, 127, 0.16);
+}
+.game .answer.wrong {
+  border-color: #d9796b;
+  background: rgba(217, 121, 107, 0.16);
+}
+/* Epochenkarte */
+.game .epoch-timeline li {
+  color: var(--muted);
+}
+.game .epoch-timeline .dot {
+  background: #1a3149;
+  border-color: rgba(244, 240, 229, 0.35);
+}
+.game .epoch-timeline li.now .dot {
+  background: #0f1d2c;
+  border-color: var(--gold-2);
+}
+.game .epoch-timeline li.now small {
+  color: var(--gold-2);
+}
+/* Handel */
+.game .trade-side {
+  background: rgba(13, 26, 40, 0.9);
+  color: var(--ink);
+}
+.game .trade-stone {
+  background: rgba(244, 240, 229, 0.1);
+  color: #f6efdf;
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.3);
+}
+.game .trade-stone.changed {
+  background: rgba(224, 192, 122, 0.2);
+}
+.game .trade-stone small {
+  color: var(--gold-2);
+}
+/* Einblendungen */
+.game .pres-banner-card {
+  background: var(--glass-solid);
+  color: #f6efdf;
+  border: 1px solid var(--glass-edge);
+  border-left: 5px solid var(--c, #c6a15b);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45);
+}
+.game .pres-banner.turnMine .pres-banner-card {
+  border: 2px solid #c6a15b;
+  border-left: 8px solid var(--c, #c6a15b);
+}
+.game .pres-banner.good .pres-banner-card {
+  background: linear-gradient(180deg, #3b3423, #231f15);
+  border-left-color: #c6a15b;
+}
+.game .pres-layer {
+  background: rgba(6, 12, 20, 0.55);
+}
+/* gesperrte Knöpfe: neutral statt verwaschenem Messing */
+:is(.screen.dark, .game) .btn:disabled {
+  background: rgba(244, 240, 229, 0.05);
+  border-color: rgba(244, 240, 229, 0.12);
+  color: rgba(244, 240, 229, 0.45);
+  box-shadow: none;
+  text-shadow: none;
+  opacity: 1;
+}
+.game a {
+  color: var(--gold-2);
+}

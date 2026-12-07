@@ -1,3 +1,4 @@
+import { memo } from 'react'
 /** Marke, Symbole und Porträts von EUROLITY (eigene SVG-Zeichnungen). */
 import { AVATAR_COUNT, avatarInfo, Portrait } from './avatars'
 import type { Res } from '../core/balance'
@@ -95,13 +96,13 @@ export function ResAmount({ r, n, size = 18 }: { r: Res | 'EP'; n: number; size?
 
 /** 30 illustrierte Porträts (avatars.tsx) mit Ring in Spielerfarbe. */
 export const AVATARS = AVATAR_COUNT
-export function Avatar({ i, color, size = 40 }: { i: number; color?: string; size?: number }) {
+export const Avatar = memo(function Avatar({ i, color, size = 40 }: { i: number; color?: string; size?: number }) {
   return (
     <span className="avatar" style={{ width: size, height: size, ['--c' as string]: color ?? '#729EB8' }} aria-hidden="true">
       <Portrait i={i} size={size} framed={false} title={avatarInfo(i).role} />
     </span>
   )
-}
+})
 /** Farbmarke mit Symbol, damit Besitz nicht nur über Farbe erkennbar ist. */
 export function ColorMark({ c, size = 18 }: { c: ColorId; size?: number }) {
   return (

@@ -709,7 +709,7 @@ function GuestGame({ room, seat, prefs, setPrefs, onExit, onNewGame, onRules }: 
   const gone = host?.hostLost && host.lostFor > HOST_GONE_MINUTES * 60000
   if (!initial.current || !remote)
     return (
-      <div className="screen center">
+      <div className="screen dark center">
         <p className="net-status" role="status">
           <span className="spinner" aria-hidden="true" /> Partie wird geladen …
         </p>

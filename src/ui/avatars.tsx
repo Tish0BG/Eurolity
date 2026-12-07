@@ -3,7 +3,7 @@
  * Rein kosmetisch, ohne Einfluss auf das Spiel. Jede Nummer ergibt immer dasselbe Gesicht.
  * Licht fällt von links oben; alle Verläufe tragen pro Instanz eigene IDs (useId).
  */
-import { useId, type ReactNode } from 'react'
+import { memo, useId, type ReactNode } from 'react'
 
 type Pt = [number, number]
 type Build = 'f' | 'm'
@@ -657,7 +657,7 @@ function Scarf({ c, g }: { c: [string, string]; g: (k: string) => string }) {
 }
 
 /** Porträt Nummer i (0–29, wird zyklisch fortgesetzt). */
-export function Portrait({ i, size = 64, framed = true, title }: { i: number; size?: number; framed?: boolean; title?: string }) {
+export const Portrait = memo(function Portrait({ i, size = 64, framed = true, title }: { i: number; size?: number; framed?: boolean; title?: string }) {
   const raw = useId()
   const p = 'pt' + raw.replace(/[^a-zA-Z0-9_-]/g, '')
   const g = (key: string) => `${p}-${key}`
@@ -1149,4 +1149,4 @@ export function Portrait({ i, size = 64, framed = true, title }: { i: number; si
       )}
     </svg>
   )
-}
+})

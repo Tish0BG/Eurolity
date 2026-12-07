@@ -41,10 +41,10 @@ export interface WorldView {
 export type CameraMode = 'perspective' | 'top'
 export interface World {
   update(s: GameState, view: WorldView): void
-  focus(city: string): void
-  overview(): void
-  zoom(factor: number): void
-  rotate(angle: number): void
+  /** Auf ein Bauziel fahren (Stadt oder Strecke) und dort bleiben, bis `release` */
+  focus(target: { kind: 'city' | 'link' | 'area'; id: string }): void
+  /** Zurück in die Grundstellung */
+  release(): void
   setMode(mode: CameraMode): void
   setMood(mood: Mood): void
   setGrid(strength: number): void
@@ -102,11 +102,9 @@ export function createWorld(
   const controls = new OrbitControls(persp, renderer.domElement)
   controls.enableDamping = true
   controls.dampingFactor = 0.08
-  controls.minDistance = 2.2
-  controls.maxDistance = 150
-  controls.maxPolarAngle = 1.2
   controls.screenSpacePanning = false
   controls.zoomSpeed = 0.8
+  controls.rotateSpeed = 0.55
   // Blick aus dem eigenen Platz im Süden: Brett, eigene Karten vorn, die anderen Delegationen dahinter
   const HOME = { target: new T.Vector3(0, -2, 8), pos: new T.Vector3(0, 60, 96) }
   /** Hochformat (Tablet hochkant, Telefon): steilerer Blick, damit der Tisch mehr von der Bildhöhe nutzt */
@@ -123,17 +121,106 @@ export function createWorld(
   persp.position.copy(HOME.pos)
   controls.target.copy(HOME.target)
   controls.update()
-  // Ziel auf dem Brett halten
-  controls.addEventListener('change', () => {
-    const t = controls.target
-    const r = Math.hypot(t.x, t.z)
-    const lim = boardRadius * 1.45
-    if (r > lim) {
-      t.x *= lim / r
-      t.z *= lim / r
-    }
-    t.y = Math.max(0, Math.min(1, t.y))
+
+  // ---------------------------------------------------------------- Kamera: Ruheansicht, Nachsehen, Rückkehr
+  // Die Kamera ruht in der Grundstellung oder (beim Bauen) über dem gewählten Ziel. Mit Maus oder Fingern
+  // kann man sich umsehen (drehen, kippen, etwas zoomen und verschieben); kurz nach dem Loslassen kehrt
+  // sie von selbst in die Ruheansicht zurück.
+  let anchor: { target: T.Vector3; pos: T.Vector3 } | null = null
+  const rest = () => anchor ?? HOME
+  let camAnim = 0
+  let moving = false
+  let interacting = false
+  let locked = false // Kompass, Siegerehrung
+  let returnTimer: ReturnType<typeof setTimeout> | undefined
+  function wideLimits() {
+    controls.minAzimuthAngle = -Infinity
+    controls.maxAzimuthAngle = Infinity
+    controls.minPolarAngle = 0
+    controls.maxPolarAngle = Math.PI
+    controls.minDistance = 0.5
+    controls.maxDistance = 400
+  }
+  /** Spielraum zum Umsehen rund um die Ruheansicht */
+  function peekLimits() {
+    const r = rest()
+    const off = r.pos.clone().sub(r.target)
+    const dist = off.length()
+    const az = Math.atan2(off.x, off.z)
+    const polar = Math.acos(Math.max(-1, Math.min(1, off.y / dist)))
+    controls.minAzimuthAngle = az - 0.6
+    controls.maxAzimuthAngle = az + 0.6
+    controls.minPolarAngle = Math.max(0.04, polar - 0.45)
+    controls.maxPolarAngle = Math.min(1.28, polar + 0.3)
+    controls.minDistance = dist * 0.4
+    controls.maxDistance = dist * 1.12
+  }
+  const ease = (k: number) => (k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2)
+  /** Gesteuerte Kamerafahrt; die Bedienung ruht währenddessen */
+  function moveCam(toT: T.Vector3, toP: T.Vector3, dur: number, done?: () => void) {
+    const id = ++camAnim
+    const fromT = controls.target.clone(),
+      fromP = persp.position.clone()
+    moving = true
+    wideLimits()
+    controls.enabled = false
+    animate(
+      dur,
+      (k) => {
+        if (id !== camAnim) return
+        const e = ease(k)
+        controls.target.lerpVectors(fromT, toT, e)
+        persp.position.lerpVectors(fromP, toP, e)
+      },
+      () => {
+        if (id !== camAnim) return
+        moving = false
+        if (!locked) {
+          peekLimits()
+          controls.enabled = mode === 'perspective'
+        }
+        done?.()
+      }
+    )
+  }
+  function goRest(dur = 900) {
+    clearTimeout(returnTimer)
+    const r = rest()
+    moveCam(r.target.clone(), r.pos.clone(), dur)
+  }
+  function scheduleReturn(delay = 1100) {
+    clearTimeout(returnTimer)
+    returnTimer = setTimeout(() => {
+      if (interacting || locked || mode !== 'perspective') return
+      const r = rest()
+      if (persp.position.distanceTo(r.pos) < 0.05 && controls.target.distanceTo(r.target) < 0.05) return
+      goRest(850)
+    }, delay)
+  }
+  controls.addEventListener('start', () => {
+    interacting = true
+    clearTimeout(returnTimer)
   })
+  controls.addEventListener('end', () => {
+    interacting = false
+    scheduleReturn()
+  })
+  // Beim Verschieben nicht zu weit von der Ruheansicht weg
+  controls.addEventListener('change', () => {
+    if (moving || locked) return
+    const t = controls.target
+    const c = rest().target
+    const lim = anchor ? 6 : 14
+    const dx = t.x - c.x,
+      dz = t.z - c.z
+    const d = Math.hypot(dx, dz)
+    if (d > lim) {
+      t.x = c.x + (dx * lim) / d
+      t.z = c.z + (dz * lim) / d
+    }
+    t.y = Math.max(-2.5, Math.min(1, t.y))
+  })
+  peekLimits()
 
   // ---------------------------------------------------------------- Welt
   const terrain = buildTerrain(opts.quality, opts.grid ?? 0.5)
@@ -612,18 +699,6 @@ export function createWorld(
   }
 
   // ---------------------------------------------------------------- Kamerasteuerung
-  function flyTo(target: T.Vector3, distance: number, dur = 900) {
-    const fromT = controls.target.clone(),
-      fromP = persp.position.clone()
-    const dir = fromP.clone().sub(fromT).normalize()
-    if (dir.y < 0.45) dir.setY(0.45).normalize()
-    const toP = target.clone().add(dir.multiplyScalar(distance))
-    animate(dur, (k) => {
-      const e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2
-      controls.target.lerpVectors(fromT, target, e)
-      persp.position.lerpVectors(fromP, toP, e)
-    })
-  }
   function setMode(m: CameraMode) {
     mode = m
     if (m === 'top') {
@@ -632,7 +707,7 @@ export function createWorld(
       ortho.lookAt(0, 0, 0)
       resize()
     } else camera = persp
-    controls.enabled = m === 'perspective'
+    controls.enabled = m === 'perspective' && !moving && !locked
   }
   function resize() {
     const w = host.clientWidth,
@@ -643,12 +718,13 @@ export function createWorld(
     persp.fov = persp.aspect >= 1.6 ? 34 : (2 * Math.atan(Math.tan((17 * Math.PI) / 180) * (1.6 / persp.aspect)) * 180) / Math.PI
     persp.fov = Math.min(persp.fov, 78)
     persp.updateProjectionMatrix()
-    // Steht die Kamera noch in der Grundstellung, folgt sie dem neuen Seitenverhältnis
-    const atHome = persp.position.distanceTo(HOME.pos) < 0.5 && controls.target.distanceTo(HOME.target) < 0.5
+    // Ruht die Kamera, folgt sie dem neuen Seitenverhältnis
     homeFor(persp.aspect)
-    if (atHome) {
-      persp.position.copy(HOME.pos)
-      controls.target.copy(HOME.target)
+    if (!moving && !interacting && !locked) {
+      const r = rest()
+      persp.position.copy(r.pos)
+      controls.target.copy(r.target)
+      peekLimits()
     }
     const half = boardRadius * 1.02
     const a = aspect()
@@ -719,6 +795,12 @@ export function createWorld(
     (window as unknown as { __eurolityWorld?: unknown }).__eurolityWorld = {
       scene,
       look: (x: number, y: number, z: number, tx: number, ty: number, tz: number) => {
+        // feste Perspektive für Bildschirmfotos: keine Grenzen, keine Rückkehr
+        camAnim++
+        moving = false
+        locked = true
+        clearTimeout(returnTimer)
+        wideLimits()
         persp.position.set(x, y, z)
         controls.target.set(tx, ty, tz)
         controls.update()
@@ -734,6 +816,7 @@ export function createWorld(
         return m
       },
       info: () => renderer.info.render,
+      cam: () => ({ pos: persp.position.toArray().map((v) => +v.toFixed(2)), target: controls.target.toArray().map((v) => +v.toFixed(2)), home: HOME.pos.toArray().map((v) => +v.toFixed(2)), enabled: controls.enabled }),
       show: (s: GameState) => {
         frozen = false
         update(s, { cities: new Set(), links: new Set(), selected: null, me: 0 })
@@ -757,30 +840,19 @@ export function createWorld(
       return
     }
     if (who >= 0) table.compassSign({ player: who })
-    // Kamera zum Kompass, nach dem Stillstand zurück zur vorherigen Ansicht
-    const backT = controls.target.clone(),
-      backP = persp.position.clone()
+    // Kamera zum Kompass, nach dem Stillstand zurück in die Ruheansicht
+    clearTimeout(returnTimer)
+    locked = true
+    interacting = false
     const at = table.compassAt.clone()
-    const fromT = controls.target.clone(),
-      fromP = persp.position.clone()
-    const toP = at.clone().add(new T.Vector3(-5, 24, 22))
-    animate(650, (k) => {
-      const e = k * k * (3 - 2 * k)
-      controls.target.lerpVectors(fromT, at, e)
-      persp.position.lerpVectors(fromP, toP, e)
-    })
+    moveCam(at, at.clone().add(new T.Vector3(-5, 24, 22)), 650)
     setTimeout(() => {
       table.compass.spinTo(to, SPIN_MS, () => {
         stop()
         setTimeout(() => {
           if (id !== compassBusy) return
-          const cT = controls.target.clone(),
-            cP = persp.position.clone()
-          animate(800, (k) => {
-            const e = k * k * (3 - 2 * k)
-            controls.target.lerpVectors(cT, backT, e)
-            persp.position.lerpVectors(cP, backP, e)
-          })
+          locked = false
+          goRest(800)
         }, 1700)
       })
     }, 420)
@@ -791,57 +863,57 @@ export function createWorld(
     update,
     effect,
     spinCompass,
-    focus(city) {
-      const n = cityNodes.get(city)
-      if (!n) return
-      if (mode !== 'perspective') setMode('perspective')
-      flyTo(n.root.position.clone(), 9)
+    focus(t) {
+      const at = (kind: string, id: string) => (kind === 'c' || kind === 'city' ? cityNodes.get(id)?.root.position.clone() : roads.midpoint(id)?.clone())
+      let p: T.Vector3 | undefined
+      let near = t.kind === 'city' ? 15 : 19
+      if (t.kind === 'area') {
+        // mehrere Ziele (Bauen): Mittelpunkt, Abstand nach Ausdehnung
+        const pts = t.id
+          .split(' ')
+          .map((k) => at(k.slice(0, 1), k.slice(2)))
+          .filter((v): v is T.Vector3 => !!v)
+        if (!pts.length) return
+        p = pts.reduce((a, b) => a.add(b), new T.Vector3()).divideScalar(pts.length)
+        const spread = Math.max(...pts.map((v) => Math.hypot(v.x - p!.x, v.z - p!.z)))
+        near = Math.max(19, Math.min(44, 17 + spread * 1.7))
+      } else p = at(t.kind, t.id)
+      if (!p) return
+      // Blickrichtung wie in der Grundstellung, nur näher
+      const dir = HOME.pos.clone().sub(HOME.target).normalize()
+      anchor = { target: p, pos: p.clone().add(dir.multiplyScalar(near)) }
+      if (mode === 'perspective' && !locked) goRest(900)
     },
-    overview() {
-      if (mode !== 'perspective') setMode('perspective')
-      const fromT = controls.target.clone(),
-        fromP = persp.position.clone()
-      animate(900, (k) => {
-        const e = k * k * (3 - 2 * k)
-        controls.target.lerpVectors(fromT, HOME.target, e)
-        persp.position.lerpVectors(fromP, HOME.pos, e)
-      })
-    },
-    zoom(f) {
-      if (mode === 'top') {
-        ortho.zoom = Math.min(6, Math.max(0.6, ortho.zoom * (1 / f)))
-        ortho.updateProjectionMatrix()
-        return
-      }
-      const d = persp.position.clone().sub(controls.target)
-      const len = Math.min(controls.maxDistance, Math.max(controls.minDistance, d.length() * f))
-      flyTo(controls.target.clone(), len, 450)
-    },
-    rotate(angle) {
-      if (mode !== 'perspective') return
-      const off = persp.position.clone().sub(controls.target)
-      const from = Math.atan2(off.x, off.z)
-      const r = Math.hypot(off.x, off.z)
-      animate(450, (k) => {
-        const a = from + angle * (k * k * (3 - 2 * k))
-        persp.position.set(controls.target.x + Math.sin(a) * r, persp.position.y, controls.target.z + Math.cos(a) * r)
-      })
+    release() {
+      if (!anchor) return
+      anchor = null
+      if (mode === 'perspective' && !locked) goRest(900)
     },
     setMode,
     setMood: lights.setMood,
     cinematic(on: boolean) {
       controls.autoRotate = on && !opts.reducedMotion
       controls.autoRotateSpeed = 0.35
-      controls.enabled = !on
       labelLayer.style.display = on ? 'none' : ''
       if (on) {
+        locked = true
+        ++camAnim
+        moving = false
+        clearTimeout(returnTimer)
+        wideLimits()
+        controls.enabled = false
         persp.position.set(-14, 20, 30)
         controls.target.set(2, 0, 2)
+      } else if (locked) {
+        locked = false
+        anchor = null
+        goRest(900)
       }
     },
     setGrid: terrain.setGrid,
     dispose() {
       cancelAnimationFrame(raf)
+      clearTimeout(returnTimer)
       ro.disconnect()
       document.removeEventListener('visibilitychange', onVis)
       controls.dispose()
