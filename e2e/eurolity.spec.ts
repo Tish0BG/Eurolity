@@ -463,8 +463,54 @@ test('1.0: Sehenswürdigkeiten nach Ländern, mit Suche', async ({ page }) => {
   await expect(countries).toHaveCount(31)
   await expect(countries.first().locator('h2')).toHaveText('Belarus')
   await page.getByRole('searchbox', { name: 'Suchen' }).fill('Eiffel')
+  await expect(page.locator('.lmk-total')).toContainText('1 Bauwerk · 1 Land')
   await expect(countries).toHaveCount(1)
   await expect(countries.first().locator('h2')).toHaveText('Frankreich')
   await countries.first().locator('.lmk-head').first().click()
   await expect(countries.first().locator('.lmk-body')).toBeVisible()
+})
+
+test('1.0.1: Am Tisch steht über dem Kompass, wer dreht, und danach das Ergebnis', async ({ page }) => {
+  test.setTimeout(240000)
+  await prepare(page, 'low', { 'eurolity-prefs': JSON.stringify({ music: 0, effects: 0, graphics: 'low', botSpeed: 'fast', reduceMotion: false }) })
+  await page.goto('/?kompass=kapital')
+  await page.locator('.menu-item', { hasText: 'Spielen' }).click()
+  await page.getByRole('button', { name: /Gegen Computer/ }).click()
+  await page.getByRole('button', { name: 'Partie starten' }).click()
+  await pickStart(page)
+  await page.getByRole('button', { name: 'Epoche beginnen' }).click({ timeout: 15000 })
+  const caption = page.locator('.compass-anchor .spin-caption')
+  const spin = page.getByRole('button', { name: 'Kompass drehen', exact: true })
+  const endTurn = page.getByRole('button', { name: 'Zug beenden', exact: true })
+  const vp = page.viewportSize()!
+  let spinning = false
+  let result = false
+  const until = Date.now() + 180000
+  while (Date.now() < until && !(spinning && result)) {
+    if (await caption.isVisible().catch(() => false)) {
+      const text = (await caption.textContent().catch(() => '')) ?? ''
+      const box = await caption.boundingBox().catch(() => null)
+      if (box) {
+        // ganz im Bild
+        expect(box.x).toBeGreaterThanOrEqual(0)
+        expect(box.y).toBeGreaterThanOrEqual(0)
+        expect(box.x + box.width).toBeLessThanOrEqual(vp.width)
+      }
+      if (/dreht/.test(text)) spinning = true
+      if (/:/.test(text) && spinning) result = true
+      await page.waitForTimeout(30)
+      continue
+    }
+    if (await page.getByRole('button', { name: 'Verstanden', exact: true }).isVisible()) await page.getByRole('button', { name: 'Verstanden', exact: true }).click({ timeout: 3000 }).catch(() => undefined)
+    else if (await page.locator('.question button.answer:not([disabled])').first().isVisible().catch(() => false)) await page.keyboard.press('1')
+    else if (await page.getByRole('button', { name: 'Weiter', exact: true }).isVisible()) await page.getByRole('button', { name: 'Weiter', exact: true }).click({ timeout: 3000 }).catch(() => undefined)
+    else if (await page.getByRole('button', { name: 'Ablehnen', exact: true }).isVisible()) await page.getByRole('button', { name: 'Ablehnen', exact: true }).click({ timeout: 3000 }).catch(() => undefined)
+    else if (await spin.isVisible().catch(() => false)) await spin.click({ timeout: 3000 }).catch(() => undefined)
+    else if (!(await page.locator('.dialog-layer').isVisible().catch(() => false)) && (await endTurn.isEnabled().catch(() => false))) await endTurn.click({ timeout: 3000 }).catch(() => undefined)
+    else await page.waitForTimeout(50)
+  }
+  expect(spinning).toBe(true)
+  expect(result).toBe(true)
+  // Die alte Tafel im Raum gibt es nicht mehr; die Beschriftung ist HTML über dem Bild
+  await expect(page.locator('.compass-anchor')).toHaveCount(1)
 })

@@ -354,11 +354,8 @@ export function GameScreen({ session, prefs, setPrefs, onExit, onNewGame, onRule
     <div className={'game' + (modal ? ' has-modal' : '') + (tableView && prefs.graphics !== '2d' ? ' table-view' : '')} style={{ ['--dock-h' as string]: dockH + 'px' }}>
       <TopBar g={g} onMenu={() => setMenu(true)} online={!!online} />
       <main className="stage">
-        <GameMap s={s} view={view} onPick={onPick} compass={tableSpin} onCompassStop={(k) => setTableStopped((x) => Math.max(x, k))} graphics={prefs.graphics} reduceMotion={prefs.reduceMotion} mood={prefs.mood} grid={prefs.grid} cinematic={cinematic} onTerritory={(t) => setPrefs({ ...prefs, territory: t })} focus={camFocus} effects={effects} onFallback={() => setPrefs({ ...prefs, graphics: '2d' })} inset={dockH ? dockH + 10 : 0} onTableView={setTableView} />
+        <GameMap s={s} view={view} onPick={onPick} compass={tableSpin} onCompassStop={(k) => setTableStopped((x) => Math.max(x, k))} graphics={prefs.graphics} reduceMotion={prefs.reduceMotion} mood={prefs.mood} grid={prefs.grid} cinematic={cinematic} onTerritory={(t) => setPrefs({ ...prefs, territory: t })} focus={camFocus} effects={effects} onFallback={() => setPrefs({ ...prefs, graphics: '2d' })} inset={dockH ? dockH + 10 : 0} onTableView={setTableView} compassLabel={botSpin && onTable && anySpin && anySpin.e.kind === 'spin' ? <SpinCaption key={anySpin.i} s={s} me={me} player={anySpin.e.p} sector={anySpin.e.sector} done={tableStopped >= anySpin.i} /> : null} />
         <PlayerList g={g} hidden={hiddenGain} />
-        {botSpin && onTable && anySpin && anySpin.e.kind === 'spin' && (
-          <SpinCaption s={s} me={me} player={anySpin.e.p} sector={anySpin.e.sector} done={tableStopped >= anySpin.i} />
-        )}
         {botSpin && !onTable && anySpin && anySpin.e.kind === 'spin' && (
           <BotCompass name={s.players[anySpin.e.p].name} sector={anySpin.e.sector} angle={anySpin.e.angle} spinKey={anySpin.i} reduce={prefs.reduceMotion} table={onTable} tableStopped={tableStopped} onStopped={(k) => setTableStopped((x) => Math.max(x, k))} />
         )}
@@ -643,7 +640,7 @@ function EndScreen({ g, onExit, onNewGame, onStage, quick }: { g: Game; onExit: 
               <span className="pl-name">
                 <b>{p.id === me ? 'Du' : p.name}</b>
                 <small>
-                  {settlementsOf(s, p.id).length} {settlementsOf(s, p.id).length === 1 ? 'Stadt' : 'Städte'} · {p.stats.roads} {p.stats.roads === 1 ? 'Straße' : 'Straßen'} · {p.stats.correct} richtige Antworten
+                  {settlementsOf(s, p.id).length} {settlementsOf(s, p.id).length === 1 ? 'Stadt' : 'Städte'} · {p.stats.roads} {p.stats.roads === 1 ? 'Straße' : 'Straßen'} · {p.stats.correct} {p.stats.correct === 1 ? 'richtige Antwort' : 'richtige Antworten'}
                 </small>
                 <small>{p.landmarks.length ? 'Sehenswürdigkeiten: ' + p.landmarks.map((l) => landmarkById(l)?.name ?? l).join(', ') : 'keine Sehenswürdigkeit'}</small>
               </span>
@@ -725,7 +722,7 @@ function possibleActions(s: GameState) {
   return getLegalActions(s).filter((a) => a.type !== 'end' && a.type !== 'market' && a.type !== 'reply').length
 }
 
-/** Tischansicht: wer gerade dreht, nach dem Stillstand das Ergebnis – als Beschriftung oben im Bild. */
+/** Tischansicht: wer gerade dreht, nach dem Stillstand das Ergebnis – als Beschriftung über dem Kompass (folgt der Kamera). */
 function SpinCaption({ s, me, player, sector, done }: { s: GameState; me: number; player: number; sector: SectorId; done: boolean }) {
   const p = s.players[player]
   const who = player === me ? 'Du' : p.name

@@ -79,7 +79,7 @@ export function MainMenu({ go, error }: { go: (t: MenuTarget) => void; error?: s
     </div>
   )
 }
-export const VERSION = '1.0.0'
+export const VERSION = '1.0.1'
 /** Anzeigename der Version */
 export const VERSION_LABEL = '1.0'
 

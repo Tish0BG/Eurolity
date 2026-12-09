@@ -1,5 +1,11 @@
 # Änderungen
 
+## 1.0.1 (9. Dezember 2026)
+
+- **Europakompass am Tisch:** Wer dreht, steht wieder direkt über dem Kompass – jetzt als Beschriftung über dem Bild, die mit der Kamera mitwandert, statt als Fläche im Raum. Sie kann deshalb nicht mehr in die Kartenplatte ragen oder flackern. Nach dem Stillstand zeigt sie das Ergebnis.
+- **Sehenswürdigkeiten:** neue Übersicht mit Größen-Kacheln (zugleich Filter, mit Anzahl und Punkten), Länderverzeichnis als Seitenleiste mit Anzahl je Land, das beim Blättern mitläuft, Spezialisierung der Hauptstadt mit Symbol, Karten mit Farbkante je Größe, Detailansicht mit 3D-Modell, Kosten, Voraussetzung und Verfügbarkeit als Kacheln, Suche mit Löschen-Knopf und leerem Zustand. Auf dem Telefon bleiben Suche und Länderleiste oben stehen.
+- **Fehler behoben:** „1 richtige Antworten“ in der Wertung, „1 Bauwerke · 1 Länder“ in der Suche, heller Kasten hinter dem 3D-Modell im Archiv.
+
 ## 1.0.0 – offizielle Version (8. Dezember 2026)
 
 Regelversion 4. Spielstände der Entwicklungsstände (Regelversion 3 und älter) werden erkannt und nur zum Export angeboten.

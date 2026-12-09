@@ -1,6 +1,6 @@
-# Testbericht EUROLITY 1.0.0
+# Testbericht EUROLITY 1.0.1
 
-Stand: 8. Dezember 2026, **EUROLITY 1.0.0 – offizielle Version** (Regelversion 4; Abschnitt „Durchsicht 1.0“). Davor die Entwicklungsstände 3.2.0 (zwei Runden je Epoche, gleich große Kompassfelder, geführtes Tutorial, Regeln als PDF) und 3.1.0 (neue Oberfläche, Online-Modus, Spieltisch, Smartphone und Tablet).
+Stand: 9. Dezember 2026, **EUROLITY 1.0.1** (Abschnitt „Durchsicht 1.0.1“), davor 1.0.0 – offizielle Version (Regelversion 4; Abschnitt „Durchsicht 1.0“). Davor die Entwicklungsstände 3.2.0 (zwei Runden je Epoche, gleich große Kompassfelder, geführtes Tutorial, Regeln als PDF) und 3.1.0 (neue Oberfläche, Online-Modus, Spieltisch, Smartphone und Tablet).
 
 Alle Zahlen stammen aus automatischen Tests, Bot-Simulationen und Browser-Läufen dieses Standes. **Mit Menschen wurde nicht getestet.** Eine Vorlage für solche Tests liegt in [SPIELTEST-PROTOKOLL.md](SPIELTEST-PROTOKOLL.md).
 
@@ -194,6 +194,19 @@ Geprüft in Chrome mit Gerätesimulation (375 × 812, 390 × 844, 768 × 1024, 8
 Ehrlich: Mit doppelt so vielen Zügen wachsen die Einnahmen stärker, und **die Partien werden deutlich weniger knapp** (Abstand des Siegers 16 statt 2 Punkte). Die Startstadt wiegt etwas mehr. Raub, Sabotage und Aussetzen kommen durch den gleichen Kompass viel häufiger vor. Die Werte in `balance.ts` (Kosten, Punkte) wurden dafür noch nicht angepasst; das braucht Spieltests mit Menschen. Die Spieldauer mit Menschen ist nicht gemessen; die Zahlen oben enthalten keine Wartezeiten für Banner, Fragen und Computerzüge.
 
 **Nicht geprüft:** echte Geräte (nur Fenstergrößen im Browser), Leistung der Wolkenschatten auf schwachen Geräten, eine vollständige Online-Partie über zwei Runden mit Menschen.
+
+## Durchsicht 1.0.1 (9. Dezember 2026): Beschriftung am Kompass, Sehenswürdigkeiten
+
+**Was sich geändert hat:** Über dem Kompass am Tisch steht wieder, wer dreht, und nach dem Stillstand das Ergebnis. Die Beschriftung ist HTML über dem 3D-Bild; `hexWorld` setzt ihre Position in jedem Bild auf den hinteren Rand der Scheibe. Dazu eine neue Übersicht der Sehenswürdigkeiten und drei kleine Textfehler (siehe [CHANGELOG.md](../CHANGELOG.md)).
+
+**Geprüft**
+- `npx tsc --noEmit`: ohne Fehler. `npm test`: 72 Tests bestanden. `npm run build`: erfolgreich.
+- Playwright `e2e/eurolity.spec.ts` + `e2e/online.spec.ts`, Gesamtlauf: 15 bestanden, 1 übersprungen (Echtzeitmessung), 5,8 min. Neu: „1.0.1: Am Tisch steht über dem Kompass, wer dreht, und danach das Ergebnis“ (3D, Bewegungen an: die Beschriftung zeigt erst „… dreht“, dann „Name: Feld“ und liegt ganz im Bild). Der Archivtest prüft zusätzlich „1 Bauwerk · 1 Land“.
+- `NETZ=echt npx playwright test e2e/online.spec.ts`: bestanden (20,3 s).
+- Bildschirmfotos `BILDER=1`: 10 von 10 bestanden (3,3 min).
+- Im Browser (1366 × 768): Position der Beschriftung bei einer fremden Drehung in jedem Bild aufgezeichnet (229 Bilder). Sie wandert mit der Kamerafahrt gleichmäßig mit (höchstens etwa 45 px je Bild bei etwa 30 Bildern je Sekunde im Hintergrund-Tab) und springt nicht. Archiv am Rechner und auf dem Telefon (375 × 812) angesehen: keine waagrechte Bildlaufleiste, Suche und Länderleiste bleiben unter dem Seitenkopf stehen, das Länderverzeichnis läuft beim Blättern mit.
+
+**Nicht geprüft:** echte Geräte, Ansicht mit Menschen.
 
 ## Durchsicht 1.0 (8. Dezember 2026): Balance, Zugregeln, Meldungen, Klang, Gestaltung
 

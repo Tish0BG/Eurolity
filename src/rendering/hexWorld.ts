@@ -56,6 +56,8 @@ export interface World {
   cinematic(on: boolean): void
   /** Kompass am Tischrand drehen: Kamera fährt hin, onStop beim Stillstand, danach zurück. */
   spinCompass(result: { sector: SectorId; angle: number; player?: number }, onStop: () => void): void
+  /** HTML-Anker über dem Kompass am Tisch (folgt der Kamera, schneidet nie in die Karte). */
+  readonly compassAnchor: HTMLElement
   /** Kurzer Effekt an einer Stadt: Bau, Sabotage, Gewinn. */
   effect(city: string, kind: 'build' | 'shake' | 'glow'): void
   dispose(): void
@@ -438,6 +440,11 @@ export function createWorld(
   const labelLayer = document.createElement('div')
   labelLayer.className = 'world-labels'
   host.appendChild(labelLayer)
+  // Anker für die Beschriftung des Kompasses (wer dreht, Ergebnis): eine HTML-Ebene über dem Bild,
+  // keine Fläche im Raum – sie kann deshalb nicht in die Kartenplatte schneiden
+  const compassAnchor = document.createElement('div')
+  compassAnchor.className = 'compass-anchor'
+  labelLayer.appendChild(compassAnchor)
   const labels = new Map<string, HTMLButtonElement>()
   for (const c of capitals) {
     const b = document.createElement('button')
@@ -789,6 +796,8 @@ export function createWorld(
   const onVis = () => (visible = document.visibilityState === 'visible')
   document.addEventListener('visibilitychange', onVis)
   const proj = new T.Vector3()
+  // hinterer Rand der Kompassscheibe (Radius ≈ 7,7) mit der Drehung des Kompasses am Tisch
+  const compassLift = new T.Vector3(0, 2.2, -8.8).applyAxisAngle(new T.Vector3(0, 1, 0), -0.3)
   function frame() {
     raf = requestAnimationFrame(frame)
     if (!visible) return
@@ -831,6 +840,13 @@ export function createWorld(
       const cl = lab.classList
       shown.push({ lab, x, y, key: cl.contains('target') || cl.contains('mine') || cl.contains('owned') || cl.contains('selected') })
     }
+    // Kompass-Anker: über dem hinteren Rand der Scheibe (dort sitzt der Zeiger)
+    if (mode === 'perspective') {
+      proj.copy(table.compassAt).add(compassLift).project(camera)
+      const off = proj.z > 1 || proj.x < -1.05 || proj.x > 1.05 || proj.y < -1.05 || proj.y > 1.05
+      compassAnchor.style.display = off ? 'none' : ''
+      if (!off) compassAnchor.style.transform = `translate(${Math.round(((proj.x + 1) / 2) * w)}px, ${Math.round(((1 - proj.y) / 2) * h)}px)`
+    } else compassAnchor.style.display = 'none'
     // Überdeckungen: wichtige Namen (eigene, besetzte, Ziele) bleiben immer sichtbar; einfache Namen,
     // die einen bereits gezeigten Namen überdecken würden, werden ausgeblendet (beim Hineinzoomen erscheinen sie)
     const kept: number[][] = []
@@ -923,6 +939,7 @@ export function createWorld(
     update,
     effect,
     spinCompass,
+    compassAnchor,
     focus(t) {
       const at = (kind: string, id: string) => (kind === 'c' || kind === 'city' ? cityNodes.get(id)?.root.position.clone() : roads.midpoint(id)?.clone())
       let p: T.Vector3 | undefined

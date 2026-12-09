@@ -1,5 +1,6 @@
 /** Spielfeld: 3D-Hexkarte oder 2D-Ersatzkarte aus denselben Daten. */
-import { createElement, useEffect, useMemo, useRef, useState } from 'react'
+import { createElement, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import type { SectorId } from '../core/balance'
 import { play } from '../ui/settings'
 import { Compass as CompassIcon, Flag, Map as MapIcon, Minus, Plus, Undo2 } from 'lucide-react'
@@ -34,6 +35,8 @@ export interface MapProps {
   inset?: number
   /** Meldet, ob die Tischansicht (mit Karten vor dir) zu sehen ist */
   onTableView?: (visible: boolean) => void
+  /** Beschriftung über dem Kompass am Tisch (wer dreht, Ergebnis) */
+  compassLabel?: ReactNode
 }
 
 const TERRITORY_NEXT: Record<TerritoryMode, TerritoryMode> = { normal: 'eigene', eigene: 'grenzen', grenzen: 'normal' }
@@ -61,7 +64,8 @@ async function portraitSrc(avatar: number) {
   return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg)
 }
 
-function World3D({ s, view, onPick, graphics, reduceMotion, focus, effects, onFallback, onTerritory, cinematic = false, mood = 'day', grid = 'normal', compass, onCompassStop, inset = 0, onTableView }: MapProps) {
+function World3D({ s, view, onPick, graphics, reduceMotion, focus, effects, onFallback, onTerritory, cinematic = false, mood = 'day', grid = 'normal', compass, onCompassStop, inset = 0, onTableView, compassLabel }: MapProps) {
+  const [anchor, setAnchor] = useState<HTMLElement | null>(null)
   const host = useRef<HTMLDivElement>(null)
   const world = useRef<World | null>(null)
   const pickRef = useRef(onPick)
@@ -105,6 +109,7 @@ function World3D({ s, view, onPick, graphics, reduceMotion, focus, effects, onFa
             onAway: setAway,
           })
           world.current = w
+          setAnchor(w.compassAnchor)
           w.setInset(insetRef.current)
           w.update(s, view)
           if (focusRef.current) w.focus(focusRef.current)
@@ -118,6 +123,7 @@ function World3D({ s, view, onPick, graphics, reduceMotion, focus, effects, onFa
       cancelled = true
       w?.dispose()
       world.current = null
+      setAnchor(null)
     }
     // Szene nur bei Grafikwechsel neu aufbauen
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -182,6 +188,7 @@ function World3D({ s, view, onPick, graphics, reduceMotion, focus, effects, onFa
         </button>
         <TerritoryButton mode={view.territory ?? 'normal'} onChange={onTerritory} />
       </div>
+      {anchor && compassLabel && createPortal(compassLabel, anchor)}
       {away && mode === 'perspective' && (
         <button className="btn cam-home" onClick={() => world.current?.home()} title="Kamera zurück in die Grundstellung">
           <Undo2 size={18} /> Zurück zum Tisch

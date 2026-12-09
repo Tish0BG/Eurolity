@@ -99,12 +99,12 @@ Nach dem ersten Besuch funktioniert das Spiel auch offline.
 
 ## Stand
 
-**EUROLITY 1.0.0 – offizielle Version** (Regelversion 4).
+**EUROLITY 1.0.1 – offizielle Version** (Regelversion 4). 1.0.1 zeigt am Tisch über dem Kompass, wer dreht, und bringt eine überarbeitete Übersicht der Sehenswürdigkeiten.
 
 - **Balance:** In der zweiten Runde einer Epoche zahlt jede Siedlung nur ihre Spezialisierung; Raub und Sabotage treffen nur Delegationen mit mindestens so vielen Europapunkten (Aufholregel). In der Simulation endet der Sieger mit rund 26 EP, 4 EP vor dem Zweiten (vorher 65 und 16).
 - **Zugregeln in der Oberfläche:** Handeln und Investieren nur im eigenen Zug, auch in der Engine geprüft.
 - **Meldungen und Klang:** große Meldungen in der Bildmitte („Du bist am Zug“, „X ist am Zug“, „Geschichtsfrage“, „Zweite Runde“ …) mit eigenem Klang; tickende Uhr bei der Geschichtsfrage; neuer Klangbus mit Hall.
-- **Kompass fremder Delegationen:** keine Tafel mehr über dem Tisch, die in die Karte ragte; stattdessen eine Einblendung oben („X dreht“, dann das Ergebnis).
+- **Kompass fremder Delegationen:** keine Tafel mehr im Raum, die in die Karte ragte; stattdessen eine Beschriftung direkt über dem Kompass, die mit der Kamera mitwandert („X dreht“, dann das Ergebnis).
 - **Gestaltung:** Schriften Fraunces und Inter, keine Schrift unter 11 px, überarbeitete Kopfleiste, Spielerkarten, Dock, Fenster und Meldungen; Sehenswürdigkeiten im Archiv nach Ländern und Hauptstädten mit Suche und Filter.
 
 Die Stände 1.0 bis 3.2 vor dieser Version waren **Entwicklungsstände** (Vorabversionen); ihre Spielstände lassen sich exportieren, aber nicht fortsetzen. Einzelheiten in [CHANGELOG.md](CHANGELOG.md).
